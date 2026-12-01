@@ -1,0 +1,50 @@
+/*
+ * Ay Atlası — Düş Defteri (ChatGPT listesi J02, J06).
+ * Rüyalarını yaz: o gecenin Ay evresi ve Ay'ın burcu otomatik eklenir; metindeki kelimeler
+ * Sembol Atlası'ndaki ortak sembollerle (su, yılan, ay, kule, kuş, at...) eşleşir ve
+ * destede o sembolün geçtiği kartlara bağlanır. Etiketler (#aile, #uçmak...) ile filtrelenir.
+ * 'dream' türünde kayıt olarak eşitlenir; yalnızca sana açıktır.
+ */
+(() => {
+  const e = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const norm = s => (window.AySearch?.norm || (x => x.toLocaleLowerCase('tr-TR')))(s);
+  const KEYS = [['su', 'Su', /\b(su|deniz|nehir|gol|yagmur|okyanus|dalga)/], ['yilan', 'Yılan', /yilan/], ['ay', 'Ay', /\bay\b|hilal|dolunay/], ['gunes', 'Güneş', /gunes/], ['yildiz', 'Yıldız', /yildiz/],
+    ['kule', 'Kule ve ev', /kule|sato|\bev\b|evim|bina/], ['kus', 'Kuş', /\bkus|ucmak|uctum|ucan|ucuyor|kanat/], ['at', 'At', /\bat\b|atlar/], ['kopek', 'Köpek', /kopek|kurt/], ['dag', 'Dağ', /\bdag|tepe|ucurum/],
+    ['anahtar', 'Anahtar ve kapı', /anahtar|kapi/], ['agac', 'Ağaç ve orman', /agac|orman/], ['ates', 'Ateş', /ates|yangin|alev/], ['kedi', 'Kedi', /kedi/], ['gemi', 'Gemi', /gemi|kayik|tekne/], ['zincir', 'Zincir ve tuzak', /zincir|tuzak|kilitli|sikis/]];
+  const SYM_MEAN = { su: 'Duygular ve bilinçaltı; suyun durgunluğu ya da dalgası iç dünyanın hâlini anlatır.', yilan: 'Dönüşüm, şifa ya da bastırılmış bir arzu.', ay: 'Sezgi, döngüler, dişil bilgelik.', gunes: 'Netlik, canlılık, kendini görünür kılmak.', yildiz: 'Umut ve rehberlik.', kule: 'Benlik, güvenlik ve kurulan yapılar; yıkılıyorsa değişim.', kus: 'Özgürlük, haber, ruhun yükselişi.', at: 'İlerleme, güç ve yön.', kopek: 'Sadakat ve içgüdü; kurt vahşi tarafın.', dag: 'Hedefler ve engeller.', anahtar: 'Yeni bir olasılık, açılmayı bekleyen bir kapı.', agac: 'Kökler ve büyüme.', ates: 'Tutku, öfke ya da arınma.', kedi: 'Bağımsızlık ve sezgi.', gemi: 'Bir geçiş ve yolculuk.', zincir: 'Sıkışmışlık hissi; çoğu zaman bağlar gevşektir.' };
+  const dreams = () => (typeof state !== 'undefined' ? state.items.filter(x => x.kind === 'dream' && !x.deleted) : []).sort((a, b) => b.data.date.localeCompare(a.data.date));
+  let writing = false, tagF = null;
+  const found = text => KEYS.filter(k => k[2].test(norm(text)));
+  function renderDreams() {
+    const list = dreams(), tags = [...new Set(list.flatMap(d => d.data.tags || []))];
+    const shown = tagF ? list.filter(d => (d.data.tags || []).includes(tagF)) : list;
+    const symCount = {}; list.forEach(d => found(d.data.text).forEach(k => { symCount[k[1]] = (symCount[k[1]] || 0) + 1; }));
+    return `${header('GECENİN DİLİ', 'Düş Defteri ☾', 'Rüyalarını yaz; Ay evresi otomatik eklensin, semboller destedeki kartlara bağlansın.')}
+${writing ? `<div class="card pad letter-card"><form id="drForm"><div class="form-row"><div class="form-field"><label>Tarih</label><input type="date" name="date" value="${today()}"></div><div class="form-field"><label>Başlık</label><input name="title" maxlength="60" placeholder="Örn. Uçan at"></div></div>
+<div class="form-field"><label>Rüyan</label><textarea name="text" rows="6" required maxlength="4000" placeholder="Hatırladığın her şeyi yaz…"></textarea></div>
+<div class="form-field"><label>Etiketler</label><input name="tags" placeholder="#aile #uçmak #deniz"></div>
+<div class="ob-choice"><button class="primary-btn" type="submit">☾ Kaydet</button><button class="soft-btn" type="button" data-dr-cancel>Vazgeç</button></div></form></div>` : `<div class="card pad"><button class="primary-btn" data-dr-new>✎ Rüya yaz</button>${Object.keys(symCount).length ? `<p class="hint">Rüyalarında en sık: ${Object.entries(symCount).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, n]) => `${e(k)} (${n})`).join(', ')}</p>` : ''}</div>`}
+${tags.length ? `<div class="atlas-filters dr-tags"><button class="mini-btn ${!tagF ? 'active' : ''}" data-dr-tag="">Tümü</button>${tags.map(t => `<button class="mini-btn ${tagF === t ? 'active' : ''}" data-dr-tag="${e(t)}">#${e(t)}</button>`).join('')}</div>` : ''}
+${shown.map(d => { const syms = found(d.data.text); return `<div class="card pad dr-item"><div class="eyebrow">${e(new Date(d.data.date + 'T12:00:00').toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }))} · ${e(d.data.moon || '')}</div><h2 class="card-title">${e(d.data.title || 'İsimsiz rüya')}</h2><p class="fl-body">${e(d.data.text).replace(/\n/g, '<br>')}</p>
+${(d.data.tags || []).length ? `<div class="ta-sky">${d.data.tags.map(t => `<span>#${e(t)}</span>`).join('')}</div>` : ''}
+${syms.length ? `<h3 class="ap-sub">Rüyandaki semboller</h3>${syms.map(k => `<p class="ap-dig"><b data-symbol="${k[0] === 'kule' ? 'kule' : k[0] === 'ates' ? 'fener' : k[0]}" class="sym-link" role="button">${e(k[1])}</b> — ${e(SYM_MEAN[k[0]] || '')}</p>`).join('')}<p class="hint">Sembol adına dokun: destede geçtiği kartları gör. Rüya sembolleri kişiseldir; anlamı en iyi senin çağrışımların bilir.</p>` : ''}
+<button class="link-btn" data-dr-del="${e(d.id)}">Sil</button></div>`; }).join('') || (writing ? '' : '<div class="card pad"><p class="hint">Henüz rüya yazmadın. Uyanır uyanmaz yazmak, hatırlamayı kolaylaştırır.</p></div>')}`;
+  }
+  document.addEventListener('click', async ev => {
+    if (ev.target.closest('[data-dr-new]')) { writing = true; render(); return; }
+    if (ev.target.closest('[data-dr-cancel]')) { writing = false; render(); return; }
+    const t = ev.target.closest('[data-dr-tag]'); if (t) { tagF = t.dataset.drTag || null; render(); return; }
+    const d = ev.target.closest('[data-dr-del]'); if (d && confirm('Bu rüya silinsin mi?')) await remove(d.dataset.drDel);
+  });
+  document.addEventListener('submit', async ev => {
+    if (ev.target.id !== 'drForm') return;
+    ev.preventDefault();
+    const v = Object.fromEntries(new FormData(ev.target));
+    const tags = [...new Set((v.tags || '').split(/[\s,]+/).map(x => x.replace(/^#/, '').trim().toLocaleLowerCase('tr-TR')).filter(Boolean))].slice(0, 8);
+    let moon = ''; try { const dt = new Date(v.date + 'T03:00:00'); const pts = skyAt(dt); moon = `${moonPhase(pts).name} · Ay ${signs[signIndex(pts[1].lon)][0]}'da`.replace("'da", (window.AY_SIGN_LOC?.[signIndex(pts[1].lon)] || '').replace(/^[^']+/, '')); } catch (_) {}
+    await save('dream', { date: v.date, title: v.title.trim(), text: v.text.trim(), tags, moon });
+    writing = false; render(); toast('Rüyan Düş Defteri\'ne yazıldı ☾');
+  });
+  window.AY_VIEWS = Object.assign(window.AY_VIEWS || {}, { dreams: renderDreams });
+  if (typeof navItems !== 'undefined' && !navItems.some(x => x[0] === 'dreams')) { const i = navItems.findIndex(x => x[0] === 'futureletter'); navItems.splice(i + 1, 0, ['dreams', '☾', 'Düş Defteri']); }
+})();
