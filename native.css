@@ -620,3 +620,15 @@
 .ts-c img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .ts-star.on { color: var(--gold); border-color: var(--gold); }
 .selected-cards[style*="--n:7"] + * { }
+
+/* ---------- Evrensel arama ---------- */
+.search-btn { margin-right: 8px; }
+.sr-overlay { z-index: 75; place-items: start center; padding-top: calc(70px + var(--sat)); }
+.sr-card { width: min(620px, 100%); display: grid; gap: 10px; }
+#srInput { width: 100%; font-size: 16px; padding: 12px 14px; background: var(--surface2); color: var(--text); border: 1px solid var(--gold2); border-radius: 6px; }
+.sr-list { display: grid; gap: 4px; max-height: 60vh; overflow-y: auto; }
+.sr-item { display: grid; grid-template-columns: 32px 1fr; gap: 10px; align-items: center; text-align: left; padding: 8px 10px; background: transparent; border: 1px solid transparent; border-radius: 5px; color: var(--text); }
+.sr-item.sel, .sr-item:hover { border-color: var(--gold); background: rgba(229, 196, 134, .08); }
+.sr-icon { color: var(--gold); font-size: 18px; font-family: Georgia, serif; text-align: center; }
+.sr-item b { display: block; font-size: 14px; } .sr-item small { color: var(--muted); font-size: 11px; }
+@media (max-width: 780px) { .search-btn span { display: none; } }
