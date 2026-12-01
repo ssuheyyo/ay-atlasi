@@ -386,7 +386,7 @@
    */
   const TABS = [
     { id: 'home', icon: '✦', label: 'Bugün', views: [['home', 'Bugün'], ['horoscope', 'Burç yorumları']] },
-    { id: 'tarot', icon: '◈', label: 'Tarot', views: [['tarot', 'Açılım'], ['library', 'Kart Atlası'], ['symbols', 'Sembol Atlası']] },
+    { id: 'tarot', icon: '◈', label: 'Tarot', views: [['tarot', 'Açılım'], ['library', 'Kart Atlası'], ['symbols', 'Sembol Atlası'], ['academy', 'Astroloji Atlası']] },
     { id: 'sky', icon: '☽', label: 'Gökyüzü', views: [['sky', 'Gezegenler'], ['lunar', 'Ay takvimi'], ['events', 'Gök olayları'], ['calculator', 'Astro hesaplar']] },
     { id: 'natal', icon: '✷', label: 'Atlasım', views: [['natal', 'Doğum haritası'], ['timeatlas', 'Zaman Atlası'], ['relations', 'İlişkilerim'], ['numbers', 'Sayılar']] },
     { id: 'readings', icon: '▤', label: 'Günlük', views: [['calendar', 'Takvimim'], ['readings', 'Okumalar'], ['moonbook', 'Ay Defteri'], ['constellation', 'Takımyıldızım']] }

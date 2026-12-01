@@ -570,3 +570,19 @@
 .wh-detail b { color: var(--gold); }
 .wh-detail p { color: var(--muted); font-size: 13px; line-height: 1.6; margin: 6px 0; }
 .natal-overview:has(.wh-wrap) { grid-template-columns: 1fr; }
+
+/* ---------- Astroloji Atlası ve Akademi ---------- */
+.ac-tabs, .ac-sec { margin-bottom: 12px; } .ac-tabs .active, .ac-sec .active { background: var(--gold); color: var(--bg); }
+.ac-entry { margin-top: 14px; display: grid; gap: 8px; }
+.ac-entry p { line-height: 1.75; margin: 0; }
+.ac-card { max-width: 520px; }
+.ac-gloss details { border-bottom: 1px solid var(--border); padding: 8px 0; }
+.ac-gloss summary { cursor: pointer; color: var(--gold); }
+.ac-gloss p { margin: 6px 0 0; color: var(--muted); }
+.ac-topics { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; margin-top: 12px; }
+.ac-q { font-family: 'Cinzel Decorative', Georgia, serif; color: var(--gold); font-size: clamp(17px, 4vw, 22px); line-height: 1.4; }
+.ac-opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 12px 0; }
+.ac-opt.right { border-color: #9fc3d8; background: rgba(159, 195, 216, .18); }
+.ac-opt.wrong { border-color: #e39a7d; background: rgba(227, 154, 125, .15); }
+.ac-result { display: grid; justify-items: center; gap: 8px; text-align: center; }
+@media (max-width: 780px) { .ac-opts { grid-template-columns: 1fr; } }
