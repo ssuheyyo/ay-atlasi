@@ -134,3 +134,36 @@ ${travelHtml}
   }
   window.AyTimeAtlas = { transits, natalPoints };
 })();
+
+/* Kişisel transit bildirimleri (ChatGPT listesi T12): uzun dönem transitlerin (Jüpiter–Plüton)
+   kesinleştiği günlerin sabahı 09:00'da yerel bildirim. Yalnız uygulamada; en fazla 10 bildirim. */
+(() => {
+  const cap = window.Capacitor; if (!cap?.isNativePlatform?.()) return;
+  const Notes = cap.registerPlugin('LocalNotifications');
+  const IDS = Array.from({ length: 10 }, (_, i) => 5001 + i);
+  async function schedule(on) {
+    try {
+      await Notes.cancel({ notifications: IDS.map(id => ({ id })) });
+      if (!on) return true;
+      let perm = await Notes.checkPermissions(); if (perm.display !== 'granted') perm = await Notes.requestPermissions(); if (perm.display !== 'granted') return false;
+      const p = profileItem(); if (!p) return false;
+      const c = buildChart(p.data), now = Date.now();
+      const list = window.AyTimeAtlas.transits(c, now, 365).filter(x => x.slow).flatMap(x => x.exacts.filter(t => t > now).map(t => ({ x, t }))).sort((a, b) => a.t - b.t).slice(0, 10);
+      await Notes.schedule({ notifications: list.map(({ x, t }, i) => { const at = new Date(t); at.setHours(9, 0, 0, 0); if (at.getTime() < now) at.setTime(now + 60000); return { id: IDS[i], title: `${x.ts} ${x.tn} ${x.ag} natal ${x.np.name}`, body: `Bugün ${x.tn} doğum haritandaki ${x.np.name} ile tam ${x.an.toLocaleLowerCase('tr-TR')} yapıyor. Zaman Atlası'nda ayrıntıya bak.`, schedule: { at, allowWhileIdle: true } }; }) });
+      return true;
+    } catch { return false; }
+  }
+  function enhance() {
+    if (typeof state === 'undefined' || state.view !== 'timeatlas') return;
+    const tools = document.querySelector('.ta-tools'); if (!tools || tools.querySelector('#taNotify')) return;
+    tools.insertAdjacentHTML('beforeend', `<label class="motion-setting"><input type="checkbox" id="taNotify" ${state.settings.transit_reminders ? 'checked' : ''}> Uzun dönem transitler kesinleşirken bana hatırlat</label>`);
+  }
+  document.addEventListener('change', async ev => {
+    if (ev.target.id !== 'taNotify') return;
+    const on = ev.target.checked, ok = await schedule(on);
+    const { settings } = await window.localApi('settings', { transit_reminders: on && ok }); state.settings = settings; render();
+    if (on && ok) toast('Önemli transitlerin sabahı hatırlatacağım ⏳');
+  });
+  setTimeout(() => { try { if (state.settings.transit_reminders) schedule(true); } catch {} }, 5000);
+  if (typeof render === 'function') { const base = render; render = function () { const out = base.apply(this, arguments); enhance(); return out; }; }
+})();
