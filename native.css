@@ -117,3 +117,52 @@
 #gisModal { z-index: 70; }
 .gis-card { width: min(360px, 100%); display: grid; gap: 14px; justify-items: center; text-align: center; }
 .gis-card #gisButton { min-height: 44px; }
+
+/* ---------- Alt sekme çubuğu (telefon / dar ekran) ----------
+ * Renkler ve seçili görünüm sitenin .nav-item stilinden gelir; burada yalnızca
+ * yerleşim var. Geniş ekranda (bilgisayar) gizli: orada soldaki kenar çubuğu yeterli. */
+.tabbar, .sub-tabs { display: none; }
+@media (max-width: 780px) {
+  .sub-tabs { display: flex; margin-bottom: 16px; }
+  .tabbar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 20;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 2px;
+    padding: 6px 6px calc(6px + var(--sab));
+    background: linear-gradient(0deg, var(--side), #0a0c18f2);
+    border-top: 1px solid var(--border);
+    box-shadow: 0 -12px 30px rgba(0, 0, 0, .35);
+    backdrop-filter: blur(8px);
+  }
+  .tabbar .tab-item {
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    padding: 7px 2px;
+    text-align: center;
+    font-size: 10.5px;
+    letter-spacing: .02em;
+  }
+  .tabbar .tab-item:before { display: none; }
+  .tabbar .nav-glyph { font-size: 19px; width: auto; line-height: 1; }
+  /* İçerik ve bildirim, sekme çubuğunun altında kalmasın. */
+  .content { padding-bottom: calc(92px + var(--sab)); }
+  .toast { bottom: calc(84px + var(--sab)); }
+  /* Açık menü veya giriş ekranı varken sekme çubuğu gizlenir. */
+  body.menu-open .tabbar, body:has(#authGate) .tabbar { display: none; }
+}
+
+/* ---------- Gizlilik ve koşullar sayfaları ---------- */
+.legal-page { min-height: 100vh; }
+.legal { width: min(820px, 100%); margin: 0 auto; padding: calc(24px + var(--sat)) 15px calc(40px + var(--sab)); display: grid; gap: 16px; }
+.legal-back { justify-self: start; text-decoration: none; }
+.legal h1 { font-family: 'Cinzel Decorative', Georgia, serif; color: var(--gold); font-size: clamp(24px, 6vw, 34px); line-height: 1.25; margin: 6px 0; }
+.legal h2 { font-family: 'Cinzel Decorative', Georgia, serif; color: var(--gold); font-size: 17px; margin: 26px 0 6px; }
+.legal p, .legal li { line-height: 1.75; }
+.legal ul { padding-left: 20px; }
+.legal-links { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; }

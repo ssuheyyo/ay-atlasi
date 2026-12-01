@@ -254,7 +254,7 @@
     const body = user
       ? `<div class="card pad account-panel"><div class="eyebrow">GOOGLE HESABI</div><h2>Merhaba, ${esc(name)} ✧</h2><p>${esc(user.email || '')} · Google ile giriş yapıldı</p><p class="account-sync">${syncLine}</p><div class="account-actions">${synced ? '<button class="primary-btn" data-account-action="sync">↻ Şimdi eşitle</button>' : ''}<button class="soft-btn" data-account-action="signout">Çıkış yap</button></div></div>${synced ? `<div class="card pad account-transfer"><h2 class="card-title">Hesabı sil</h2><p>Hesabın ve buluttaki tüm kayıtların kalıcı olarak silinir. Bu işlem geri alınamaz.</p><button class="soft-btn" data-native-action="delete-account">Hesabımı ve verilerimi sil</button></div>` : ''}`
       : `<div class="account-columns"><div class="card pad account-panel"><div class="eyebrow">HESABINLA DEVAM ET</div><h2>Google ile giriş yap ☽</h2><p>Google hesabınla giriş yaparsan doğum haritan ve okumaların telefonun ile bilgisayarın arasında eşitlenir. Giriş yapmadan da her şey bu cihazda saklanır.</p><button class="primary-btn account-google-primary" data-account-action="google-login">✦ Google ile devam et</button></div></div>`;
-    return `${header('KİŞİSEL GÖKYÜZÜ', 'Hesabım ♙', 'Google hesabınla giriş yap; haritan ve tarot okumaların tüm cihazlarında seninle kalsın.')}${body}<p class="source-note">Giriş Google tarafından yapılır. Şifren Ay Atlası'na hiç gelmez. Eşitleme için adın, e-posta adresin ve kayıtların yalnızca sana açık, şifreli bağlantıyla erişilen bir veritabanında tutulur.</p>`;
+    return `${header('KİŞİSEL GÖKYÜZÜ', 'Hesabım ♙', 'Google hesabınla giriş yap; haritan ve tarot okumaların tüm cihazlarında seninle kalsın.')}${body}<p class="source-note">Giriş Google tarafından yapılır. Şifren Ay Atlası'na hiç gelmez. Eşitleme için adın, e-posta adresin ve kayıtların yalnızca sana açık, şifreli bağlantıyla erişilen bir veritabanında tutulur.</p><p class="legal-links"><a href="./gizlilik.html">Gizlilik Politikası</a><a href="./kosullar.html">Kullanım Koşulları</a></p>`;
   };
 
   /* ---------------- Giriş (karşılama) ekranı ----------------
@@ -282,7 +282,7 @@
         <button class="primary-btn" data-gate="google">✦ Google ile giriş yap</button>
         <button class="soft-btn" data-gate="guest">Misafir olarak devam et</button>
       </div>
-      <p class="auth-note">Giriş Google tarafından yapılır; şifren Ay Atlası'na hiç gelmez.</p>
+      <p class="auth-note">Giriş Google tarafından yapılır; şifren Ay Atlası'na hiç gelmez. Devam ederek <a href="./kosullar.html">Kullanım Koşulları</a>'nı ve <a href="./gizlilik.html">Gizlilik Politikası</a>'nı kabul etmiş olursun.</p>
     </div>
     <div class="hero-cards" aria-hidden="true"><img class="hero-card hero-card-one" src="./tarot-art/17_Star.jpg" alt=""><img class="hero-card hero-card-two" src="./tarot-art/18_Moon.jpg" alt=""><img class="hero-card hero-card-three" src="./tarot-art/19_Sun.jpg" alt=""></div>
   </div>
@@ -375,6 +375,52 @@
       if (event.target.closest('#nav [data-nav]') || !event.target.closest('#nav')) setOpen(false);
     });
   }
+  /* ---------------- Alt sekme çubuğu (telefon) ----------------
+   * On bir bölüm beş ana sekmede toplanır (ChatGPT ile konuştuğumuz plan):
+   *   Bugün · Tarot · Gökyüzü · Atlasım · Günlük
+   * Bir sekmenin birden fazla bölümü varsa (ör. Tarot + Kart Atlası) sayfanın üstünde
+   * küçük alt sekmeler çıkar. Hesabım ve Ayarlar ☰ Menü'de kalır; menüde her bölüm hâlâ var.
+   * Butonlar data-nav özniteliği taşıdığı için sitenin kendi tıklama kodu (navigate)
+   * onları zaten tanır; biz yalnızca hangi sekmenin seçili olduğunu işaretliyoruz.
+   * Görünüm style.css'teki .nav-item / .nav-glyph sınıflarından gelir.
+   */
+  const TABS = [
+    { id: 'home', icon: '✦', label: 'Bugün', views: [['home', 'Keşif']] },
+    { id: 'tarot', icon: '◈', label: 'Tarot', views: [['tarot', 'Açılım'], ['library', 'Kart Atlası']] },
+    { id: 'sky', icon: '☽', label: 'Gökyüzü', views: [['sky', 'Gezegenler'], ['lunar', 'Ay takvimi'], ['calculator', 'Astro hesaplar']] },
+    { id: 'natal', icon: '✷', label: 'Atlasım', views: [['natal', 'Doğum haritası'], ['compare', 'Uyum haritası']] },
+    { id: 'readings', icon: '▤', label: 'Günlük', views: [['readings', 'Okumalar']] }
+  ];
+  const tabOf = view => TABS.find(t => t.views.some(([v]) => v === view));
+  const tabbar = document.createElement('nav');
+  tabbar.id = 'tabbar';
+  tabbar.className = 'tabbar';
+  tabbar.setAttribute('aria-label', 'Ana bölümler');
+  tabbar.innerHTML = TABS.map(t => `<button class="nav-item tab-item" data-nav="${t.id}" data-tab="${t.id}"><span class="nav-glyph">${t.icon}</span><span>${t.label}</span></button>`).join('');
+  document.body.appendChild(tabbar);
+
+  function decorate() {
+    const view = typeof state !== 'undefined' ? state.view : 'home';
+    const tab = tabOf(view);
+    tabbar.querySelectorAll('[data-tab]').forEach(b => {
+      const on = b.dataset.tab === tab?.id;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-current', on ? 'page' : 'false');
+    });
+    const inner = document.querySelector('#content .content-inner');
+    if (inner && tab && tab.views.length > 1 && !inner.querySelector('.sub-tabs')) {
+      const row = document.createElement('div');
+      row.className = 'sub-tabs atlas-filters';
+      row.innerHTML = tab.views.map(([v, label]) => `<button class="soft-btn ${v === view ? 'active' : ''}" data-nav="${v}">${label}</button>`).join('');
+      inner.prepend(row);
+    }
+  }
+  if (typeof render === 'function') {
+    const baseRender = render;
+    // eslint-disable-next-line no-global-assign
+    render = function () { const out = baseRender.apply(this, arguments); decorate(); return out; };
+  }
+
   // features.js sonunda init() çağrılıyor ve ilk çizim bu dosya yüklenmeden olabilir.
   // Yeni renderAccount'un kullanılması için bir kez yeniden çiziyoruz.
   window.refreshAyState?.();
