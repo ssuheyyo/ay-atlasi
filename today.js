@@ -94,4 +94,18 @@
     const base = render;
     render = function () { const out = base.apply(this, arguments); enhance(); return out; };
   }
+  // Gün değişimi ve saat dilimi değişimi (S16): uygulama açıkken gece yarısı geçerse ya da
+  // telefon başka bir saat dilimine geçerse, uygulamaya dönüldüğünde "bugün" yeniden hesaplanır.
+  let lastDay = today(), lastTz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const recheck = () => {
+    if (document.hidden) return;
+    const d = today(), tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (d === lastDay && tz === lastTz) return;
+    if (typeof mystic !== 'undefined' && mystic.transitDate === lastDay) mystic.transitDate = d;
+    lastDay = d; lastTz = tz;
+    if (!/input|textarea|select/i.test(document.activeElement?.tagName || '')) render();
+  };
+  document.addEventListener('visibilitychange', recheck);
+  window.addEventListener('focus', recheck);
+  setInterval(recheck, 60000);
 })();
