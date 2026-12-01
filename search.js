@@ -19,6 +19,8 @@
     signs.forEach((s, i) => out.push({ t: 'Burç', icon: s[1] + '︎', label: s[0], sub: `${s[2]} · ${s[3]} · ${s[4]}`, key: norm(`${s[0]} burc ${s[2]} ${s[3]} ${s[4]}`), go: { nav: 'horoscope' } }));
     (typeof planets !== 'undefined' ? planets : []).forEach(p => out.push({ t: 'Gezegen', icon: p[2], label: p[1], sub: p[3], key: norm(`${p[1]} ${p[0]} gezegen ${p[3]}`), go: { nav: 'academy' } }));
     houseTopics.forEach((h, i) => out.push({ t: 'Ev', icon: '⌂', label: `${i + 1}. ev`, sub: h, key: norm(`${i + 1}. ev ${i + 1} ev ${h}`), go: { nav: 'academy' } }));
+    // Rehberler
+    (window.AyGuidesList || []).forEach(g => out.push({ t: 'Rehber', icon: g.icon + '\uFE0E', label: g.title, sub: g.lead, key: norm(`${g.title} ${g.lead} ${g.text} rehber nasil`), go: { guide: g.id } }));
     // Kişisel kayıtlar
     state.items.filter(x => !x.deleted).forEach(x => {
       const d = x.data || {};
@@ -46,6 +48,7 @@
   function go(x) {
     close();
     if (x.go.card) { featureState.libraryCard = x.go.card; navigate('library'); }
+    else if (x.go.guide) { window.AyAcademyTab?.('guides'); window.AyOpenGuide?.(x.go.guide); navigate('academy'); }
     else navigate(x.go.nav);
   }
   function open() {

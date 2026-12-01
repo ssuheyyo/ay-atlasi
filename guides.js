@@ -72,6 +72,8 @@
     ], ['tarot', 'Tarot okumasına başla']]
   ];
   let open = null;
+  window.AyGuidesList = G.map(([id, icon, title, lead, steps]) => ({ id, icon, title, lead, text: steps.join(' ') }));
+  window.AyOpenGuide = id => { open = id; };
   window.AyGuides = function () {
     const g = G.find(x => x[0] === open);
     if (g) return `<div class="gd-open"><button class="link-btn" data-gd-back>← Bütün rehberler</button>

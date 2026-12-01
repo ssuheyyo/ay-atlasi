@@ -127,6 +127,7 @@ ${tab === 'atlas' ? `<div class="atlas-filters ac-sec">${S.map(([k, l]) => `<but
     }
   });
 
+  window.AyAcademyTab = t => { tab = t; };
   window.AY_VIEWS = Object.assign(window.AY_VIEWS || {}, { academy: renderAcademy });
   if (typeof navItems !== 'undefined' && !navItems.some(x => x[0] === 'academy')) {
     const i = navItems.findIndex(x => x[0] === 'symbols');
