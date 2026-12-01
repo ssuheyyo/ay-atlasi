@@ -25,7 +25,7 @@
     return buildChart({ ...p, date: '', time: '' }, date);
   }
   function srChart(c) {
-    const A = window.Astronomy, sun = c.points[0].lon, now = new Date();
+    const now = new Date(), A = window.Astronomy, sun = n360(c.points[0].lon + (window.AyZodiac ? window.AyZodiac.offset(now) : 0)); // Güneş araması tropikal boylamla yapılır
     let t = A.SearchSunLongitude(sun, new Date(now.getTime() - 200 * DAY), 400).date;
     if (now - t > 200 * DAY) t = A.SearchSunLongitude(sun, new Date(t.getTime() + 300 * DAY), 100).date;
     const p = c.profile, pts = skyAt(t);

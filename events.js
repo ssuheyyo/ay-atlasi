@@ -71,7 +71,7 @@
          [s.jun_solstice, 'Yaz gündönümü', 'Yılın en uzun günü; Güneş Yengeç burcuna geçiyor.'],
          [s.sep_equinox, 'Sonbahar ekinoksu', 'Gece ile gündüz yeniden eşit; Güneş Terazi burcuna geçiyor. Denge zamanı.'],
          [s.dec_solstice, 'Kış gündönümü', 'Yılın en uzun gecesi; Güneş Oğlak burcuna geçiyor. Işık yeniden büyümeye başlıyor.']]
-          .forEach(([t, title, text]) => { if (t.date >= start && t.date < end) list.push({ type: 'season', date: t.date, sign: sunSign(t.date), title, text }); });
+          .forEach(([t, title, text]) => { if (window.AyZodiac?.sidereal()) text = text.replace(/;? ?Güneş \S+ burcuna geçiyor\.?/, '.').replace('..', '.'); if (t.date >= start && t.date < end) list.push({ type: 'season', date: t.date, sign: sunSign(t.date), title, text }); });
       }
     } catch (_) {}
     // Retrolar ve burç geçişleri (günlük tarama)

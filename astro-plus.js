@@ -15,8 +15,9 @@
 
   // Julian yüzyılı (J2000'den)
   const T = date => (date.getTime() / 864e5 + 2440587.5 - 2451545.0) / 36525;
-  const meanNode = date => { const t = T(date); return norm360(125.04452 - 1934.136261 * t + 0.0020708 * t * t + t * t * t / 450000); };
-  const meanLilith = date => { const t = T(date); return norm360(83.3532465 + 4069.0137287 * t - 0.01032 * t * t + 180); };
+  const zoff = date => (window.AyZodiac ? window.AyZodiac.offset(date) : 0);
+  const meanNode = date => { const t = T(date); return norm360(125.04452 - 1934.136261 * t + 0.0020708 * t * t + t * t * t / 450000 - zoff(date)); };
+  const meanLilith = date => { const t = T(date); return norm360(83.3532465 + 4069.0137287 * t - 0.01032 * t * t + 180 - zoff(date)); };
 
   const POINTS = {
     node: ['☊', 'Kuzey Ay Düğümü', 'büyüme yönün, ruhunun bu hayatta yöneldiği yeni beceriler'],

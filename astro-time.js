@@ -95,7 +95,7 @@ ${voc}
   function cyclesCard(c) {
     const A = window.Astronomy, now = new Date(), birth = c.date;
     const sun = c.points[0].lon, sat = c.points.find(p => p.key === 'Saturn').lon, jup = c.points.find(p => p.key === 'Jupiter').lon;
-    let sr = null; try { sr = A.SearchSunLongitude(sun, new Date(now.getTime() - 5 * DAY), 380).date; } catch (_) {}
+    let sr = null; try { sr = A.SearchSunLongitude((sun + (window.AyZodiac ? window.AyZodiac.offset(now) : 0)) % 360, new Date(now.getTime() - 5 * DAY), 380).date; } catch (_) {}
     const ageYears = Math.floor((now - birth) / (365.2425 * DAY));
     const unknown = !!c.profile?.unknownTime;
     const profHouse = ageYears % 12 + 1, profSign = (c.first + ageYears) % 12;

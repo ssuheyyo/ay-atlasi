@@ -50,7 +50,7 @@
       const A = q(c.asc, ic), B = q(ic, dsc), C = q(dsc, c.mc), D = q(c.mc, c.asc);
       return [c.asc, c.asc + A / 3, c.asc + 2 * A / 3, ic, ic + B / 3, ic + 2 * B / 3, dsc, dsc + C / 3, dsc + 2 * C / 3, c.mc, c.mc + D / 3, c.mc + 2 * D / 3].map(n360);
     }
-    if (sys === 'placidus') return placidus(c);
+    if (sys === 'placidus') { const off = window.AyZodiac ? window.AyZodiac.offset(c.date) : 0; return placidus(c).map((x, i) => i % 3 === 0 ? x : n360(x - off)); } // köşeler (1, 4, 7, 10) zaten yükselen/MC'den gelir
     return Array.from({ length: 12 }, (_, i) => ((c.first + i) % 12) * 30);
   }
   const houseIn = (lon, cs) => { for (let i = 0; i < 12; i++) { const a = cs[i], b = cs[(i + 1) % 12]; if (n360(lon - a) < n360(b - a)) return i + 1; } return 1; };

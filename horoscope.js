@@ -228,7 +228,7 @@ ${Y.retro.length ? `<h3 class="ap-sub">℞ Merkür retroları</h3><div class="hs
     return `${header('GÖKYÜZÜNDEN BURÇLARA', `Burç yorumları ${G('♈')}`, 'On iki burç için günlük, haftalık ve aylık yorum, burç profili ve uyum. Genel burç yorumudur; kişisel doğum haritan için Atlasım sekmesine bak.')}
 <div class="card pad hs-picker"><div class="hs-signs">${signs.map((x, i) => `<button class="hs-sign ${i === active ? 'active' : ''}" data-hs-sign="${i}"><span>${G(x[1])}</span><small>${e(x[0])}</small>${i === mine ? '<i>Güneş</i>' : i === myAsc ? '<i>yükselen</i>' : ''}</button>`).join('')}</div></div>
 <div class="card pad hs-card letter-card">
-<div class="eyebrow">${e(s[0].toLocaleUpperCase('tr-TR'))} · ${DATES[active]} · ${e(s[2])} · ${e(s[3])}</div>
+<div class="eyebrow">${e(s[0].toLocaleUpperCase('tr-TR'))} · ${window.AyZodiac?.sidereal() ? (window.AyZodiac.dates()[active] || DATES[active]) : DATES[active]} · ${e(s[2])} · ${e(s[3])}</div>
 <h2 class="card-title">${G(s[1])} ${e(s[0])}</h2>
 <div class="atlas-filters hs-tabs">${TABS.map(([k, l]) => `<button class="mini-btn ${tab === k ? 'active' : ''}" data-hs-tab="${k}">${l}</button>`).join('')}</div>
 ${body}
