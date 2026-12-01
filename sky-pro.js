@@ -1,0 +1,100 @@
+/*
+ * Ay Atlası — gökyüzü uzman araçları (ChatGPT listesi G07, G10, G11, G22, G25).
+ *   • Gezegen saatleri: Güneş'in doğuş-batışına göre gündüz ve gecenin 12'şer eşit "saati"
+ *     ve geleneksel Kaldani sırasıyla yöneticileri. Konum: doğum yerin, yoksa İstanbul.
+ *     Kutup günü/gecesinde (doğuş ya da batış yoksa) uydurma sonuç gösterilmez.
+ *   • Bugünün Ay ve Güneş doğuş/batış saatleri; günün gezegeni (haftanın günü yöneticisi).
+ *   • Efemeris tablosu: önümüzdeki 30 günün gece yarısı (UT) gezegen konumları, retrolar işaretli.
+ *   • Gök olaylarını takvime aktarma: .ics dosyası (Google/Apple/Outlook takvimleri açar).
+ */
+(() => {
+  const e = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const DAY = 864e5;
+  const CHALDEAN = [['Saturn', 'Satürn', '♄'], ['Jupiter', 'Jüpiter', '♃'], ['Mars', 'Mars', '♂'], ['Sun', 'Güneş', '☉'], ['Venus', 'Venüs', '♀'], ['Mercury', 'Merkür', '☿'], ['Moon', 'Ay', '☽']];
+  const DAY_RULER = [3, 6, 2, 5, 1, 4, 0]; // Pazar=Güneş, Pzt=Ay, Salı=Mars, Çar=Merkür, Per=Jüpiter, Cuma=Venüs, Cmt=Satürn (CHALDEAN indeksleri)
+  const HOUR_TXT = { Saturn: 'düzen, planlama, bitirme', Jupiter: 'büyüme, öğrenme, cömertlik', Mars: 'cesaret, spor, kararlı adımlar', Sun: 'görünürlük, liderlik, yaratıcılık', Venus: 'sevgi, güzellik, sanat, buluşmalar', Mercury: 'yazışma, ticaret, öğrenme', Moon: 'ev, duygular, dinlenme, aile' };
+  const t = d => d ? d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }) : '—';
+
+  function place() {
+    const p = typeof profileItem === 'function' ? profileItem()?.data : null;
+    return p ? { lat: +p.latitude, lon: +p.longitude, name: (p.city || '').split(',')[0] || 'Doğum yerin' } : { lat: 41.0082, lon: 28.9784, name: 'İstanbul' };
+  }
+  function riseSet(body, obs, dir, from) { try { return window.Astronomy.SearchRiseSet(window.Astronomy.Body[body], obs, dir, from, 1.2)?.date || null; } catch { return null; } }
+
+  function hours() {
+    const A = window.Astronomy, pl = place(), obs = new A.Observer(pl.lat, pl.lon, 0);
+    const now = new Date(), midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const rise = riseSet('Sun', obs, +1, midnight), set = rise ? riseSet('Sun', obs, -1, rise) : null, next = set ? riseSet('Sun', obs, +1, set) : null;
+    const moonRise = riseSet('Moon', obs, +1, midnight), moonSet = riseSet('Moon', obs, -1, midnight);
+    if (!rise || !set || !next) return { pl, polar: true, moonRise, moonSet };
+    const dayLen = (set - rise) / 12, nightLen = (next - set) / 12;
+    const start = DAY_RULER[midnight.getDay()];
+    const list = [];
+    for (let i = 0; i < 24; i++) {
+      const s = i < 12 ? new Date(rise.getTime() + i * dayLen) : new Date(set.getTime() + (i - 12) * nightLen);
+      const en = i < 12 ? new Date(rise.getTime() + (i + 1) * dayLen) : new Date(set.getTime() + (i - 11) * nightLen);
+      list.push({ i, s, en, r: CHALDEAN[(start + i) % 7], day: i < 12 });
+    }
+    return { pl, rise, set, next, list, dayRuler: CHALDEAN[start], moonRise, moonSet };
+  }
+
+  function ephemeris() {
+    const rows = [], start = new Date(); start.setUTCHours(0, 0, 0, 0);
+    const P = typeof planets !== 'undefined' ? planets : [];
+    let prev = null;
+    for (let d = 0; d < 30; d++) {
+      const date = new Date(start.getTime() + d * DAY), lons = P.map(p => astronomyPosition(p[0], date));
+      rows.push({ date, lons, retro: prev ? lons.map((l, k) => (((l - prev[k] + 540) % 360) - 180) < 0) : lons.map(() => false) });
+      prev = lons;
+    }
+    return { P, rows };
+  }
+
+  function ics() {
+    let list = []; try { list = window.AyEvents.compute(); } catch (_) {}
+    const z = d => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+    const esc = s => String(s).replace(/[\\,;]/g, m => '\\' + m).replace(/\n/g, '\\n');
+    const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Ay Atlasi//Gok olaylari//TR', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Ay Atlası · Gök olayları'];
+    list.forEach((x, i) => { lines.push('BEGIN:VEVENT', `UID:ay-atlasi-${x.type}-${x.date.getTime()}-${i}@ay-atlasi`, `DTSTAMP:${z(new Date())}`, `DTSTART:${z(x.date)}`, `DTEND:${z(new Date(x.date.getTime() + 3600e3))}`, `SUMMARY:${esc(x.title)}`, `DESCRIPTION:${esc(x.text)}`, 'END:VEVENT'); });
+    lines.push('END:VCALENDAR');
+    return lines.join('\r\n');
+  }
+  async function downloadIcs() {
+    const text = ics(), name = 'ay-atlasi-gok-olaylari.ics', cap = window.Capacitor;
+    try {
+      if (cap?.isNativePlatform?.()) {
+        const Filesystem = cap.registerPlugin('Filesystem'), Share = cap.registerPlugin('Share');
+        const { uri } = await Filesystem.writeFile({ path: name, data: text, directory: 'CACHE', encoding: 'utf8' });
+        await Share.share({ files: [uri], dialogTitle: 'Takvime ekle' }); return;
+      }
+      const url = URL.createObjectURL(new Blob([text], { type: 'text/calendar' }));
+      const a = document.createElement('a'); a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+      toast('Takvim dosyası indirildi ✦ Açınca takvim uygulaman olayları ekler.');
+    } catch (err) { if (!/cancel/i.test(String(err?.message))) toast('Takvim dosyası hazırlanamadı.'); }
+  }
+
+  let showEph = false;
+  function panel() {
+    const h = hours(), now = Date.now();
+    const cur = h.list?.find(x => x.s <= now && x.en > now);
+    const eph = showEph ? ephemeris() : null;
+    return `<div class="card pad sky-pro"><div class="eyebrow">GÜNÜN SAATLERİ · ${e(h.pl.name.toLocaleUpperCase('tr-TR'))}</div>
+<div class="mt-stats"><div><b>${t(h.rise)} / ${t(h.set)}</b><small>Güneş doğuş / batış</small></div><div><b>${t(h.moonRise)} / ${t(h.moonSet)}</b><small>Ay doğuş / batış</small></div>${h.dayRuler ? `<div><b>${h.dayRuler[2]} ${e(h.dayRuler[1])}</b><small>Günün gezegeni</small></div>` : ''}${cur ? `<div><b>${cur.r[2]} ${e(cur.r[1])} saati</b><small>Şu an · ${t(cur.s)}–${t(cur.en)}</small></div>` : ''}</div>
+${h.polar ? '<p class="ae-warn">Bu konumda bugün Güneş doğmuyor ya da batmıyor (kutup günü/gecesi); gezegen saatleri hesaplanamaz.</p>' : `<details class="sp-hours"><summary>24 gezegen saati</summary><div class="sp-grid">${h.list.map(x => `<div class="${x === cur ? 'now' : ''} ${x.day ? 'day' : 'night'}"><b>${x.r[2]} ${e(x.r[1])}</b><small>${t(x.s)}–${t(x.en)}</small><span>${e(HOUR_TXT[x.r[0]])}</span></div>`).join('')}</div><p class="hint">Gezegen saatleri eşit saat değildir: gündüz ve gece ayrı ayrı 12'ye bölünür. Sıra geleneksel Kaldani düzenidir.</p></details>`}
+<div class="ob-choice"><button class="soft-btn" data-sp-eph>${showEph ? 'Efemerisi gizle' : '▤ 30 günlük efemeris'}</button><button class="soft-btn" data-sp-ics>⇩ Gök olaylarını takvime ekle</button></div>
+${eph ? `<div class="ag-wrap"><table class="sp-eph"><thead><tr><th>Tarih (UT)</th>${eph.P.map(p => `<th title="${e(p[1])}">${p[2]}</th>`).join('')}</tr></thead><tbody>${eph.rows.map(r => `<tr><td>${r.date.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' })}</td>${r.lons.map((l, k) => `<td class="${r.retro[k] ? 'rx' : ''}">${signs[signIndex(l)][1]}︎${Math.floor(l % 30)}°${String(Math.floor((l % 1) * 60)).padStart(2, '0')}${r.retro[k] ? 'ℛ' : ''}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : ''}
+</div>`;
+  }
+
+  document.addEventListener('click', ev => {
+    if (ev.target.closest('[data-sp-eph]')) { showEph = !showEph; render(); return; }
+    if (ev.target.closest('[data-sp-ics]')) downloadIcs();
+  });
+  function enhance() {
+    if (typeof state === 'undefined' || state.view !== 'sky') return;
+    const inner = document.querySelector('#content .content-inner');
+    if (!inner || inner.querySelector('.sky-pro')) return;
+    try { const head = inner.querySelector('.page-head'); const html = panel(); if (head) head.insertAdjacentHTML('afterend', html); else inner.insertAdjacentHTML('afterbegin', html); } catch (_) {}
+  }
+  if (typeof render === 'function') { const base = render; render = function () { const out = base.apply(this, arguments); enhance(); return out; }; }
+})();

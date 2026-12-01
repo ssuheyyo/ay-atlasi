@@ -586,3 +586,17 @@
 .ac-opt.wrong { border-color: #e39a7d; background: rgba(227, 154, 125, .15); }
 .ac-result { display: grid; justify-items: center; gap: 8px; text-align: center; }
 @media (max-width: 780px) { .ac-opts { grid-template-columns: 1fr; } }
+
+/* ---------- Gökyüzü uzman araçları ---------- */
+.sky-pro { margin-bottom: 18px; display: grid; gap: 10px; }
+.sp-hours summary { cursor: pointer; color: var(--gold2); }
+.sp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; margin: 10px 0; }
+.sp-grid div { border: 1px solid var(--border); border-radius: 5px; padding: 7px 9px; display: grid; gap: 1px; }
+.sp-grid div.night { background: rgba(0, 0, 0, .18); }
+.sp-grid div.now { border-color: var(--gold); box-shadow: 0 0 12px rgba(229, 196, 134, .25); }
+.sp-grid b { font-size: 13px; } .sp-grid small { color: var(--gold2); font-size: 11px; } .sp-grid span { color: var(--muted); font-size: 10.5px; }
+.sp-eph { border-collapse: collapse; font-size: 11px; white-space: nowrap; }
+.sp-eph th { color: var(--gold); font-family: Georgia, serif; font-weight: 400; padding: 4px 6px; position: sticky; top: 0; background: var(--surface); }
+.sp-eph td { padding: 3px 6px; border-bottom: 1px solid var(--border); color: var(--muted); }
+.sp-eph td:first-child { color: var(--text); }
+.sp-eph td.rx { color: #e39a7d; }
