@@ -154,7 +154,7 @@
   .content { padding-bottom: calc(92px + var(--sab)); }
   .toast { bottom: calc(84px + var(--sab)); }
   /* Açık menü veya giriş ekranı varken sekme çubuğu gizlenir. */
-  body.menu-open .tabbar, body:has(#authGate) .tabbar { display: none; }
+  body.menu-open .tabbar, body:has(#authGate) .tabbar, body:has(.atlas-overlay) .tabbar { display: none; }
 }
 
 /* ---------- Gizlilik ve koşullar sayfaları ---------- */
@@ -166,3 +166,14 @@
 .legal p, .legal li { line-height: 1.75; }
 .legal ul { padding-left: 20px; }
 .legal-links { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; }
+
+/* ---------- Kart anlamları (Kart Atlası ayrıntı penceresi) ---------- */
+.meaning { display: grid; gap: 4px; }
+.meaning-oz { font-size: 15px; color: var(--gold); margin: 2px 0 6px; }
+.meaning-keys { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.meaning-keys span { font-size: 11px; padding: 3px 9px; border: 1px solid var(--border); border-radius: 20px; color: var(--muted); }
+.meaning-tabs { margin: 4px 0 2px; }
+.meaning-tabs .active { background: var(--gold); color: var(--bg); }
+.meaning-head { margin-top: 14px; }
+.meaning-symbols { margin: 4px 0; padding-left: 18px; line-height: 1.7; }
+.meaning-symbols li { margin-bottom: 4px; }
