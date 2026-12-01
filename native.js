@@ -386,10 +386,10 @@
    */
   const TABS = [
     { id: 'home', icon: '✦', label: 'Bugün', views: [['home', 'Keşif']] },
-    { id: 'tarot', icon: '◈', label: 'Tarot', views: [['tarot', 'Açılım'], ['library', 'Kart Atlası']] },
+    { id: 'tarot', icon: '◈', label: 'Tarot', views: [['tarot', 'Açılım'], ['library', 'Kart Atlası'], ['symbols', 'Sembol Atlası']] },
     { id: 'sky', icon: '☽', label: 'Gökyüzü', views: [['sky', 'Gezegenler'], ['lunar', 'Ay takvimi'], ['calculator', 'Astro hesaplar']] },
     { id: 'natal', icon: '✷', label: 'Atlasım', views: [['natal', 'Doğum haritası'], ['compare', 'Uyum haritası']] },
-    { id: 'readings', icon: '▤', label: 'Günlük', views: [['readings', 'Okumalar']] }
+    { id: 'readings', icon: '▤', label: 'Günlük', views: [['readings', 'Okumalar'], ['moonbook', 'Ay Defteri'], ['constellation', 'Takımyıldızım']] }
   ];
   const tabOf = view => TABS.find(t => t.views.some(([v]) => v === view));
   const tabbar = document.createElement('nav');
@@ -420,6 +420,9 @@
     // eslint-disable-next-line no-global-assign
     render = function () { const out = baseRender.apply(this, arguments); decorate(); return out; };
   }
+
+  // Uygulama arka plana geçince yıldız animasyonlarını durdur (pil ve ısı için).
+  document.addEventListener('visibilitychange', () => document.body.classList.toggle('app-hidden', document.hidden));
 
   // features.js sonunda init() çağrılıyor ve ilk çizim bu dosya yüklenmeden olabilir.
   // Yeni renderAccount'un kullanılması için bir kez yeniden çiziyoruz.

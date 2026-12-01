@@ -1,0 +1,151 @@
+/*
+ * Ay Atlası — "ihtişam" katmanı.
+ *
+ * İlke (ChatGPT ile birlikte): daha parlak değil, daha işlenmiş ve daha kıymetli.
+ * Eski bir gökyüzü atlası, koleksiyonluk bir deste, bir hatıra defteri hissi.
+ * Bu dosya mevcut tasarımı değiştirmez; yalnızca üstüne ince katmanlar ekler.
+ * Süslemeler her panelde değil: sıradan paneller sade kalır, ritüel / defter /
+ * okuma / kart ayrıntısı gibi "özel" paneller süslenir.
+ *
+ * Performans: yalnızca statik çizgiler, maske ve tek seferlik transform/opacity
+ * animasyonları. Sürekli bulanıklık veya hareketli gölge yok.
+ * Renkler temadan gelir (--gold, --gold2), böylece üç temada da uyumlu kalır.
+ */
+
+:root {
+  --gold-light: #f8e6bb;
+  --gold-foil: linear-gradient(135deg, #79572f, var(--gold) 28%, var(--gold-light) 50%, #aa854e 72%, var(--gold));
+  /* Gravür köşe süsü (sol üst). Diğer üç köşe aynı çizimin aynası. */
+  --corner-tl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cg fill='none' stroke='%23000'%3E%3Cpath d='M1.5 39V13C1.5 6.6 6.6 1.5 13 1.5h26' stroke-width='1.3'/%3E%3Cpath d='M6.5 31V15c0-4.7 3.8-8.5 8.5-8.5h16' stroke-width='.8'/%3E%3Cpath d='M1.5 21c4.5 0 7 2.5 7 7M21 1.5c0 4.5 2.5 7 7 7' stroke-width='.8'/%3E%3Cpath d='M13 13l7.5 7.5' stroke-width='.7'/%3E%3C/g%3E%3Ccircle cx='13' cy='13' r='2.4'/%3E%3Ccircle cx='21.5' cy='21.5' r='1.1'/%3E%3C/svg%3E");
+  --corner-tr: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cg transform='translate(40 0) scale(-1 1)'%3E%3Cg fill='none' stroke='%23000'%3E%3Cpath d='M1.5 39V13C1.5 6.6 6.6 1.5 13 1.5h26' stroke-width='1.3'/%3E%3Cpath d='M6.5 31V15c0-4.7 3.8-8.5 8.5-8.5h16' stroke-width='.8'/%3E%3Cpath d='M1.5 21c4.5 0 7 2.5 7 7M21 1.5c0 4.5 2.5 7 7 7' stroke-width='.8'/%3E%3Cpath d='M13 13l7.5 7.5' stroke-width='.7'/%3E%3C/g%3E%3Ccircle cx='13' cy='13' r='2.4'/%3E%3Ccircle cx='21.5' cy='21.5' r='1.1'/%3E%3C/g%3E%3C/svg%3E");
+  --corner-bl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cg transform='translate(0 40) scale(1 -1)'%3E%3Cg fill='none' stroke='%23000'%3E%3Cpath d='M1.5 39V13C1.5 6.6 6.6 1.5 13 1.5h26' stroke-width='1.3'/%3E%3Cpath d='M6.5 31V15c0-4.7 3.8-8.5 8.5-8.5h16' stroke-width='.8'/%3E%3Cpath d='M1.5 21c4.5 0 7 2.5 7 7M21 1.5c0 4.5 2.5 7 7 7' stroke-width='.8'/%3E%3Cpath d='M13 13l7.5 7.5' stroke-width='.7'/%3E%3C/g%3E%3Ccircle cx='13' cy='13' r='2.4'/%3E%3Ccircle cx='21.5' cy='21.5' r='1.1'/%3E%3C/g%3E%3C/svg%3E");
+  --corner-br: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cg transform='translate(40 40) scale(-1 -1)'%3E%3Cg fill='none' stroke='%23000'%3E%3Cpath d='M1.5 39V13C1.5 6.6 6.6 1.5 13 1.5h26' stroke-width='1.3'/%3E%3Cpath d='M6.5 31V15c0-4.7 3.8-8.5 8.5-8.5h16' stroke-width='.8'/%3E%3Cpath d='M1.5 21c4.5 0 7 2.5 7 7M21 1.5c0 4.5 2.5 7 7 7' stroke-width='.8'/%3E%3Cpath d='M13 13l7.5 7.5' stroke-width='.7'/%3E%3C/g%3E%3Ccircle cx='13' cy='13' r='2.4'/%3E%3Ccircle cx='21.5' cy='21.5' r='1.1'/%3E%3C/g%3E%3C/svg%3E");
+  /* Altın mühür (tamamlanan ritüeller için). */
+  --seal: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath d='M24 1l4 4.5 5.8-1.6 1.6 5.8L41 11l-1.3 5.9L44.4 21 41 25.9l1.9 5.7-5.5 2.3-.9 6-6-.2L27 44.6 24 41l-3 3.6-3.5-4.9-6 .2-.9-6-5.5-2.3L7 25.9 3.6 21l4.7-4.1L7 11l5.6-1.3 1.6-5.8L20 5.5z'/%3E%3Ccircle cx='24' cy='23' r='12.5' fill='none' stroke='%23fff' stroke-width='1' stroke-opacity='.55'/%3E%3Cpath d='M27.5 15.5a8 8 0 1 0 0 15 9.5 9.5 0 1 1 0-15z' fill='%23fff' fill-opacity='.55'/%3E%3C/svg%3E");
+}
+
+/* ---------- 1. Altın varak çerçeve + iç ince çizgi + köşe süsleri ---------- */
+.home-hero, .page-head, .daily-card, .atlas-detail, .reading-result,
+.mb-cycle, .mb-summary, .mb-phase, .letter-card, .const-card {
+  border-image: var(--gold-foil) 1;
+  outline: 1px solid rgba(229, 196, 134, .2);
+  outline: 1px solid color-mix(in srgb, var(--gold) 22%, transparent);
+  outline-offset: -7px;
+}
+.reading-result, .mb-cycle, .mb-summary, .mb-phase { position: relative; }
+.home-hero::before, .page-head::before, .daily-card::before, .atlas-detail::before, .reading-result::before,
+.mb-cycle::before, .mb-summary::before, .mb-phase::before, .letter-card::before, .const-card::before {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  pointer-events: none;
+  z-index: 1;
+  background: var(--gold);
+  opacity: .78;
+  -webkit-mask: var(--corner-tl) top left / 26px 26px no-repeat, var(--corner-tr) top right / 26px 26px no-repeat,
+                var(--corner-bl) bottom left / 26px 26px no-repeat, var(--corner-br) bottom right / 26px 26px no-repeat;
+          mask: var(--corner-tl) top left / 26px 26px no-repeat, var(--corner-tr) top right / 26px 26px no-repeat,
+                var(--corner-bl) bottom left / 26px 26px no-repeat, var(--corner-br) bottom right / 26px 26px no-repeat;
+}
+/* Büyük kahraman alanlarında süs biraz daha iri. */
+.home-hero::before, .page-head::before {
+  -webkit-mask-size: 34px 34px; mask-size: 34px 34px;
+}
+
+/* ---------- 2. Altın varak başlıklar ---------- */
+.page-title, .hero-copy h1 {
+  background: linear-gradient(180deg, var(--gold-light) 0%, var(--gold) 55%, var(--gold2) 100%);
+  -webkit-background-clip: text;
+          background-clip: text;
+  color: transparent;
+  text-shadow: none;
+  filter: drop-shadow(0 3px 14px rgba(0, 0, 0, .65));
+}
+.hero-copy h1 em { color: transparent; }
+
+/* ---------- 3. Başlık madalyonları ---------- */
+.page-head .eyebrow::before, .home-hero .eyebrow::before { content: "✦"; margin-right: .7em; opacity: .9; }
+.page-head .eyebrow::after, .home-hero .eyebrow::after { content: "✦"; margin-left: .7em; opacity: .9; }
+
+/* ---------- 4. Süslemeli ayraçlar (özel panellerin başlık altı) ---------- */
+.daily-card h2::after, .reading-result h2::after, .atlas-detail h2::after,
+.mb-phase .card-title::after, .mb-summary .card-title::after, .letter-card .card-title::after, .const-card .card-title::after {
+  content: "☾";
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  max-width: 220px;
+  font-size: 12px;
+  color: var(--gold);
+  background:
+    linear-gradient(90deg, transparent, var(--gold)) left center / calc(50% - 14px) 1px no-repeat,
+    linear-gradient(90deg, var(--gold), transparent) right center / calc(50% - 14px) 1px no-repeat;
+  justify-content: center;
+  font-family: Georgia, serif;
+}
+
+/* ---------- 5. Katmanlı kart yüzeyleri ve mum ışığı ---------- */
+.tarot-face, .atlas-card, .saved-card-art { position: relative; }
+.tarot-face::after, .atlas-card::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1px solid rgba(255, 240, 210, .28);
+  pointer-events: none;
+  box-shadow: inset 0 18px 30px -18px rgba(255, 245, 220, .35);
+}
+.daily-card img, .atlas-detail > img {
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .4), 0 0 0 4px rgba(229, 196, 134, .12), 0 14px 32px rgba(0, 0, 0, .55), 0 0 46px rgba(229, 196, 134, .18);
+}
+
+/* ---------- 6. Kart açılırken 3B dönüş ve tek seferlik altın ışık ---------- */
+@keyframes cardReveal {
+  from { transform: perspective(900px) rotateY(90deg) scale(.86); opacity: .3; }
+  to   { transform: perspective(900px) rotateY(0) scale(1); opacity: 1; }
+}
+.tarot-card.flipped { overflow: hidden; }
+.tarot-card.flipped::after {
+  content: "";
+  position: absolute;
+  inset: -20%;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 38%, rgba(255, 238, 200, .55) 50%, transparent 62%);
+  transform: translateX(-120%);
+  animation: goldSweep .9s .55s ease-out forwards;
+}
+@keyframes goldSweep { to { transform: translateX(120%); } }
+
+/* ---------- 7. Altın mühür ---------- */
+.ay-seal {
+  display: inline-block;
+  width: 30px;
+  height: 30px;
+  vertical-align: middle;
+  background: radial-gradient(circle at 35% 30%, var(--gold-light), var(--gold) 45%, var(--gold2));
+  -webkit-mask: var(--seal) center / contain no-repeat;
+          mask: var(--seal) center / contain no-repeat;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .45));
+}
+.ay-seal.big { width: 54px; height: 54px; }
+@keyframes sealIn { from { transform: scale(.4) rotate(-25deg); opacity: 0; } to { transform: scale(1) rotate(0); opacity: 1; } }
+.ay-seal.fresh { animation: sealIn .6s cubic-bezier(.2, 1.4, .4, 1) both; }
+
+/* ---------- 8. Altın düğmeler ---------- */
+.primary-btn {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .22), rgba(255, 255, 255, 0) 55%), linear-gradient(135deg, var(--gold-light) -20%, var(--gold) 35%, var(--gold2));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .2), 0 6px 20px rgba(229, 196, 134, .18);
+}
+
+/* ---------- Telefon ---------- */
+@media (max-width: 780px) {
+  .home-hero::before, .page-head::before { -webkit-mask-size: 26px 26px; mask-size: 26px 26px; }
+  .daily-card::before, .reading-result::before, .mb-phase::before, .mb-summary::before, .mb-cycle::before { -webkit-mask-size: 20px 20px; mask-size: 20px 20px; }
+}
+
+/* ---------- Hareket azaltma ve arka plan ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .tarot-card.flipped::after, .ay-seal.fresh { animation: none !important; }
+}
+.motion-off .tarot-card.flipped::after { display: none; }
+body.app-hidden .star-layer, body.app-hidden .hero-orbit, body.app-hidden .page-head-orbit { animation-play-state: paused !important; }

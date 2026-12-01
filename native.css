@@ -188,3 +188,106 @@
 .ritual-question { margin: 10px 0 6px; line-height: 1.6; }
 .ritual-note textarea { width: 100%; resize: vertical; }
 .daily-card .ritual-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+
+/* ---------- Ay Defteri ---------- */
+.mb-cycle { display: grid; gap: 14px; margin-bottom: 18px; }
+.mb-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.mb-head h2 { margin: 4px 0; font-family: 'Cinzel Decorative', Georgia, serif; color: var(--gold); font-size: clamp(18px, 4vw, 26px); }
+.mb-moon { --p: .5; flex: 0 0 64px; height: 64px; border-radius: 50%; position: relative; overflow: hidden;
+  background: radial-gradient(circle at 35% 35%, #f6e7c4, var(--gold) 60%, var(--gold2));
+  box-shadow: 0 0 24px rgba(229, 196, 134, .35), inset 0 0 0 1px rgba(255, 255, 255, .15); }
+.mb-moon span { position: absolute; inset: 0; border-radius: 50%; background: var(--bg);
+  transform: translateX(calc((var(--p) * 2 - 1) * 100% * -1)); opacity: .92; }
+.mb-track { height: 3px; background: var(--border); border-radius: 3px; overflow: hidden; }
+.mb-progress { height: 100%; background: linear-gradient(90deg, var(--gold2), var(--gold)); box-shadow: 0 0 10px var(--gold); }
+.mb-markers { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.mb-marker { display: grid; justify-items: center; gap: 3px; padding: 10px 4px; background: transparent; border: 1px solid var(--border); border-radius: 5px; color: var(--muted); text-align: center; }
+.mb-marker b { font-size: 11px; color: var(--text); }
+.mb-marker small { font-size: 10px; }
+.mb-marker .mb-glyph { color: var(--gold); font-size: 20px; line-height: 1; }
+.mb-marker.active { background: linear-gradient(180deg, rgba(229, 196, 134, .16), rgba(229, 196, 134, .03)); border-color: var(--gold); }
+.mb-marker.locked { opacity: .45; }
+.mb-remind { margin: 0; }
+.mb-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+.mb-phase textarea { width: 100%; resize: vertical; }
+.mb-lead { margin: 0 0 12px; }
+.mb-intention { font-family: 'Cinzel Decorative', Georgia, serif; color: var(--gold); font-size: 17px; line-height: 1.5; }
+.mb-stats { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.mb-stats span { font-size: 11px; padding: 4px 10px; border: 1px solid var(--border); border-radius: 20px; color: var(--muted); }
+.mb-stats b { color: var(--gold); }
+.mb-cards { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.mb-card { padding: 0; border: 1px solid var(--gold2); background: none; width: 38px; aspect-ratio: 2 / 3; overflow: hidden; border-radius: 2px; }
+.mb-card img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mb-archive { margin-top: 18px; }
+@media (max-width: 780px) {
+  .mb-grid { grid-template-columns: 1fr; }
+  .mb-markers { gap: 4px; }
+  .mb-marker b { font-size: 10px; }
+}
+.mb-marker { position: relative; }
+.mb-seal { position: absolute; top: -9px; right: -7px; width: 22px; height: 22px; }
+.mb-crest { display: flex; align-items: center; gap: 10px; margin: 6px 0 4px; }
+.mb-crest b { font-family: 'Cinzel Decorative', Georgia, serif; color: var(--gold); }
+.mb-crest small { color: var(--muted); }
+
+/* ---------- Açılımlar (İki Yol, İçimdeki Ses, Ayın Aynası) ---------- */
+.spread-picker { margin: 12px 0 4px; }
+.spread-picker .active { background: var(--gold); color: var(--bg); }
+.spread-lead { margin: 4px 0 10px; }
+.paths-row { margin-bottom: 4px; }
+.table-head[style*="--n"], .selected-cards[style*="--n"] { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
+.selected-cards[style*="--n:4"], .selected-cards[style*="--n:5"], .table-head[style*="--n:4"], .table-head[style*="--n:5"] { max-width: 760px; gap: 10px; }
+.reading-results:has(.reading-result:nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.card-fan .fan-card:nth-child(10) { --i: 9; } .card-fan .fan-card:nth-child(11) { --i: 10; } .card-fan .fan-card:nth-child(12) { --i: 11; }
+@media (max-width: 780px) {
+  .selected-cards[style*="--n:5"] { gap: 4px; }
+  .table-head[style*="--n:5"] { font-size: 7px; letter-spacing: .05em; }
+  .reading-results:has(.reading-result:nth-child(4)) { grid-template-columns: 1fr; }
+}
+
+/* ---------- Takımyıldızım ---------- */
+.const-head { display: flex; justify-content: space-between; align-items: end; gap: 12px; flex-wrap: wrap; }
+.const-nav { display: flex; gap: 8px; }
+.const-sky { width: 100%; height: auto; display: block; margin: 12px 0; border: 1px solid var(--border); }
+.const-star { cursor: pointer; transition: opacity .2s; }
+.const-star:hover polygon, .const-star:hover circle, .const-star.picked polygon, .const-star.picked circle { filter: brightness(1.25); }
+.const-star.picked { opacity: 1; }
+.const-sky:has(.picked) .const-star:not(.picked) { opacity: .55; }
+.const-legend { display: flex; flex-wrap: wrap; gap: 8px; }
+.const-legend span { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); padding: 3px 9px; border: 1px solid var(--border); border-radius: 20px; }
+.const-legend i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.const-legend .const-total { color: var(--gold); }
+.const-detail { margin-top: 14px; display: grid; gap: 6px; justify-items: start; }
+.const-detail p { margin: 0; color: var(--muted); line-height: 1.6; }
+.const-thumb { width: 52px; }
+.const-hint { margin-top: 12px; }
+
+/* ---------- Gökyüzünün Mektubu ---------- */
+.letter-card { margin-bottom: 18px; position: relative;
+  background: radial-gradient(circle at 12% 0%, rgba(229, 196, 134, .12), transparent 45%), linear-gradient(135deg, rgba(24, 30, 51, .97), rgba(16, 21, 39, .96)); }
+.letter-head { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.letter-head small { text-transform: capitalize; }
+.letter-body { max-width: 680px; }
+.letter-body p { line-height: 1.85; margin: 0 0 10px; }
+.letter-salute { font-family: 'Cinzel Decorative', Georgia, serif; color: var(--gold); font-size: 18px; }
+.letter-question { font-style: italic; color: var(--gold); border-left: 2px solid var(--gold2); padding-left: 12px; }
+.letter-sign { text-align: right; font-family: 'Cinzel Decorative', Georgia, serif; color: var(--gold2); font-size: 13px; }
+.letter-wait .link-btn { margin-left: 4px; }
+.letter-how { margin-top: 6px; font-size: 12px; color: var(--muted); }
+.letter-how summary { cursor: pointer; color: var(--gold2); }
+.letter-how ul { margin: 8px 0 0; padding-left: 18px; line-height: 1.7; }
+
+/* ---------- Sembol Atlası ---------- */
+.sym-picker { margin-bottom: 18px; }
+.sym-picker .active { background: var(--gold); color: var(--bg); }
+.sym-picker small { opacity: .7; margin-left: 2px; }
+.sym-glyph { font-family: Georgia, serif; }
+.sym-big { font-family: Georgia, serif; margin-right: 6px; }
+.sym-meaning { max-width: 640px; font-size: 15px; }
+.sym-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; margin-top: 14px; }
+.sym-card { display: grid; grid-template-columns: 54px 1fr; gap: 12px; align-items: start; text-align: left; padding: 10px; background: rgba(255, 255, 255, .02); border: 1px solid var(--border); border-radius: 4px; color: var(--text); }
+.sym-card:hover { border-color: var(--gold); }
+.sym-card img { width: 54px; aspect-ratio: 2 / 3; object-fit: cover; border: 1px solid var(--gold2); }
+.sym-card b { display: block; font-family: 'Cinzel Decorative', Georgia, serif; color: var(--gold); font-size: 13px; margin-bottom: 4px; }
+.sym-card small { color: var(--muted); line-height: 1.5; font-size: 12px; }
+.sym-link { cursor: pointer; text-decoration: underline; text-decoration-color: var(--gold2); text-underline-offset: 3px; }

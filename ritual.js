@@ -44,7 +44,7 @@
 <p class="ritual-question"><b>Kendine sor:</b> ${e(m.soru)}</p>
 <div class="form-field ritual-note"><label for="ritualNote">Bugünkü notun</label>
 <textarea id="ritualNote" rows="3" maxlength="1000" placeholder="Aklına gelen ilk şeyi yaz…">${e(daily.data.note || '')}</textarea></div>
-<div class="ritual-actions"><button class="soft-btn" data-ritual-save="${e(daily.id)}">▣ Notu kaydet</button><button class="link-btn" data-open-card="${e(daily.data.card)}">Kartın tüm anlamı ↗</button></div>`);
+<div class="ritual-actions">${daily.data.note ? '<span class="ay-seal" title="Bugünün ritüeli tamamlandı" aria-label="Bugünün ritüeli tamamlandı"></span>' : ''}<button class="soft-btn" data-ritual-save="${e(daily.id)}">▣ Notu kaydet</button><button class="link-btn" data-open-card="${e(daily.data.card)}">Kartın tüm anlamı ↗</button></div>`);
   }
 
   document.addEventListener('click', async event => {
