@@ -731,3 +731,13 @@ input[type="date"].date-bad { border-color: #e0707a !important; box-shadow: 0 0 
 .gd-steps { counter-reset: gd; list-style: none; padding: 0; margin: 14px 0 18px; display: grid; gap: 10px; }
 .gd-steps li { counter-increment: gd; position: relative; padding: 10px 12px 10px 48px; border: 1px solid var(--border); border-radius: 8px; line-height: 1.75; }
 .gd-steps li::before { content: counter(gd); position: absolute; left: 12px; top: 10px; width: 24px; height: 24px; border-radius: 50%; background: var(--gold); color: var(--bg); font: 700 12px/24px ui-monospace, monospace; text-align: center; }
+
+/* Fiziksel deste modu */
+.phys-open { margin-left: 8px; }
+.phys-card { width: min(560px, 100%); max-height: 86vh; overflow-y: auto; }
+.phys-rows { display: grid; gap: 8px; margin: 12px 0 16px; }
+.phys-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) auto; gap: 8px; align-items: center; }
+.phys-pos { display: flex; gap: 8px; align-items: center; font-size: 13px; }
+.phys-pos b { width: 22px; height: 22px; border-radius: 50%; background: var(--gold); color: var(--bg); display: grid; place-items: center; font: 700 11px ui-monospace, monospace; flex: 0 0 auto; }
+.phys-rev { font-size: 12px; color: var(--muted); white-space: nowrap; }
+@media (max-width: 550px) { .phys-row { grid-template-columns: 1fr auto; } .phys-pos { grid-column: 1 / -1; } .phys-open { margin: 8px 0 0; } }
