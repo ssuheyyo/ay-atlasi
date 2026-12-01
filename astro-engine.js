@@ -1,0 +1,207 @@
+/*
+ * Ay Atlası — doğum haritası derinliği (2. paket, ChatGPT'nin eksik listesinden).
+ *
+ *   H01/H02/H04/H11  Ev sistemi seçimi: Tam Burç (varsayılan), Placidus, Eşit Ev, Porphyry.
+ *                    Seçim haritaya özel değil, kullanıcı ayarıdır (eşitlenir). Placidus
+ *                    kutup bölgelerinde hesaplanamazsa haber verilir, sessizce geçiş yapılmaz.
+ *   B03/B10          ASC, DSC, MC, IC ve seçilen sistemin 12 ev başlangıcı tablosu.
+ *   B09              Yerleşimlerde retro (℞) işareti ve seçilen sisteme göre ev.
+ *   D02/D03/D04      Yaklaşan / ayrılan açılar, tam açıdan sapma (derece-dakika),
+ *                    isteğe bağlı minör açılar (30°, 45°, 135°, 150°).
+ *   D09–D13          Açı kalıpları: stelyum, büyük üçgen, T-kare, büyük kare, yod.
+ *   D17              Orta noktalar: bir gezegene 1,5° içinde dokunan gezegen çifti orta noktaları.
+ *   A03              Doğum saati bilinmiyor: saate bağlı bilgiler gizlenir, uyarı gösterilir.
+ */
+(() => {
+  const e = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const R = Math.PI / 180, n360 = x => ((x % 360) + 360) % 360;
+  const dm = x => `${Math.floor(x)}°${String(Math.round((x % 1) * 60)).padStart(2, '0')}′`;
+
+  /* ---------- Ev sistemleri ---------- */
+  const SYSTEMS = { whole: 'Tam Burç', placidus: 'Placidus', equal: 'Eşit Ev', porphyry: 'Porphyry' };
+  const obliq = date => { const t = (date.getTime() / 864e5 + 2440587.5 - 2451545) / 36525; return 23.4392911 - 0.0130042 * t; };
+  const raToLon = (ra, eps) => n360(Math.atan2(Math.sin(ra * R), Math.cos(ra * R) * Math.cos(eps * R)) / R);
+
+  function placidus(c) {
+    const p = c.profile, eps = obliq(c.date), phi = p.latitude * R;
+    const ramc = n360(Astronomy.SiderealTime(c.date) * 15 + Number(p.longitude));
+    const cusp = (k, below) => {
+      let ra = ramc + (below ? 180 - (1 - k) * 90 : k * 90);
+      for (let i = 0; i < 50; i++) {
+        const lon = raToLon(ra, eps), dec = Math.asin(Math.sin(eps * R) * Math.sin(lon * R));
+        const x = -Math.tan(phi) * Math.tan(dec);
+        if (Math.abs(x) > 1) throw Error('polar');
+        const dsa = Math.acos(x) / R, nsa = 180 - dsa;
+        const next = below ? ramc + 180 - (1 - k) * nsa : ramc + k * dsa;
+        if (Math.abs(next - ra) < 1e-7) { ra = next; break; }
+        ra = next;
+      }
+      return raToLon(ra, eps);
+    };
+    const h11 = cusp(1 / 3, false), h12 = cusp(2 / 3, false), h2 = cusp(1 / 3, true), h3 = cusp(2 / 3, true);
+    const cs = [c.asc, h2, h3, n360(c.mc + 180), n360(h11 + 180), n360(h12 + 180), n360(c.asc + 180), n360(h2 + 180), n360(h3 + 180), c.mc, h11, h12];
+    return cs;
+  }
+  function cuspsFor(c, sys) {
+    if (sys === 'equal') return Array.from({ length: 12 }, (_, i) => n360(c.asc + i * 30));
+    if (sys === 'porphyry') {
+      const ic = n360(c.mc + 180), dsc = n360(c.asc + 180);
+      const q = (a, b) => n360(b - a);
+      const A = q(c.asc, ic), B = q(ic, dsc), C = q(dsc, c.mc), D = q(c.mc, c.asc);
+      return [c.asc, c.asc + A / 3, c.asc + 2 * A / 3, ic, ic + B / 3, ic + 2 * B / 3, dsc, dsc + C / 3, dsc + 2 * C / 3, c.mc, c.mc + D / 3, c.mc + 2 * D / 3].map(n360);
+    }
+    if (sys === 'placidus') return placidus(c);
+    return Array.from({ length: 12 }, (_, i) => ((c.first + i) % 12) * 30);
+  }
+  const houseIn = (lon, cs) => { for (let i = 0; i < 12; i++) { const a = cs[i], b = cs[(i + 1) % 12]; if (n360(lon - a) < n360(b - a)) return i + 1; } return 1; };
+
+  /* ---------- Açılar ---------- */
+  const MAJOR = [['Kavuşum', 0, 8, '☌'], ['Altmışlık', 60, 5, '⚹'], ['Kare', 90, 7, '□'], ['Üçgen', 120, 7, '△'], ['Karşıt', 180, 8, '☍']];
+  const MINOR = [['Yarım altmışlık', 30, 2, '⚺'], ['Yarım kare', 45, 2, '∠'], ['Bir buçuk kare', 135, 2, '⚼'], ['Quincunx', 150, 3, '⚻']];
+  function speeds(c) {
+    const later = new Date(c.date.getTime() + 3600e3);
+    return c.points.map(p => { const l2 = astronomyPosition(p.key, later); return ((l2 - p.lon + 540) % 360) - 180; });
+  }
+  function aspects(c, withMinor) {
+    const sp = speeds(c), P = c.points, out = [];
+    const types = withMinor ? [...MAJOR, ...MINOR] : MAJOR;
+    for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) {
+      const d = angleDiff(P[i].lon, P[j].lon);
+      for (const [name, ex, orb, g] of types) {
+        const o = Math.abs(d - ex);
+        if (o <= orb) {
+          // Bir saat sonra sapma azalıyorsa yaklaşan açı
+          const l1 = P[i].lon + sp[i], l2 = P[j].lon + sp[j];
+          const o2 = Math.abs(angleDiff(l1, l2) - ex);
+          out.push({ a: P[i], b: P[j], name, g, orb: o, applying: o2 < o, minor: MINOR.some(m => m[0] === name) });
+          break;
+        }
+      }
+    }
+    return out.sort((x, y) => x.orb - y.orb);
+  }
+
+  /* ---------- Kalıplar ---------- */
+  function patterns(c, asp) {
+    const P = c.points.slice(0, 10), out = [];
+    const has = (a, b, name) => asp.some(x => x.name === name && ((x.a === a && x.b === b) || (x.a === b && x.b === a)));
+    // Stelyum: aynı burçta 3+ gezegen
+    const bySign = {};
+    P.forEach(p => { const s = signIndex(p.lon); (bySign[s] = bySign[s] || []).push(p); });
+    Object.entries(bySign).forEach(([s, ps]) => { if (ps.length >= 3) out.push({ name: 'Stelyum', glyph: '✺', who: ps, text: `${signs[s][0]} burcunda ${ps.length} gezegen toplanmış: ${signs[s][4]} temaları hayatında yoğun bir odak.` }); });
+    const combos = (arr, k) => k === 1 ? arr.map(x => [x]) : arr.flatMap((x, i) => combos(arr.slice(i + 1), k - 1).map(r => [x, ...r]));
+    for (const [a, b, d] of combos(P, 3)) {
+      if (has(a, b, 'Üçgen') && has(b, d, 'Üçgen') && has(a, d, 'Üçgen')) out.push({ name: 'Büyük üçgen', glyph: '△', who: [a, b, d], text: `${signs[signIndex(a.lon)][2]} elementinde akan bir uyum: doğal yetenek ve kolaylık; bazen de rahatlıkta durma eğilimi.` });
+      for (const [x, y, z] of [[a, b, d], [b, d, a], [a, d, b]]) {
+        if (has(x, y, 'Karşıt') && has(x, z, 'Kare') && has(y, z, 'Kare')) out.push({ name: 'T-kare', glyph: '⊤', who: [x, y, z], text: `${z.name} odak noktası: ${x.name} ile ${y.name} arasındaki gerilim ${z.domain} üzerinden çözülmek ve harekete geçmek istiyor.` });
+        if (has(x, y, 'Altmışlık') && has(x, z, 'Quincunx') && has(y, z, 'Quincunx')) out.push({ name: 'Yod', glyph: 'Y', who: [x, y, z], text: `"Kader parmağı" denen yapı: ${z.name} ucunda, ${z.domain} konusunda sürekli ayar ve özel bir görev hissi.` });
+      }
+    }
+    for (const q of combos(P, 4)) {
+      const [a, b, d, f] = q;
+      const opp = [[a, b], [a, d], [a, f], [b, d], [b, f], [d, f]].filter(([x, y]) => has(x, y, 'Karşıt')).length;
+      const sq = [[a, b], [a, d], [a, f], [b, d], [b, f], [d, f]].filter(([x, y]) => has(x, y, 'Kare')).length;
+      if (opp === 2 && sq === 4) out.push({ name: 'Büyük kare', glyph: '✚', who: q, text: 'Dört köşeden gelen güçlü gerilim: büyük dayanıklılık ve sürekli dengeleme becerisi.' });
+    }
+    return out;
+  }
+
+  /* ---------- Orta noktalar ---------- */
+  function midpoints(c) {
+    const P = c.points.slice(0, 10), out = [];
+    for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) {
+      let m = n360((P[i].lon + P[j].lon) / 2);
+      if (angleDiff(P[i].lon, P[j].lon) !== Math.abs(P[i].lon - P[j].lon)) m = n360(m + 180);
+      for (const k of P) {
+        if (k === P[i] || k === P[j]) continue;
+        const o = angleDiff(m, k.lon);
+        if (o <= 1.5) out.push({ a: P[i], b: P[j], k, m, o });
+      }
+    }
+    return out.sort((x, y) => x.o - y.o).slice(0, 10);
+  }
+
+  /* ---------- Sayfaya ekleme ---------- */
+  let showMinor = false;
+  function enhance() {
+    if (typeof state === 'undefined' || state.view !== 'natal' || !mystic.chart) return;
+    const inner = document.querySelector('#content .content-inner');
+    if (!inner || inner.querySelector('.astro-engine')) return;
+    const c = mystic.chart, prof = c.profile || {};
+    const unknown = !!prof.unknownTime;
+    let sys = state.settings.house_system || 'whole', cs, polar = false;
+    try { cs = cuspsFor(c, sys); } catch { polar = true; sys = 'whole'; cs = cuspsFor(c, 'whole'); }
+    const sp = speeds(c);
+
+    // Yerleşim satırları: retro işareti ve seçilen sisteme göre ev
+    const rows = [...inner.querySelectorAll('.natal-details .card:first-child .placement-row')];
+    c.points.forEach((p, i) => {
+      const r = rows[i]; if (!r) return;
+      const b = r.querySelector('b');
+      if (sp[i] < 0) r.querySelector('span').insertAdjacentHTML('beforeend', ' <em class="ae-retro" title="Geri hareket">℞</em>');
+      if (b) b.textContent = unknown ? signText(p.lon) : `${signText(p.lon)} · ${houseIn(p.lon, cs)}. ev`;
+    });
+    if (unknown) {
+      // Saate bağlı bilgileri gizle
+      rows.slice(c.points.length).forEach(r => r.remove());
+      inner.querySelectorAll('.natal-big3 .card').forEach((card, i) => { if (i === 2) card.remove(); });
+      inner.querySelectorAll('.houses-grid').forEach(g => g.closest('.card')?.remove());
+      inner.querySelectorAll('.astro-plus .placement-row, .astro-plus .ap-point').forEach(x => { if (/Şans|ev/.test(x.textContent)) x.innerHTML = x.innerHTML.replace(/ · \d+\. ev/g, ''); });
+    }
+
+    const asp = aspects(c, showMinor);
+    const pats = patterns(c, aspects(c, true));
+    const mids = midpoints(c);
+    const angles = [['ASC', 'Yükselen', c.asc], ['DSC', 'Alçalan', n360(c.asc + 180)], ['MC', 'Tepe noktası', c.mc], ['IC', 'Gök tabanı', n360(c.mc + 180)]];
+
+    const html = `<div class="astro-engine">
+${unknown ? '<div class="card pad ae-warn"><b>Doğum saatin bilinmiyor.</b> Yükselen, MC, evler ve Şans Noktası saate bağlı olduğu için gizlendi. Ay bir günde yaklaşık 13° yol aldığından Ay\'ın derecesi (ve nadiren burcu) farklı olabilir.</div>' : `
+<div class="card pad"><div class="ae-head"><h2 class="card-title">⌂ Evler ve açılar (köşeler)</h2>
+<label class="ae-sys">Ev sistemi <select id="houseSystem">${Object.entries(SYSTEMS).map(([k, v]) => `<option value="${k}" ${k === sys ? 'selected' : ''}>${v}</option>`).join('')}</select></label></div>
+${polar ? '<p class="ae-warn">Placidus bu enlemde hesaplanamıyor (kutup bölgesi); Tam Burç sistemi gösteriliyor.</p>' : ''}
+<div class="ae-angles">${angles.map(([k, l, v]) => `<div><b>${k}</b><small>${l}</small><span>${signText(v)}</span></div>`).join('')}</div>
+<div class="houses-grid ae-cusps">${cs.map((v, i) => `<div><b>${i + 1}. ev · ${signText(v)}</b><small>${houseTopics[i]}</small></div>`).join('')}</div>
+<p class="hint">${sys === 'whole' ? 'Tam Burç sisteminde her ev bir burcun tamamıdır; MC her zaman 10. evin başı olmayabilir.' : sys === 'placidus' ? 'Placidus: ev başlangıçları gezegenlerin gündüz ve gece yaylarının zamanla bölünmesiyle bulunur.' : sys === 'equal' ? 'Eşit Ev: 1. ev yükselen derecesinden başlar, her ev tam 30°.' : 'Porphyry: dört köşe arasındaki her çeyrek üç eşit parçaya bölünür.'}</p></div>`}
+<div class="card pad"><div class="ae-head"><h2 class="card-title">✶ Açılar ayrıntılı</h2><label class="motion-setting"><input id="minorAspects" type="checkbox" ${showMinor ? 'checked' : ''}> Minör açılar</label></div>
+<div class="ae-asp">${asp.slice(0, 30).map(a => `<div class="ae-row ${a.minor ? 'minor' : ''}"><span>${a.a.symbol} ${e(a.a.name)} <b>${a.g}</b> ${a.b.symbol} ${e(a.b.name)}</span><small>${e(a.name)} · ${dm(a.orb)} · ${a.applying ? 'yaklaşan' : 'ayrılan'}</small></div>`).join('')}</div>
+<p class="hint">Yaklaşan açılar doğum anında henüz tam hâle gelmekte olan, daha güçlü hissedildiği düşünülen açılardır.</p></div>
+${pats.length ? `<div class="card pad"><h2 class="card-title">✺ Harita kalıpları</h2>${pats.map(p => `<div class="ap-point"><b>${p.glyph} ${e(p.name)} · ${p.who.map(w => w.symbol + ' ' + e(w.name)).join(', ')}</b><p>${e(p.text)}</p></div>`).join('')}</div>` : ''}
+${mids.length ? `<div class="card pad"><h2 class="card-title">◎ Orta noktalar</h2>${mids.map(m => `<div class="ae-row"><span>${m.a.symbol}/${m.b.symbol} = ${m.k.symbol} ${e(m.k.name)}</span><small>${signText(m.m)} · ${dm(m.o)} orb</small></div>`).join('')}<p class="hint">İki gezegenin tam ortasındaki noktaya üçüncü bir gezegen dokunduğunda bu üç enerji birlikte çalışır.</p></div>` : ''}
+</div>`;
+    const anchor = inner.querySelector('.astro-plus') || [...inner.querySelectorAll('.card')].find(x => x.querySelector('.aspects-grid'));
+    if (anchor) anchor.insertAdjacentHTML('afterend', html); else inner.insertAdjacentHTML('beforeend', html);
+  }
+
+  document.addEventListener('change', async ev => {
+    if (ev.target.id === 'houseSystem') { const { settings } = await window.localApi('settings', { house_system: ev.target.value }); state.settings = settings; render(); }
+    if (ev.target.id === 'minorAspects') { showMinor = ev.target.checked; render(); }
+  });
+
+  // Doğum formuna "saatimi bilmiyorum" seçeneği
+  function addUnknownToggle() {
+    const form = document.getElementById('birthForm');
+    if (!form || form.querySelector('#unknownTime')) return;
+    const time = form.elements.time;
+    const prof = typeof profileItem === 'function' ? profileItem()?.data : null;
+    time?.closest('.form-field')?.insertAdjacentHTML('beforeend', `<label class="ae-unknown"><input type="checkbox" id="unknownTime" name="unknownTime" ${prof?.unknownTime ? 'checked' : ''}> Doğum saatimi bilmiyorum</label>`);
+  }
+  document.addEventListener('change', ev => {
+    if (ev.target.id !== 'unknownTime') return;
+    const t = document.getElementById('birthForm')?.elements.time;
+    if (t && ev.target.checked) t.value = '12:00';
+  });
+  // Form kaydedilince unknownTime bayrağını profile yaz
+  document.addEventListener('submit', () => {
+    const flag = document.getElementById('unknownTime')?.checked;
+    setTimeout(async () => {
+      const p = profileItem();
+      if (p && !!p.data.unknownTime !== !!flag) await save('birth_profile', { ...p.data, unknownTime: !!flag }, p.id);
+    }, 400);
+  }, true);
+
+  if (typeof render === 'function') {
+    const base = render;
+    render = function () { const out = base.apply(this, arguments); enhance(); addUnknownToggle(); return out; };
+  }
+  window.AyAstroEngine = { cuspsFor, houseIn, aspects, patterns, midpoints };
+})();

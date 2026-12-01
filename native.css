@@ -397,3 +397,89 @@
 .ev-text p { margin: 4px 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
 .ev-text .ev-house { color: var(--gold); }
 .ev-text small { color: var(--gold2); font-size: 11px; }
+
+/* ---------- Doğum haritası derinliği ---------- */
+.astro-plus { display: grid; gap: 18px; margin: 18px 0; }
+.ap-point { margin-bottom: 10px; }
+.ap-point p { margin: 3px 0 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
+.ap-bars { display: grid; gap: 7px; margin: 10px 0; }
+.ap-sub { font-family: 'Cinzel Decorative', Georgia, serif; color: var(--gold); font-size: 15px; margin: 14px 0 6px; }
+.ap-dig { margin: 4px 0; font-size: 13px; color: var(--muted); }
+.ap-dig b { color: var(--text); }
+.ag-wrap { overflow-x: auto; }
+.aspect-grid { border-collapse: collapse; margin: 8px 0; font-family: Georgia, serif; }
+.aspect-grid th { color: var(--gold); font-weight: 400; font-size: 16px; padding: 4px; }
+.aspect-grid td { width: 38px; height: 38px; border: 1px solid var(--border); text-align: center; font-size: 15px; color: var(--muted); position: relative; }
+.aspect-grid td small { position: absolute; right: 2px; bottom: 1px; font-size: 8px; font-family: 'DM Sans', sans-serif; opacity: .7; }
+.aspect-grid td.ag-off { border: 0; }
+.aspect-grid .ag-kavuşum { color: var(--gold); }
+.aspect-grid .ag-üçgen, .aspect-grid .ag-altmışlık { color: #9fc3d8; }
+.aspect-grid .ag-kare, .aspect-grid .ag-karşıt { color: #e39a7d; }
+
+/* ---------- Harita motoru (ev sistemleri, açılar, kalıplar) ---------- */
+.astro-engine { display: grid; gap: 18px; margin: 18px 0; }
+.ae-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.ae-head .card-title { margin: 0; }
+.ae-sys select { margin-left: 6px; background: var(--surface2); color: var(--text); border: 1px solid var(--border); padding: 6px 8px; border-radius: 4px; }
+.ae-angles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 14px 0; }
+.ae-angles div { border: 1px solid var(--border); padding: 10px; border-radius: 5px; display: grid; gap: 2px; }
+.ae-angles b { color: var(--gold); font-family: 'Cinzel Decorative', Georgia, serif; }
+.ae-angles small { color: var(--muted); font-size: 11px; }
+.ae-asp { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 6px 18px; margin-top: 10px; }
+.ae-row { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+.ae-row b { color: var(--gold); font-family: Georgia, serif; }
+.ae-row small { color: var(--muted); white-space: nowrap; }
+.ae-row.minor { opacity: .8; }
+.ae-retro { color: #e39a7d; font-style: normal; margin-left: 4px; }
+.ae-warn { border-left: 2px solid #e39a7d; padding-left: 10px; color: var(--muted); }
+.ae-unknown { display: flex; gap: 6px; align-items: center; font-size: 12px; color: var(--muted); margin-top: 6px; }
+@media (max-width: 780px) { .ae-angles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ---------- Ay araçları ve kişisel döngüler ---------- */
+.moon-tools, .astro-cycles { margin: 18px 0; }
+.mt-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin: 12px 0; }
+.mt-stats div { border: 1px solid var(--border); border-radius: 5px; padding: 10px 12px; display: grid; gap: 2px; }
+.mt-stats b { color: var(--gold); font-size: 15px; }
+.mt-stats small { color: var(--muted); font-size: 11px; }
+.mt-voc { border: 1px dashed var(--border); border-radius: 5px; padding: 10px 12px; margin: 8px 0; }
+.mt-voc.on { border-color: var(--gold); background: rgba(229, 196, 134, .06); }
+.mt-voc p { margin: 4px 0; color: var(--text); }
+.mt-voc small { color: var(--muted); line-height: 1.6; }
+.mt-cols { gap: 18px; }
+.ap-dig.past { opacity: .6; }
+.ap-dig em { color: var(--gold); font-style: normal; font-size: 11px; }
+
+/* ---------- Ters kartlar ve büyük açılımlar ---------- */
+.tarot-card.reversed .tarot-face img { transform: rotate(180deg); }
+.rev-mark { font-size: .7em; color: #e39a7d; font-family: Georgia, serif; }
+.rev-toggle { margin: 6px 0 10px; }
+.selected-cards[style*="--n:7"], .selected-cards[style*="--n:10"] { grid-template-columns: repeat(5, minmax(0, 1fr)); max-width: 760px; gap: 10px; row-gap: 18px; }
+.table-head[style*="--n:7"], .table-head[style*="--n:10"] { display: none; }
+.card-fan.big { flex-wrap: wrap; gap: 6px; justify-content: center; }
+.card-fan.big .fan-card { margin-left: 0; transform: none; }
+.reading-results:has(.reading-result:nth-child(6)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 780px) {
+  .selected-cards[style*="--n:7"], .selected-cards[style*="--n:10"] { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+  .reading-results:has(.reading-result:nth-child(6)) { grid-template-columns: 1fr; }
+}
+
+/* ---------- Burç yorumları ve Sayılar ---------- */
+.hs-picker { margin-bottom: 18px; }
+.hs-signs { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; }
+.hs-sign { position: relative; display: grid; justify-items: center; gap: 2px; padding: 8px 2px; border: 1px solid var(--border); border-radius: 6px; background: rgba(255, 255, 255, .02); color: var(--text); }
+.hs-sign span { font-size: 20px; color: var(--gold); }
+.hs-sign small { font-size: 10px; color: var(--muted); }
+.hs-sign i { position: absolute; top: -7px; font-style: normal; font-size: 8px; background: var(--gold); color: var(--bg); padding: 1px 4px; border-radius: 6px; }
+.hs-sign.active { border-color: var(--gold); background: rgba(229, 196, 134, .12); }
+.hs-tabs { margin: 6px 0 12px; } .hs-tabs .active { background: var(--gold); color: var(--bg); }
+.hs-card p { line-height: 1.8; }
+.hs-lead { color: var(--gold); }
+.num-form { max-width: 220px; }
+.num-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin: 12px 0; }
+.num-tile { border: 1px solid var(--border); border-radius: 6px; padding: 12px; display: grid; gap: 3px; }
+.num-tile small { font-size: 10px; letter-spacing: .12em; color: var(--muted); }
+.num-tile b { font-family: 'Cinzel Decorative', Georgia, serif; font-size: 34px; color: var(--gold); line-height: 1.1; }
+.num-tile span { font-weight: 700; font-size: 13px; }
+.num-tile p { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.6; }
+.num-cards { margin-top: 12px; }
+@media (max-width: 780px) { .hs-signs { grid-template-columns: repeat(6, minmax(0, 1fr)); } }

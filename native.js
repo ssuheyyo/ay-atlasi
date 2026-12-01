@@ -254,7 +254,7 @@
     const body = user
       ? `<div class="card pad account-panel"><div class="eyebrow">GOOGLE HESABI</div><h2>Merhaba, ${esc(name)} ✧</h2><p>${esc(user.email || '')} · Google ile giriş yapıldı</p><p class="account-sync">${syncLine}</p><div class="account-actions">${synced ? '<button class="primary-btn" data-account-action="sync">↻ Şimdi eşitle</button>' : ''}<button class="soft-btn" data-account-action="signout">Çıkış yap</button></div></div>${synced ? `<div class="card pad account-transfer"><h2 class="card-title">Hesabı sil</h2><p>Hesabın ve buluttaki tüm kayıtların kalıcı olarak silinir. Bu işlem geri alınamaz.</p><button class="soft-btn" data-native-action="delete-account">Hesabımı ve verilerimi sil</button></div>` : ''}`
       : `<div class="account-columns"><div class="card pad account-panel"><div class="eyebrow">HESABINLA DEVAM ET</div><h2>Google ile giriş yap ☽</h2><p>Google hesabınla giriş yaparsan doğum haritan ve okumaların telefonun ile bilgisayarın arasında eşitlenir. Giriş yapmadan da her şey bu cihazda saklanır.</p><button class="primary-btn account-google-primary" data-account-action="google-login">✦ Google ile devam et</button></div></div>`;
-    return `${header('KİŞİSEL GÖKYÜZÜ', 'Hesabım ♙', 'Google hesabınla giriş yap; haritan ve tarot okumaların tüm cihazlarında seninle kalsın.')}${body}<p class="source-note">Giriş Google tarafından yapılır. Şifren Ay Atlası'na hiç gelmez. Eşitleme için adın, e-posta adresin ve kayıtların yalnızca sana açık, şifreli bağlantıyla erişilen bir veritabanında tutulur.</p><p class="legal-links"><a href="./gizlilik.html">Gizlilik Politikası</a><a href="./kosullar.html">Kullanım Koşulları</a></p>`;
+    return `${header('KİŞİSEL GÖKYÜZÜ', 'Hesabım ♙', 'Google hesabınla giriş yap; haritan ve tarot okumaların tüm cihazlarında seninle kalsın.')}${body}<p class="source-note">Giriş Google tarafından yapılır. Şifren Ay Atlası'na hiç gelmez. Eşitleme için adın, e-posta adresin ve kayıtların yalnızca sana açık, şifreli bağlantıyla erişilen bir veritabanında tutulur.</p><p class="legal-links"><a href="./yardim.html">Yardım</a><a href="./gizlilik.html">Gizlilik Politikası</a><a href="./kosullar.html">Kullanım Koşulları</a><a href="./hesap-silme.html">Hesap silme</a></p>`;
   };
 
   /* ---------------- Giriş (karşılama) ekranı ----------------
@@ -385,10 +385,10 @@
    * Görünüm style.css'teki .nav-item / .nav-glyph sınıflarından gelir.
    */
   const TABS = [
-    { id: 'home', icon: '✦', label: 'Bugün', views: [['home', 'Keşif']] },
+    { id: 'home', icon: '✦', label: 'Bugün', views: [['home', 'Bugün'], ['horoscope', 'Burç yorumları']] },
     { id: 'tarot', icon: '◈', label: 'Tarot', views: [['tarot', 'Açılım'], ['library', 'Kart Atlası'], ['symbols', 'Sembol Atlası']] },
     { id: 'sky', icon: '☽', label: 'Gökyüzü', views: [['sky', 'Gezegenler'], ['lunar', 'Ay takvimi'], ['events', 'Gök olayları'], ['calculator', 'Astro hesaplar']] },
-    { id: 'natal', icon: '✷', label: 'Atlasım', views: [['natal', 'Doğum haritası'], ['compare', 'Uyum haritası']] },
+    { id: 'natal', icon: '✷', label: 'Atlasım', views: [['natal', 'Doğum haritası'], ['compare', 'Uyum haritası'], ['numbers', 'Sayılar']] },
     { id: 'readings', icon: '▤', label: 'Günlük', views: [['calendar', 'Takvimim'], ['readings', 'Okumalar'], ['moonbook', 'Ay Defteri'], ['constellation', 'Takımyıldızım']] }
   ];
   const tabOf = view => TABS.find(t => t.views.some(([v]) => v === view));

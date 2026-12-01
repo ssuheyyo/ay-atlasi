@@ -1,0 +1,104 @@
+/*
+ * Ay Atlası — doğum haritası derinliği (1. paket).
+ *
+ * Doğum haritası sayfasına eklenenler (hepsi hesaplanır, yapay zekâ yok):
+ *   • Ek noktalar: Kuzey Ay Düğümü ve Güney Ay Düğümü (ortalama), Kara Ay Lilith (ortalama),
+ *     Şans Noktası (gündüz/gece doğumuna göre). Her biri burç, derece ve ev ile.
+ *   • Açı tablosu: bütün gezegen çiftleri için klasik üçgen tablo; hücreye dokununca
+ *     açının adı ve orbu.
+ *   • Element ve nitelik dağılımı (ateş/toprak/hava/su · öncü/sabit/değişken) çubuklarla.
+ *   • Gezegen konum güçleri (yönetim, yücelme, zarar, düşüş) — geleneksel tablo.
+ */
+(() => {
+  const e = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const norm360 = x => ((x % 360) + 360) % 360;
+
+  // Julian yüzyılı (J2000'den)
+  const T = date => (date.getTime() / 864e5 + 2440587.5 - 2451545.0) / 36525;
+  const meanNode = date => { const t = T(date); return norm360(125.04452 - 1934.136261 * t + 0.0020708 * t * t + t * t * t / 450000); };
+  const meanLilith = date => { const t = T(date); return norm360(83.3532465 + 4069.0137287 * t - 0.01032 * t * t + 180); };
+
+  const POINTS = {
+    node: ['☊', 'Kuzey Ay Düğümü', 'büyüme yönün, ruhunun bu hayatta yöneldiği yeni beceriler'],
+    snode: ['☋', 'Güney Ay Düğümü', 'doğal yeteneklerin, alışkanlıkların ve rahat bölgen'],
+    lilith: ['⚸', 'Kara Ay Lilith', 'bastırılan, sınır tanımayan ve özgür kalmak isteyen yanın'],
+    fortune: ['⊗', 'Şans Noktası', 'kendini doğal ve bereketli hissettiğin alan']
+  };
+
+  // Geleneksel konum güçleri (gezegen: [yönetim burçları], [yücelme], [zarar], [düşüş]) — burç indeksleri
+  const DIGNITY = {
+    Sun: [[4], [0], [10], [6]], Moon: [[3], [1], [9], [7]], Mercury: [[2, 5], [5], [8, 11], [11]],
+    Venus: [[1, 6], [11], [7, 0], [5]], Mars: [[0, 7], [9], [6, 1], [3]], Jupiter: [[8, 11], [3], [2, 5], [9]],
+    Saturn: [[9, 10], [6], [3, 4], [0]]
+  };
+  const DIG_TXT = ['Yönetiminde', 'Yücelmede', 'Zararda', 'Düşüşte'];
+  const DIG_NOTE = ['kendi evinde, rahat ve güçlü ifade bulur', 'onurlu konuk gibi, en parlak hâliyle çalışır', 'yabancı topraklarda, farklı yollar bulmayı öğrenir', 'zorlanır; bilinçli emekle olgunlaşan bir güçtür'];
+
+  const ELEM = { ateş: '#e9a07c', toprak: '#a9c9a4', hava: '#9fc3d8', su: '#a99bd6' };
+
+  function extras(c) {
+    const date = c.date, sun = c.points[0].lon, moon = c.points[1].lon, asc = c.asc;
+    const node = meanNode(date);
+    const dayBirth = norm360(sun - asc) > 180; // Güneş ufkun üstünde (7.–12. ev tarafı)
+    const fortune = norm360(dayBirth ? asc + moon - sun : asc + sun - moon);
+    return [['node', node], ['snode', norm360(node + 180)], ['lilith', meanLilith(date)], ['fortune', fortune]].map(([k, lon]) => ({ k, lon, house: (signIndex(lon) - c.first + 12) % 12 + 1 }));
+  }
+
+  function grid(points) {
+    const P = points.slice(0, 10);
+    const cell = (a, b) => {
+      const d = angleDiff(a.lon, b.lon);
+      for (const [name, exact, orb] of aspectTypes) if (Math.abs(d - exact) <= orb) return { name, orb: Math.abs(d - exact) };
+      return null;
+    };
+    const glyph = { Kavuşum: '☌', Altmışlık: '⚹', Kare: '□', Üçgen: '△', Karşıt: '☍' };
+    let rows = '';
+    for (let i = 1; i < P.length; i++) {
+      rows += `<tr><th>${P[i].symbol}</th>`;
+      for (let j = 0; j < P.length - 1; j++) {
+        if (j >= i) { rows += '<td class="ag-off"></td>'; continue; }
+        const a = cell(P[i], P[j]);
+        rows += a ? `<td class="ag-on ag-${(a.name || '').toLocaleLowerCase('tr-TR')}" title="${e(P[i].name)} ${e(a.name)} ${e(P[j].name)} · ${a.orb.toFixed(1)}°">${glyph[a.name] || a.name[0]}<small>${a.orb.toFixed(0)}°</small></td>` : '<td></td>';
+      }
+      rows += '</tr>';
+    }
+    return `<table class="aspect-grid"><thead><tr><th></th>${P.slice(0, -1).map(p => `<th>${p.symbol}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>`;
+  }
+
+  function enhance() {
+    if (typeof state === 'undefined' || state.view !== 'natal' || !mystic.chart) return;
+    const inner = document.querySelector('#content .content-inner');
+    if (!inner || inner.querySelector('.astro-plus')) return;
+    const c = mystic.chart;
+    const ex = extras(c);
+    // Ek noktaları yerleşimler listesine ekle
+    const list = [...inner.querySelectorAll('.natal-details .card')][0];
+    if (list) list.insertAdjacentHTML('beforeend', ex.map(x => `<div class="placement-row"><span>${POINTS[x.k][0]} ${POINTS[x.k][1]}</span><b>${signText(x.lon)} · ${x.house}. ev</b></div>`).join(''));
+
+    const counts = { ateş: 0, toprak: 0, hava: 0, su: 0 }, modes = { Öncü: 0, Sabit: 0, Değişken: 0 };
+    c.points.slice(0, 10).forEach((p, i) => { const s = signs[signIndex(p.lon)], w = i < 2 ? 2 : 1; counts[s[2]] += w; modes[s[3]] += w; });
+    const asS = signs[signIndex(c.asc)]; counts[asS[2]] += 2; modes[asS[3]] += 2;
+    const tot = Object.values(counts).reduce((a, b) => a + b, 0);
+    const dig = c.points.slice(0, 7).map(p => { const si = signIndex(p.lon), d = DIGNITY[p.key]; const k = d ? d.findIndex(arr => arr.includes(si)) : -1; return k >= 0 ? { p, k } : null; }).filter(Boolean);
+
+    const anchor = [...inner.querySelectorAll('.card')].find(x => x.querySelector('.aspects-grid'));
+    const html = `<div class="astro-plus">
+<div class="two-col">
+<div class="card pad"><h2 class="card-title">☊ Ek noktalar</h2>${ex.map(x => `<div class="ap-point"><b>${POINTS[x.k][0]} ${POINTS[x.k][1]} · ${signText(x.lon)} · ${x.house}. ev</b><p>${e(POINTS[x.k][2][0].toLocaleUpperCase('tr-TR') + POINTS[x.k][2].slice(1))}; ${e(signs[signIndex(x.lon)][4])} temaları ve ${e(houseTopics[x.house - 1].toLocaleLowerCase('tr-TR'))} alanı üzerinden.</p></div>`).join('')}<p class="hint">Ay Düğümleri ve Lilith ortalama konumlarıyla hesaplanır. Şans Noktası ${norm360(c.points[0].lon - c.asc) > 180 ? 'gündüz' : 'gece'} doğumu formülüyle bulunur.</p></div>
+<div class="card pad"><h2 class="card-title">◐ Element ve nitelik</h2>
+<div class="ap-bars">${Object.entries(counts).map(([k, v]) => `<div class="cal-bar"><span>${e(k[0].toLocaleUpperCase('tr-TR') + k.slice(1))}</span><i style="--w:${Math.round(v / tot * 100)}%;--mc:${ELEM[k]}"></i><b>${v}</b></div>`).join('')}</div>
+<div class="ap-bars">${Object.entries(modes).map(([k, v]) => `<div class="cal-bar"><span>${e(k)}</span><i style="--w:${Math.round(v / tot * 100)}%;--mc:var(--gold)"></i><b>${v}</b></div>`).join('')}</div>
+<p class="hint">Güneş, Ay ve yükselen iki puan, diğer gezegenler bir puan sayılır.</p>
+${dig.length ? `<h3 class="ap-sub">Konum güçleri</h3>${dig.map(({ p, k }) => `<p class="ap-dig"><b>${p.symbol} ${e(p.name)} · ${DIG_TXT[k]}</b> — ${e(signs[signIndex(p.lon)][0])} burcunda ${DIG_NOTE[k]}.</p>`).join('')}` : ''}
+</div></div>
+<div class="card pad"><h2 class="card-title">✶ Açı tablosu</h2><div class="ag-wrap">${grid(c.points)}</div><p class="hint">☌ kavuşum · ⚹ altmışlık · □ kare · △ üçgen · ☍ karşıt. Küçük sayı orbdur (derece).</p></div>
+</div>`;
+    if (anchor) anchor.insertAdjacentHTML('beforebegin', html); else inner.insertAdjacentHTML('beforeend', html);
+  }
+
+  if (typeof render === 'function') {
+    const base = render;
+    render = function () { const out = base.apply(this, arguments); enhance(); return out; };
+  }
+  window.AyAstroPlus = { meanNode, meanLilith };
+})();

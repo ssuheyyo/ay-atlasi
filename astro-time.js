@@ -1,0 +1,135 @@
+/*
+ * Ay Atlası — zamanlama araçları (ChatGPT listesi G01–G03, G05–G06, F05, F07, F08, F10).
+ *
+ * Ay takvimi sayfasına "Ay bugün" paneli:
+ *   • Ay yaşı (son yeni aydan beri), gerçek aydınlanma yüzdesi, büyüyor/küçülüyor
+ *   • Önümüzdeki 3 günün Ay burç geçişleri (yerel saatle)
+ *   • Önümüzdeki 48 saatin Ay açıları (Güneş–Plüton, kesinleşme saatleri)
+ *   • Ay boşlukta (void of course): burç değiştirmeden önceki son ana açıdan burç
+ *     girişine kadar geçen dönem (Güneş–Satürn + dış gezegenler, beş ana açı)
+ * Doğum haritası sayfasına "Kişisel döngüler":
+ *   • Güneş dönüşü (solar return) anı, yıllık profeksiyon evi ve yıl yöneticisi,
+ *     Satürn ve Jüpiter dönüşleri (geçmiş ve gelecek kesinleşmeler)
+ * Kesin anlar ikiye bölme (bisection) yöntemiyle dakika hassasiyetinde bulunur.
+ */
+(() => {
+  const e = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const H = 3600e3, DAY = 864e5;
+  const sdiff = (a, b) => ((a - b + 540) % 360) - 180; // işaretli fark
+  const fmt = d => d.toLocaleString('tr-TR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const fmtD = d => d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
+  const DAT = ["Koç'a", "Boğa'ya", "İkizler'e", "Yengeç'e", "Aslan'a", "Başak'a", "Terazi'ye", "Akrep'e", "Yay'a", "Oğlak'a", "Kova'ya", "Balık'a"];
+  const ASP = [['Kavuşum', 0, '☌'], ['Altmışlık', 60, '⚹'], ['Kare', 90, '□'], ['Üçgen', 120, '△'], ['Karşıt', 180, '☍']];
+  const BODIES = [['Sun', 'Güneş', '☉'], ['Mercury', 'Merkür', '☿'], ['Venus', 'Venüs', '♀'], ['Mars', 'Mars', '♂'], ['Jupiter', 'Jüpiter', '♃'], ['Saturn', 'Satürn', '♄'], ['Uranus', 'Uranüs', '♅'], ['Neptune', 'Neptün', '♆'], ['Pluto', 'Plüton', '♇']];
+  const pos = (k, t) => astronomyPosition(k, new Date(t));
+
+  // f(t) işaret değiştirdiğinde kökü ikiye bölmeyle bul
+  function root(f, a, b) { let fa = f(a); for (let i = 0; i < 40; i++) { const m = (a + b) / 2, fm = f(m); if (Math.sign(fm) === Math.sign(fa)) { a = m; fa = fm; } else b = m; } return (a + b) / 2; }
+
+  function moonIngresses(from, hours) {
+    const out = []; let prev = signIndex(pos('Moon', from));
+    for (let t = from + H; t <= from + hours * H; t += H) {
+      const s = signIndex(pos('Moon', t));
+      if (s !== prev) {
+        const target = s * 30;
+        const ti = root(x => sdiff(pos('Moon', x), target), t - H, t);
+        out.push({ t: new Date(ti), sign: s }); prev = s;
+      }
+    }
+    return out;
+  }
+  function moonAspects(from, hours) {
+    const out = [];
+    for (const [k, name, sym] of BODIES) for (const [an, ex, g] of ASP) {
+      for (const sgn of ex === 0 || ex === 180 ? [1] : [1, -1]) {
+        const f = t => sdiff(pos('Moon', t) - pos(k, t), sgn * ex);
+        let pt = from, pv = f(pt);
+        for (let t = from + 2 * H; t <= from + hours * H; t += 2 * H) {
+          const v = f(t);
+          if (Math.sign(v) !== Math.sign(pv) && Math.abs(v - pv) < 90) out.push({ t: new Date(root(f, pt, t)), k, name, sym, an, g });
+          pt = t; pv = v;
+        }
+      }
+    }
+    return out.sort((a, b) => a.t - b.t);
+  }
+
+  function moonPanel() {
+    const now = Date.now(), A = window.Astronomy;
+    let age = null, illum = null, growing = null;
+    try {
+      const last = A.SearchMoonPhase(0, new Date(now - 30 * DAY), 31);
+      age = (now - last.date.getTime()) / DAY;
+      const ill = A.Illumination(A.Body.Moon, new Date(now)); illum = ill.phase_fraction * 100;
+      growing = sdiff(pos('Moon', now), pos('Sun', now)) > 0;
+    } catch (_) {}
+    const ingr = moonIngresses(now, 72);
+    const asp = moonAspects(now - 36 * H, 84);
+    const upcoming = asp.filter(a => a.t.getTime() >= now && a.t.getTime() <= now + 48 * H);
+    // Ay boşlukta: bir sonraki burç girişinden önceki son ana açı
+    let voc = '';
+    const nextIn = ingr[0];
+    if (nextIn) {
+      const before = asp.filter(a => a.t < nextIn.t);
+      const lastA = before[before.length - 1];
+      if (lastA) {
+        const active = now >= lastA.t.getTime() && now < nextIn.t.getTime();
+        voc = `<div class="mt-voc ${active ? 'on' : ''}"><b>${active ? '◌ Ay şu an boşlukta' : '◌ Sıradaki boşluk dönemi'}</b><p>${fmt(lastA.t)} → ${fmt(nextIn.t)}</p><small>Son açı: ☽ ${lastA.g} ${lastA.sym} ${e(lastA.name)}. Geleneksel olarak yeni başlangıçlar yerine tamamlama, dinlenme ve gözden geçirme için uygun sayılır.</small></div>`;
+      }
+    }
+    return `<div class="card pad moon-tools"><div class="eyebrow">AY BUGÜN</div>
+<div class="mt-stats">${age !== null ? `<div><b>${Math.floor(age)} gün ${Math.round((age % 1) * 24)} saat</b><small>Ay yaşı</small></div>` : ''}${illum !== null ? `<div><b>%${illum.toFixed(1)}</b><small>Aydınlanma · ${growing ? 'büyüyor' : 'küçülüyor'}</small></div>` : ''}<div><b>${signs[signIndex(pos('Moon', now))][1]} ${e(signs[signIndex(pos('Moon', now))][0])} ${Math.floor(pos('Moon', now) % 30)}°</b><small>Ay'ın konumu</small></div></div>
+${voc}
+<div class="two-col mt-cols"><div><h3 class="ap-sub">Burç geçişleri</h3>${ingr.map(x => `<p class="ap-dig">☽ ${DAT[x.sign]} geçiyor · <b>${fmt(x.t)}</b></p>`).join('') || '<p class="hint">Önümüzdeki 3 günde burç geçişi yok.</p>'}</div>
+<div><h3 class="ap-sub">Önümüzdeki 48 saatin Ay açıları</h3>${upcoming.map(a => `<p class="ap-dig">☽ ${a.g} ${a.sym} ${e(a.name)} <small>${e(a.an)}</small> · <b>${fmt(a.t)}</b></p>`).join('') || '<p class="hint">Bu aralıkta ana açı yok.</p>'}</div></div>
+<p class="hint">Saatler bu cihazın saat dilimine göredir. Boşluk dönemi Güneş–Plüton arasındaki beş ana açıya göre hesaplanır.</p></div>`;
+  }
+
+  /* ---------- Kişisel döngüler ---------- */
+  function passes(key, natalLon, fromMs, toMs, step) {
+    const out = []; const f = t => sdiff(pos(key, t), natalLon);
+    let pt = fromMs, pv = f(pt);
+    for (let t = fromMs + step; t <= toMs; t += step) { const v = f(t); if (Math.sign(v) !== Math.sign(pv) && Math.abs(v - pv) < 90) out.push(new Date(root(f, pt, t))); pt = t; pv = v; }
+    return out;
+  }
+  function cyclesCard(c) {
+    const A = window.Astronomy, now = new Date(), birth = c.date;
+    const sun = c.points[0].lon, sat = c.points.find(p => p.key === 'Saturn').lon, jup = c.points.find(p => p.key === 'Jupiter').lon;
+    let sr = null; try { sr = A.SearchSunLongitude(sun, new Date(now.getTime() - 5 * DAY), 380).date; } catch (_) {}
+    const ageYears = Math.floor((now - birth) / (365.2425 * DAY));
+    const unknown = !!c.profile?.unknownTime;
+    const profHouse = ageYears % 12 + 1, profSign = (c.first + ageYears) % 12;
+    const RUL = ['Mars', 'Venüs', 'Merkür', 'Ay', 'Güneş', 'Merkür', 'Venüs', 'Mars', 'Jüpiter', 'Satürn', 'Satürn', 'Jüpiter'];
+    const satP = passes('Saturn', sat, birth.getTime() + 20 * 365 * DAY, birth.getTime() + 95 * 365 * DAY, 4 * DAY);
+    const jupP = passes('Jupiter', jup, birth.getTime() + 5 * 365 * DAY, birth.getTime() + 100 * 365 * DAY, 3 * DAY);
+    const group = list => { const g = []; list.forEach(d => { const last = g[g.length - 1]; if (last && d - last[last.length - 1] < 400 * DAY) last.push(d); else g.push([d]); }); return g; };
+    const row = (gs, label) => gs.slice(0, 7).map((g, i) => { const past = g[g.length - 1] < now; return `<p class="ap-dig ${past ? 'past' : ''}"><b>${i + 1}. ${label}</b> · ${g.map(fmtD).join(' / ')} <small>(${Math.round((g[0] - birth) / (365.2425 * DAY))} yaş)</small>${past ? '' : ' <em>yaklaşıyor</em>'}</p>`; }).join('');
+    return `<div class="card pad astro-cycles"><h2 class="card-title">⟳ Kişisel döngüler</h2>
+<div class="mt-stats">${sr ? `<div><b>${fmt(sr)}</b><small>Güneş dönüşün (solar return)</small></div>` : ''}${unknown ? '' : `<div><b>${profHouse}. ev · ${e(signs[profSign][0])}</b><small>${ageYears} yaş profeksiyonu · yıl yöneticisi ${RUL[profSign]}</small></div>`}</div>
+<p class="hint">Güneş dönüşü, Güneş'in doğumundaki dereceye döndüğü andır; yeni kişisel yılının haritası bu andan çıkarılır. ${unknown ? '' : `Profeksiyonda her yaş bir ev ilerlenir: bu yıl ${houseTopics[profHouse - 1].toLocaleLowerCase('tr-TR')} temaları öne çıkar.`}</p>
+<h3 class="ap-sub">♄ Satürn dönüşleri</h3>${row(group(satP), 'Satürn dönüşü')}
+<p class="hint">Satürn yaklaşık 29,5 yılda doğum haritandaki yerine döner: olgunlaşma, sorumluluk ve hayatı yeniden yapılandırma dönemi. Retro nedeniyle bir dönüş birkaç kez kesinleşebilir.</p>
+<h3 class="ap-sub">♃ Jüpiter dönüşleri</h3>${row(group(jupP).filter(g => g[g.length - 1] > new Date(now.getTime() - 15 * 365 * DAY)), 'Jüpiter dönüşü')}
+<p class="hint">Jüpiter yaklaşık 12 yılda bir döner: büyüme, fırsat ve anlam arayışının yeni bir döngüsü.</p></div>`;
+  }
+
+  // Hesaplar ağır olduğu için önbellek: Ay paneli saatte bir, döngüler her harita için bir kez.
+  const memo = {};
+  const cached = (key, fn) => (memo[key] ??= fn());
+  function enhance() {
+    if (typeof state === 'undefined') return;
+    const inner = document.querySelector('#content .content-inner');
+    if (!inner) return;
+    if (state.view === 'lunar' && !inner.querySelector('.moon-tools')) {
+      try { const head = inner.querySelector('.moon-overview'); const html = cached('moon:' + Math.floor(Date.now() / 36e5), moonPanel); if (head) head.insertAdjacentHTML('afterend', html); else inner.insertAdjacentHTML('beforeend', html); } catch (_) {}
+    }
+    if (state.view === 'natal' && mystic.chart && !inner.querySelector('.astro-cycles')) {
+      try { const html = cached('cyc:' + mystic.chart.date.getTime() + ':' + (state.settings.house_system || '') + ':' + !!mystic.chart.profile?.unknownTime, () => cyclesCard(mystic.chart)); const a = inner.querySelector('.astro-engine'); if (a) a.insertAdjacentHTML('afterend', html); else inner.insertAdjacentHTML('beforeend', html); } catch (_) {}
+    }
+  }
+  if (typeof render === 'function') {
+    const base = render;
+    render = function () { const out = base.apply(this, arguments); enhance(); return out; };
+  }
+  window.AyAstroTime = { moonIngresses, moonAspects, passes };
+})();
