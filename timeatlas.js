@@ -1,0 +1,136 @@
+/*
+ * Ay Atlası — Zaman Atlası (ChatGPT listesi T01–T07, T11, T13–T15).
+ *
+ * Kişisel transitler: gökyüzündeki gezegenlerin doğum haritandaki noktalarla yaptığı
+ * ana açılar, her biri için
+ *   • orba giriş (başlangıç), kesinleşme anı/anları, orbdan çıkış (bitiş),
+ *   • retro yüzünden tekrar eden kesinleşmeler aynı transit altında toplanır,
+ *   • 30 / 90 / 365 günlük liste ve yatay zaman çizelgesi (bugün çizgisi, elmas = kesinleşme),
+ *   • uzun (Jüpiter–Plüton) ve kısa (Güneş–Mars) dönem temaları ayrı gruplanır.
+ * Zaman yolculuğu: geçmiş ya da gelecek herhangi bir güne git; o günün gökyüzü, haritana
+ * düşen evler, o güne ait transitler ve o gün yazdığın notlar/kartlar birlikte görünür.
+ * Kesin anlar ikiye bölme yöntemiyle saat hassasiyetinde bulunur. Hepsi cihazda hesaplanır.
+ */
+(() => {
+  const e = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const DAY = 864e5, n360 = x => ((x % 360) + 360) % 360, sdiff = (a, b) => ((a - b + 540) % 360) - 180;
+  const fmtD = d => d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', year: 'numeric' });
+  const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const TB = [['Sun', 'Güneş', '☉', 1.5], ['Mercury', 'Merkür', '☿', 1.5], ['Venus', 'Venüs', '♀', 1.5], ['Mars', 'Mars', '♂', 2], ['Jupiter', 'Jüpiter', '♃', 2], ['Saturn', 'Satürn', '♄', 2], ['Uranus', 'Uranüs', '♅', 1.5], ['Neptune', 'Neptün', '♆', 1.5], ['Pluto', 'Plüton', '♇', 1.5]];
+  const SLOW = new Set(['Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto']);
+  const ASP = [['Kavuşum', 0, '☌', 'konuyu yoğunlaştırır, yeni bir başlangıç tohumlar'], ['Altmışlık', 60, '⚹', 'bir fırsat kapısı aralar; adım atarsan destek bulursun'], ['Kare', 90, '□', 'gerilim yaratır; harekete geçmeye ve büyümeye zorlar'], ['Üçgen', 120, '△', 'akış ve kolaylık getirir; doğal yeteneklerini kullanmak kolaylaşır'], ['Karşıt', 180, '☍', 'dengeyi sınar; ilişkiler ve başkalarının aynasıyla farkındalık getirir']];
+  const TDOM = { Sun: 'kimlik ve canlılık', Mercury: 'düşünce ve iletişim', Venus: 'sevgi ve değerler', Mars: 'enerji ve cesaret', Jupiter: 'büyüme ve fırsat', Saturn: 'yapı, sorumluluk ve olgunlaşma', Uranus: 'beklenmedik değişim ve özgürleşme', Neptune: 'hayal, sezgi ve çözülme', Pluto: 'derin dönüşüm ve güç' };
+
+  // Günlük gezegen konumları önbelleği
+  const posCache = new Map();
+  const pos = (k, t) => { const key = k + Math.round(t / 36e5); if (!posCache.has(key)) posCache.set(key, astronomyPosition(k, new Date(t))); return posCache.get(key); };
+  function root(f, a, b) { let fa = f(a); for (let i = 0; i < 30; i++) { const m = (a + b) / 2, fm = f(m); if (Math.sign(fm) === Math.sign(fa)) { a = m; fa = fm; } else b = m; } return (a + b) / 2; }
+
+  function natalPoints(c) {
+    const pts = c.points.map(p => ({ key: p.key, name: p.name, symbol: p.symbol, lon: p.lon, domain: p.domain }));
+    if (!c.profile?.unknownTime) pts.push({ key: 'ASC', name: 'Yükselen', symbol: 'ASC', lon: c.asc, domain: 'kendini ifade ediş ve beden' }, { key: 'MC', name: 'MC', symbol: 'MC', lon: c.mc, domain: 'kariyer ve görünürlük' });
+    return pts;
+  }
+
+  // Bir dönemdeki bütün transitler
+  const tCache = new Map();
+  function transits(c, fromMs, days) {
+    const ck = `${c.date.getTime()}:${Math.floor(fromMs / DAY)}:${days}`;
+    if (tCache.has(ck)) return tCache.get(ck);
+    const NP = natalPoints(c), out = [];
+    const step = DAY;
+    for (const [tk, tn, ts, orb] of TB) {
+      for (const np of NP) for (const [an, ex, ag, am] of ASP) for (const sgn of ex === 0 || ex === 180 ? [1] : [1, -1]) {
+        const target = n360(np.lon + sgn * ex);
+        const f = t => sdiff(pos(tk, t), target);
+        let cur = null, prevT = fromMs - step, prevV = f(prevT);
+        for (let t = fromMs; t <= fromMs + days * DAY; t += step) {
+          const v = f(t), inOrb = Math.abs(v) <= orb;
+          if (inOrb && !cur) cur = { tk, tn, ts, np, an, ag, am, start: t, exacts: [], slow: SLOW.has(tk) };
+          if (cur && Math.sign(v) !== Math.sign(prevV) && Math.abs(v - prevV) < 30) cur.exacts.push(root(f, prevT, t));
+          if (!inOrb && cur) { cur.end = t; out.push(cur); cur = null; }
+          prevT = t; prevV = v;
+        }
+        if (cur) { cur.end = null; out.push(cur); }
+      }
+    }
+    // Başlangıç tarihi aralığın başındaysa, gerçek başlangıç daha önce: geriye doğru tara
+    out.forEach(x => {
+      if (x.start === fromMs) {
+        const target = n360(x.np.lon + (ASP.find(a => a[0] === x.an)[1]) * (1));
+        let t = fromMs; const orb = TB.find(b => b[0] === x.tk)[3];
+        const f = tt => Math.min(Math.abs(sdiff(pos(x.tk, tt), n360(x.np.lon + ASP.find(a => a[0] === x.an)[1]))), Math.abs(sdiff(pos(x.tk, tt), n360(x.np.lon - ASP.find(a => a[0] === x.an)[1]))));
+        for (let k = 0; k < 400 && f(t - DAY) <= orb; k++) t -= DAY;
+        x.start = t; x.startedBefore = true;
+      }
+    });
+    out.sort((a, b) => (a.exacts[0] || a.start) - (b.exacts[0] || b.start));
+    tCache.set(ck, out);
+    return out;
+  }
+
+  const sentence = x => `${x.tn} ${x.np.name === 'Yükselen' || x.np.name === 'MC' ? x.np.name + "'e" : 'natal ' + x.np.name + "'e"} ${x.an.toLocaleLowerCase('tr-TR')} yapıyor: ${TDOM[x.tk]}, senin ${x.np.domain} alanına dokunuyor. Bu açı ${x.am}.`;
+
+  /* ---------- Sayfa ---------- */
+  let range = 90, mode = 'list', travel = null, onlySlow = false;
+  function renderTimeAtlas() {
+    const prof = typeof profileItem === 'function' ? profileItem() : null;
+    if (!prof) return `${header('KİŞİSEL ZAMAN', 'Zaman Atlası ⏳', 'Kişisel transitlerin ve zaman yolculuğu.')}<div class="card pad"><p>Zaman Atlası doğum haritanla çalışır.</p><button class="primary-btn" data-nav="natal">✷ Doğum haritamı ekle</button></div>`;
+    let c; try { c = buildChart(prof.data); } catch (err) { return `${header('KİŞİSEL ZAMAN', 'Zaman Atlası ⏳', '')}${empty('Harita hesaplanamadı.')}`; }
+    const now = Date.now(), from = now - 3 * DAY;
+    const all = transits(c, from, range + 3).filter(x => !onlySlow || x.slow);
+    const active = all.filter(x => x.start <= now && (x.end === null || x.end >= now));
+    const upcoming = all.filter(x => x.start > now);
+    const span = (range + 3) * DAY;
+    const pct = t => Math.max(0, Math.min(100, (t - from) / span * 100));
+    const row = x => `<div class="ta-row ${x.slow ? 'slow' : ''}"><div class="ta-label"><b>${x.ts} ${x.ag} ${e(x.np.symbol)}</b><small>${e(x.tn)} ${e(x.an.toLocaleLowerCase('tr-TR'))} ${e(x.np.name)}</small></div><div class="ta-track"><i style="left:${pct(x.start)}%;width:${Math.max(.8, pct(x.end ?? from + span) - pct(x.start))}%"></i>${x.exacts.map(t => `<em style="left:${pct(t)}%" title="${e(fmtD(new Date(t)))}">◆</em>`).join('')}</div></div>`;
+    const card = x => {
+      const dur = Math.round(((x.end ?? (now + range * DAY)) - x.start) / DAY);
+      const prog = x.end ? Math.round(Math.max(0, Math.min(1, (now - x.start) / (x.end - x.start))) * 100) : null;
+      return `<div class="ta-item ${x.slow ? 'slow' : ''}"><div class="ta-ring" style="--p:${prog ?? 0}"><span>${x.ts}</span></div><div><b>${e(x.tn)} ${x.ag} ${e(x.np.name)}</b> <small class="ta-kind">${x.slow ? 'uzun dönem' : 'kısa dönem'} · ${dur} gün</small>
+<p>${e(sentence(x))}</p>
+<small class="ta-dates">${x.startedBefore ? 'Başladı' : 'Başlangıç'}: ${fmtD(new Date(x.start))} · ${x.exacts.length ? `Kesinleşme: ${x.exacts.map(t => fmtD(new Date(t))).join(', ')}` : 'Bu dönemde tam kesinleşmiyor'} · ${x.end ? `Bitiş: ${fmtD(new Date(x.end))}` : 'Dönem sonrasında sürüyor'}</small></div></div>`;
+    };
+
+    // Zaman yolculuğu
+    const tDate = travel ? new Date(travel + 'T12:00:00') : new Date();
+    const sky = skyAt(tDate), ph = moonPhase(sky);
+    const tAsp = [];
+    for (const p of sky.filter(p => p.key !== 'Moon')) for (const np of natalPoints(c)) for (const [an, ex, ag] of ASP) { const o = Math.abs(angleDiff(p.lon, np.lon) - ex); if (o <= (SLOW.has(p.key) ? 2 : 1.5)) tAsp.push({ p, np, an, ag, o }); }
+    const dayKey = iso(tDate);
+    const memories = (typeof state !== 'undefined' ? state.items : []).filter(x => !x.deleted && (x.data?.date === dayKey));
+    const travelHtml = `<div class="card pad ta-travel letter-card"><div class="ae-head"><h2 class="card-title">⏳ Zaman yolculuğu</h2><div class="ta-travel-ctl"><button class="soft-btn" data-ta-shift="-30">−30g</button><button class="soft-btn" data-ta-shift="-1">−1g</button><input type="date" id="taDate" value="${dayKey}"><button class="soft-btn" data-ta-shift="1">+1g</button><button class="soft-btn" data-ta-shift="30">+30g</button><button class="link-btn" data-ta-shift="0">Bugün</button></div></div>
+<p class="hs-lead"><em>${e(tDate.toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))} · ${e(ph.name)} (%${ph.illumination})</em></p>
+<div class="ta-sky">${sky.map(p => `<span>${p.symbol} ${e(signs[signIndex(p.lon)][0])} ${Math.floor(p.lon % 30)}°${c.profile?.unknownTime ? '' : ` · ${(signIndex(p.lon) - c.first + 12) % 12 + 1}. ev`}</span>`).join('')}</div>
+<h3 class="ap-sub">O gün haritana yapılan açılar</h3>${tAsp.sort((a, b) => a.o - b.o).slice(0, 12).map(a => `<p class="ap-dig">${a.p.symbol} ${e(a.p.name)} ${a.ag} natal ${e(a.np.name)} <small>${a.o.toFixed(1)}°</small></p>`).join('') || '<p class="hint">Bu gün yakın bir transit yok.</p>'}
+${memories.length ? `<h3 class="ap-sub">O günden anıların</h3>${memories.map(m => { if (m.kind === 'daily_card') { const cd = deck.find(y => y.id === m.data.card); return `<p class="ap-dig">✦ Günün kartı: <b>${e(cd?.name || '')}</b>${m.data.note ? ` — “${e(m.data.note)}”` : ''}</p>`; } if (m.kind === 'tarot_reading') return `<p class="ap-dig">◈ Okuma: ${e(m.data.question || 'Soru yazılmamış')}</p>`; if (m.kind === 'mood') { const md = (window.AY_MOODS || []).find(x => x[0] === m.data.mood); return md ? `<p class="ap-dig">${md[1]} Ruh hâli: ${e(md[2])}</p>` : ''; } return ''; }).join('')}` : ''}
+</div>`;
+
+    return `${header('KİŞİSEL ZAMAN', 'Zaman Atlası ⏳', 'Gezegenlerin doğum haritana yaptığı açılar: ne zaman başlıyor, ne zaman tam hâle geliyor, ne zaman bitiyor.')}
+<div class="card pad ta-tools"><div class="atlas-filters">${[30, 90, 365].map(d => `<button class="mini-btn ${range === d ? 'active' : ''}" data-ta-range="${d}">${d} gün</button>`).join('')}<span class="ta-sep"></span><button class="mini-btn ${mode === 'list' ? 'active' : ''}" data-ta-mode="list">Liste</button><button class="mini-btn ${mode === 'chart' ? 'active' : ''}" data-ta-mode="chart">Çizelge</button></div>
+<label class="motion-setting"><input type="checkbox" id="taSlow" ${onlySlow ? 'checked' : ''}> Yalnızca uzun dönem transitler (Jüpiter–Plüton)</label></div>
+${mode === 'chart' ? `<div class="card pad ta-chart"><div class="ta-axis"><span>${fmtD(new Date(from))}</span><span>${fmtD(new Date(from + span))}</span></div><div class="ta-rows" style="--today:${pct(now)}%">${(range > 90 ? all.filter(x => x.slow) : all).slice(0, 80).map(row).join('') || '<p class="hint">Bu dönemde transit yok.</p>'}</div><p class="hint">Çubuk: transitin etkin olduğu aralık (orb içi). ◆ kesinleşme anı. Dikey çizgi bugün.${range > 90 ? ' Uzun aralıkta okunaklı kalsın diye yalnızca Jüpiter–Plüton transitleri gösteriliyor.' : ''}</p></div>`
+  : `<div class="card pad"><h2 class="card-title">● Şu an etkin (${active.length})</h2>${active.map(card).join('') || '<p class="hint">Şu an etkin bir transit yok.</p>'}</div>
+<div class="card pad"><h2 class="card-title">→ Yaklaşanlar (${upcoming.length})</h2>${upcoming.slice(0, 40).map(card).join('') || '<p class="hint">Bu dönemde yeni transit yok.</p>'}</div>`}
+${travelHtml}
+<p class="hint">Orb: Güneş, Merkür, Venüs, Uranüs, Neptün, Plüton 1,5° · Mars, Jüpiter, Satürn 2°. Ay hızlı olduğu için listeye alınmadı; Ay için Ay takvimi sayfasına bak.</p>`;
+  }
+
+  document.addEventListener('click', ev => {
+    const r = ev.target.closest('[data-ta-range]'); if (r) { range = +r.dataset.taRange; render(); return; }
+    const m = ev.target.closest('[data-ta-mode]'); if (m) { mode = m.dataset.taMode; render(); return; }
+    const s = ev.target.closest('[data-ta-shift]');
+    if (s) { const n = +s.dataset.taShift; const d = travel ? new Date(travel + 'T12:00:00') : new Date(); travel = n === 0 ? null : iso(new Date(d.getTime() + n * DAY)); render(); }
+  });
+  document.addEventListener('change', ev => {
+    if (ev.target.id === 'taSlow') { onlySlow = ev.target.checked; render(); }
+    if (ev.target.id === 'taDate' && ev.target.value) { travel = ev.target.value; render(); }
+  });
+
+  window.AY_VIEWS = Object.assign(window.AY_VIEWS || {}, { timeatlas: renderTimeAtlas });
+  if (typeof navItems !== 'undefined' && !navItems.some(x => x[0] === 'timeatlas')) {
+    const i = navItems.findIndex(x => x[0] === 'natal');
+    navItems.splice(i + 1, 0, ['timeatlas', '⏳', 'Zaman Atlası']);
+  }
+  window.AyTimeAtlas = { transits, natalPoints };
+})();

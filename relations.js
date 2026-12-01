@@ -1,0 +1,172 @@
+/*
+ * Ay Atlası — İlişki Atlası (ChatGPT listesi R01, R02, R04, R05, R07, R08, R09, R14, R15).
+ *
+ *   • Kayıtlı kişiler: ad, ilişki türü (romantik / arkadaş / aile / iş), doğum bilgileri.
+ *     'person' türünde kayıt olarak saklanır ve eşitlenir; yalnızca sana açıktır.
+ *   • Sinastri: iki haritanın gezegenleri arasındaki açılar, iki yönlü anlatım
+ *     ("senin Venüs'ün onun Mars'ıyla..." ve tersi), A × B açı matrisi.
+ *   • Ev yerleşimleri: onun gezegenleri senin hangi evine düşüyor ve tersi (saatler biliniyorsa).
+ *   • İlişki temaları: iletişim, duygusal bağ, sevgi ve çekim, güven ve süreklilik, büyüme.
+ *     YÜZDE YOK: "uyum %87" gibi bilimsel olmayan sayılar kullanılmaz, kimse "uyumsuz" ilan edilmez.
+ *   • Kompozit harita: iki haritanın orta noktalarından ilişkinin kendi haritası.
+ *   • 12 × 12 burç uyumu: doğum bilgisi olmadan da iki Güneş burcunun ilişkisi.
+ */
+(() => {
+  const e = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const n360 = x => ((x % 360) + 360) % 360, low = s => s.toLocaleLowerCase('tr-TR');
+  const TYPES = { romantik: ['♡', 'Romantik'], arkadas: ['✧', 'Arkadaşlık'], aile: ['⌂', 'Aile'], is: ['◇', 'İş'] };
+  const ASP = [['Kavuşum', 0, 7, '☌', 'birleşir'], ['Altmışlık', 60, 4, '⚹', 'birbirini destekler'], ['Kare', 90, 6, '□', 'birbirini zorlar ve büyütür'], ['Üçgen', 120, 6, '△', 'kolayca akar'], ['Karşıt', 180, 7, '☍', 'birbirini aynalar']];
+  const HARM = new Set(['Altmışlık', 'Üçgen']), HARD = new Set(['Kare', 'Karşıt']);
+  const THEMES = [
+    ['iletisim', '☿ İletişim', ['Mercury'], 'Konuşma, anlaşma ve fikir alışverişi'],
+    ['duygu', '☽ Duygusal bağ', ['Moon'], 'Birbirinin duygusal ihtiyaçlarını sezme ve güven hissi'],
+    ['sevgi', '♀♂ Sevgi ve çekim', ['Venus', 'Mars'], 'Sevgi dili, şefkat ve çekim'],
+    ['guven', '♄ Güven ve süreklilik', ['Saturn'], 'Sorumluluk, sınırlar ve kalıcılık'],
+    ['buyume', '♃ Büyüme', ['Jupiter'], 'Birbirine ilham verme, birlikte genişleme']
+  ];
+  const ROLE2 = { Sun: 'kimliğin', Moon: 'duyguların', Mercury: 'düşüncelerin', Venus: 'sevgi dilin', Mars: 'enerjin', Jupiter: 'iyimserliğin', Saturn: 'sorumluluk duygun', Uranus: 'özgürlük ihtiyacın', Neptune: 'hayal dünyan', Pluto: 'dönüştürücü gücün' };
+  const ROLE = { Sun: 'kimliği', Moon: 'duyguları', Mercury: 'düşünceleri', Venus: 'sevgi dili', Mars: 'enerjisi', Jupiter: 'iyimserliği', Saturn: 'sorumluluk duygusu', Uranus: 'özgürlük ihtiyacı', Neptune: 'hayal dünyası', Pluto: 'dönüştürücü gücü' };
+
+  const people = () => (typeof state !== 'undefined' ? state.items.filter(x => x.kind === 'person' && !x.deleted) : []);
+  const chartOf = data => { try { return buildChart(data); } catch { return null; } };
+
+  function synastry(A, B) {
+    const out = [];
+    for (const a of A.points) for (const b of B.points) {
+      const d = angleDiff(a.lon, b.lon);
+      for (const [name, ex, orb, g, verb] of ASP) { const o = Math.abs(d - ex); if (o <= orb) { out.push({ a, b, name, g, verb, o }); break; } }
+    }
+    return out.sort((x, y) => x.o - y.o);
+  }
+  const houseOf = (lon, c) => (signIndex(lon) - c.first + 12) % 12 + 1;
+
+  function composite(A, B) {
+    const mid = (x, y) => { let m = n360((x + y) / 2); if (Math.abs(x - y) > 180) m = n360(m + 180); return m; };
+    const pts = A.points.map((p, i) => ({ ...p, lon: mid(p.lon, B.points[i].lon) }));
+    const asc = A.profile?.unknownTime || B.profile?.unknownTime ? null : mid(A.asc, B.asc);
+    return { pts, asc };
+  }
+
+  // 12 × 12 burç uyumu: iki burç arasındaki uzaklık + elementler
+  const DIST = {
+    0: ['Aynı burç', 'Birbirinizi aynada görür gibisiniz: aynı ihtiyaçlar, aynı ritim. Kolay anlaşırsınız; dikkat edilmesi gereken, aynı zayıf noktaları da paylaşmak.'],
+    1: ['Komşu burçlar', 'Farklı ama yan yana: biri diğerinin henüz keşfetmediği bir yanı gösterir. Uyum için sabır ve merak gerekir.'],
+    2: ['Altmışlık', 'Arkadaşça ve destekleyici bir enerji: fikirler kolay akar, birlikte bir şeyler üretmek keyiflidir.'],
+    3: ['Kare', 'Canlı ve öğretici bir sürtünme: birbirinizi harekete geçirirsiniz. Farklılıklara saygı, bu ilişkiyi güçlendirir.'],
+    4: ['Üçgen', 'Aynı elementin doğal uyumu: birbirinizi kolayca anlar, rahat hissedersiniz. Tembelliğe kaçmamak için ortak hedefler iyi gelir.'],
+    5: ['Quincunx', 'Birbirine benzemeyen iki dünya: sürekli küçük ayarlar gerektirir ama birbirinize çok şey öğretirsiniz.'],
+    6: ['Karşıt burçlar', 'Mıknatısın iki ucu: güçlü bir çekim ve tamamlayıcılık. Denge kurabildiğinizde birbirinizin eksik parçası olursunuz.']
+  };
+  const ELEM_PAIR = (a, b) => {
+    if (a === b) return `İkiniz de ${a} elementindesiniz; temel motivasyonlarınız benzer.`;
+    const set = [a, b].sort().join('-');
+    return ({ 'ateş-hava': 'Ateş ile hava: hava ateşi büyütür; heyecan ve fikir dolu bir ikili.', 'su-toprak': 'Su ile toprak: toprak suyu tutar, su toprağı besler; güven ve şefkat dolu bir ikili.',
+      'ateş-su': 'Ateş ile su: tutku ve duygu; birbirini kaynatabilir ya da söndürebilir, dengeyi bulmak sanat ister.', 'ateş-toprak': 'Ateş ile toprak: hız ile sabır; biri başlatır, diğeri tamamlar.',
+      'hava-su': 'Hava ile su: akıl ile kalp; anlamak ve hissetmek arasında köprü kurmak bu ilişkinin dersi.', 'hava-toprak': 'Hava ile toprak: fikir ile uygulama; birbirinin eksiğini kapatan pratik bir ortaklık.' })[set] || '';
+  };
+  function signPair(i, j) {
+    const d = Math.min((j - i + 12) % 12, (i - j + 12) % 12), dist = DIST[d];
+    return `<div class="card pad rl-signpair letter-card"><div class="eyebrow">${e(dist[0].toLocaleUpperCase('tr-TR'))}</div><h2 class="card-title">${signs[i][1]} ${e(signs[i][0])} ✦ ${signs[j][1]} ${e(signs[j][0])}</h2>
+<p>${e(dist[1])}</p><p>${e(ELEM_PAIR(signs[i][2], signs[j][2]))}</p>
+<p class="hint">${e(signs[i][0])}: ${e(signs[i][4])} · ${e(signs[j][0])}: ${e(signs[j][4])}. Güneş burçları ilişkinin yalnızca bir katmanıdır; tam resim için doğum haritaları gerekir.</p>
+<p class="letter-question">Bu ilişkide benden farklı olanın bana öğrettiği şey ne?</p></div>`;
+  }
+
+  let picked = null, adding = false, pairA = 0, pairB = 6, cityResults = [], cityPick = null;
+  function form() {
+    return `<div class="card pad rl-form"><h2 class="card-title">✧ Kişi ekle</h2><form id="personForm">
+<div class="form-row"><div class="form-field"><label>Ad</label><input name="name" required maxlength="40" placeholder="Örn. Deniz"></div>
+<div class="form-field"><label>İlişki</label><select name="rel">${Object.entries(TYPES).map(([k, v]) => `<option value="${k}">${v[0]} ${v[1]}</option>`).join('')}</select></div></div>
+<div class="form-row"><div class="form-field"><label>Doğum tarihi</label><input name="date" type="date" required></div>
+<div class="form-field"><label>Doğum saati</label><input name="time" type="time" value="12:00"><label class="ae-unknown"><input type="checkbox" name="unknownTime"> Saati bilinmiyor</label></div></div>
+<div class="form-field"><label>Doğum yeri</label><div class="rl-city"><input id="rlCity" placeholder="Şehir yaz" value="${e(cityPick ? cityPick.name : '')}"><button type="button" class="soft-btn" data-rl-city>Ara</button></div><div class="rl-results">${cityResults.map((x, i) => `<button type="button" class="city-option" data-rl-pick="${i}">${e(x.name)}, ${e(x.admin1 || x.country || '')}</button>`).join('')}</div>${cityPick ? `<p class="hint">Seçildi: ${e(cityPick.name)} · ${cityPick.latitude.toFixed(2)}, ${cityPick.longitude.toFixed(2)} · ${e(cityPick.timezone)}</p>` : '<p class="hint">Şehir seçmezsen İstanbul varsayılır.</p>'}</div>
+<p class="hint">Bu bilgiler yalnızca sana açıktır. Başkasının doğum bilgisini eklerken onun da haberdar olmasına özen göster.</p>
+<div class="ob-choice"><button class="primary-btn" type="submit">Kaydet</button><button class="soft-btn" type="button" data-rl-cancel>Vazgeç</button></div></form></div>`;
+  }
+
+  function report(me, p) {
+    const A = chartOf(me.data), B = chartOf(p.data);
+    if (!A || !B) return `<div class="card pad"><p class="hint">Harita hesaplanamadı.</p></div>`;
+    const rel = TYPES[p.data.rel] || TYPES.arkadas, name = p.data.name;
+    const syn = synastry(A, B);
+    const romantic = p.data.rel === 'romantik';
+    const themes = THEMES.map(([k, label, keys, desc]) => {
+      const list = syn.filter(x => keys.includes(x.a.key) || keys.includes(x.b.key));
+      const h = list.filter(x => HARM.has(x.name)).length, d = list.filter(x => HARD.has(x.name)).length, c = list.filter(x => x.name === 'Kavuşum').length;
+      const word = !list.length ? 'sessiz' : h > d ? 'akıcı' : d > h ? 'öğretici' : 'dengeli';
+      const text = { sessiz: 'Bu alanda belirgin bir açı yok; burada ilişkiyi siz bilinçli olarak inşa edersiniz.', akıcı: 'Bu alanda doğal bir kolaylık var; birbirinizi zahmetsizce anlarsınız.', öğretici: 'Bu alanda sürtünme olabilir; ama tam da burada birbirinizi büyütürsünüz.', dengeli: 'Bu alanda hem kolaylık hem gerilim var; farkındalıkla güçlü bir denge kurulabilir.' }[word];
+      return { label, desc, word, text, n: list.length, c };
+    });
+    const houses = (from, to, toName) => to.profile?.unknownTime ? '' : from.points.slice(0, 10).map(pt => `<span>${pt.symbol} ${e(pt.name)} → ${houseOf(pt.lon, to)}. ev</span>`).join('');
+    const comp = composite(A, B);
+    const twoWay = x => `<div class="rl-asp"><b>Senin ${x.a.symbol} ${e(x.a.name)} ${x.g} ${e(name)} ${x.b.symbol} ${e(x.b.name)}</b> <small>${e(x.name)} · ${x.o.toFixed(1)}°</small>
+<p><b>Senin için:</b> Onun ${ROLE[x.b.key] || ''}, senin ${ROLE2[x.a.key] || ''} ile ${x.verb}.${romantic && ['Venus', 'Mars'].includes(x.a.key) ? ' Çekim ve yakınlık dilinde belirgin bir iz.' : ''}</p>
+<p><b>${e(name)} için:</b> Senin ${ROLE2[x.a.key] || ''}, onun ${ROLE[x.b.key] || ''} ile ${x.verb}; o bunu ${['Venus', 'Moon', 'Neptune'].includes(x.a.key) ? 'bir şefkat' : ['Mars', 'Sun', 'Jupiter'].includes(x.a.key) ? 'bir canlılık' : ['Saturn', 'Pluto'].includes(x.a.key) ? 'bir derinlik' : 'bir merak'} olarak hissedebilir.</p></div>`;
+    const grid = `<table class="aspect-grid rl-grid"><thead><tr><th></th>${B.points.map(p2 => `<th title="${e(p2.name)}">${p2.symbol}</th>`).join('')}</tr></thead><tbody>${A.points.map(a => `<tr><th title="Senin ${e(a.name)}">${a.symbol}</th>${B.points.map(b => { const x = syn.find(s => s.a === a && s.b === b); return x ? `<td class="ag-on ag-${low(x.name)}" title="${e(x.name)} ${x.o.toFixed(1)}°">${x.g}</td>` : '<td></td>'; }).join('')}</tr>`).join('')}</tbody></table>`;
+    return `<div class="card pad rl-head letter-card"><div class="eyebrow">${rel[0]} ${e(rel[1].toLocaleUpperCase('tr-TR'))} · İLİŞKİ RAPORU</div><h2 class="card-title">Sen ✦ ${e(name)}</h2>
+<p class="hint">${signs[signIndex(A.points[0].lon)][1]} Güneş / ${signs[signIndex(A.points[1].lon)][1]} Ay · ${signs[signIndex(B.points[0].lon)][1]} Güneş / ${signs[signIndex(B.points[1].lon)][1]} Ay</p>
+<div class="rl-themes">${themes.map(t => `<div class="rl-theme rl-${t.word}"><b>${t.label}</b><span>${t.word}</span><p>${e(t.text)}</p></div>`).join('')}</div>
+<p class="hint">Yüzde ya da puan yok: astroloji iki insanın "uyumlu" ya da "uyumsuz" olduğunu söyleyemez; yalnızca ilişkinin temalarını düşünmeye davet eder.</p>
+<button class="link-btn" data-rl-delete="${e(p.id)}">Bu kişiyi sil</button></div>
+<div class="card pad"><h2 class="card-title">✶ En belirgin bağlar</h2>${syn.slice(0, 10).map(twoWay).join('') || '<p class="hint">Yakın bir açı yok.</p>'}</div>
+<div class="two-col"><div class="card pad"><h2 class="card-title">⌂ Ev yerleşimleri</h2>${A.profile?.unknownTime && B.profile?.unknownTime ? '<p class="hint">Ev yerleşimleri için en az bir kişinin doğum saati gerekir.</p>' : `${!A.profile?.unknownTime ? `<h3 class="ap-sub">${e(name)} → senin evlerin</h3><div class="ta-sky">${houses(B, A)}</div>` : ''}${!B.profile?.unknownTime ? `<h3 class="ap-sub">Sen → ${e(name)} adlı kişinin evleri</h3><div class="ta-sky">${houses(A, B)}</div>` : ''}<p class="hint">Bir gezegenin karşı tarafın hangi evine düştüğü, o kişinin hayatının hangi alanını harekete geçirdiğini anlatır.</p>`}</div>
+<div class="card pad"><h2 class="card-title">◎ Kompozit harita</h2><p class="hint">İlişkinin kendi haritası: iki haritadaki her gezegenin orta noktası.</p>${comp.pts.map(pt => `<div class="placement-row"><span>${pt.symbol} ${e(pt.name)}</span><b>${signText(pt.lon)}</b></div>`).join('')}${comp.asc !== null ? `<div class="placement-row"><span>↗ Kompozit yükselen</span><b>${signText(comp.asc)}</b></div>` : ''}
+<p class="ap-dig">Kompozit Güneş ${e(signs[signIndex(comp.pts[0].lon)][0])}: bu ilişkinin özü ${e(signs[signIndex(comp.pts[0].lon)][4])} etrafında döner.</p></div></div>
+<div class="card pad"><h2 class="card-title">▦ Açı matrisi</h2><div class="ag-wrap">${grid}</div><p class="hint">Satırlar senin, sütunlar ${e(name)} adlı kişinin gezegenleri.</p></div>
+<div class="card pad"><h2 class="card-title">? Birlikte düşünmek için</h2><p class="letter-question">Bu ilişkide en kolay paylaştığımız şey ne?</p><p class="letter-question">Hangi konuda birbirimizi en çok büyütüyoruz?</p><p class="letter-question">Birbirimize daha çok alan açmak için ne yapabiliriz?</p></div>`;
+  }
+
+  function renderRelations() {
+    const me = typeof profileItem === 'function' ? profileItem() : null;
+    const list = people();
+    if (picked && !list.some(p => p.id === picked)) picked = null;
+    const sel = list.find(p => p.id === picked);
+    return `${header('İLİŞKİ ATLASI', 'İlişkilerim ♡', 'Sevdiklerinin haritalarıyla seninki arasındaki bağlar: sinastri, ev yerleşimleri, kompozit harita ve burç uyumu.')}
+<div class="card pad rl-people"><div class="atlas-filters">${list.map(p => `<button class="mini-btn ${p.id === picked ? 'active' : ''}" data-rl-person="${e(p.id)}">${(TYPES[p.data.rel] || TYPES.arkadas)[0]} ${e(p.data.name)}</button>`).join('')}<button class="soft-btn" data-rl-add>+ Kişi ekle</button></div>
+${!me ? '<p class="hint">Karşılaştırma için önce kendi doğum haritanı ekle. <button class="link-btn" data-nav="natal">Doğum haritam ↗</button></p>' : !list.length ? '<p class="hint">Henüz kimseyi eklemedin. Partnerini, bir arkadaşını ya da aile üyeni ekleyerek başlayabilirsin.</p>' : ''}</div>
+${adding ? form() : ''}
+${sel && me ? report(me, sel) : ''}
+<div class="card pad rl-pair"><h2 class="card-title">☉ Burç uyumu</h2><p class="hint">Doğum bilgisi olmadan, iki Güneş burcu arasındaki ilişki.</p>
+<div class="rl-pair-ctl"><select id="rlA">${signs.map((s, i) => `<option value="${i}" ${i === pairA ? 'selected' : ''}>${s[1]} ${e(s[0])}</option>`).join('')}</select><span>✦</span><select id="rlB">${signs.map((s, i) => `<option value="${i}" ${i === pairB ? 'selected' : ''}>${s[1]} ${e(s[0])}</option>`).join('')}</select></div></div>
+${signPair(pairA, pairB)}`;
+  }
+
+  document.addEventListener('click', async ev => {
+    const p = ev.target.closest('[data-rl-person]'); if (p) { picked = picked === p.dataset.rlPerson ? null : p.dataset.rlPerson; adding = false; render(); return; }
+    if (ev.target.closest('[data-rl-add]')) { adding = true; picked = null; render(); return; }
+    if (ev.target.closest('[data-rl-cancel]')) { adding = false; cityResults = []; cityPick = null; render(); return; }
+    const del = ev.target.closest('[data-rl-delete]');
+    if (del) { if (confirm('Bu kişi ve doğum bilgileri silinsin mi?')) { await remove(del.dataset.rlDelete); picked = null; } return; }
+    if (ev.target.closest('[data-rl-city]')) {
+      const q = document.getElementById('rlCity')?.value.trim(); if (!q || q.length < 2) { toast('En az iki harf yaz'); return; }
+      try { const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=6&language=tr&format=json`); cityResults = (await r.json()).results || []; if (!cityResults.length) toast('Şehir bulunamadı'); } catch { toast('Şehir araması şu an yapılamıyor'); }
+      keepForm(); render(); restoreForm(); return;
+    }
+    const pk = ev.target.closest('[data-rl-pick]'); if (pk) { cityPick = cityResults[+pk.dataset.rlPick]; cityResults = []; keepForm(); render(); restoreForm(); }
+  });
+  // Şehir ararken formdaki diğer alanlar kaybolmasın
+  let draft = null;
+  const keepForm = () => { const f = document.getElementById('personForm'); if (f) draft = Object.fromEntries(new FormData(f)); };
+  const restoreForm = () => { const f = document.getElementById('personForm'); if (!f || !draft) return; for (const [k, v] of Object.entries(draft)) { const el = f.elements[k]; if (!el) continue; if (el.type === 'checkbox') el.checked = !!v; else el.value = v; } };
+  document.addEventListener('submit', async ev => {
+    if (ev.target.id !== 'personForm') return;
+    ev.preventDefault();
+    const v = Object.fromEntries(new FormData(ev.target));
+    const c = cityPick || { name: 'İstanbul', latitude: 41.0082, longitude: 28.9784, timezone: 'Europe/Istanbul' };
+    const data = { name: v.name.trim(), rel: v.rel, date: v.date, time: v.unknownTime ? '12:00' : (v.time || '12:00'), unknownTime: !!v.unknownTime, city: c.name, latitude: c.latitude, longitude: c.longitude, timezone: c.timezone || 'UTC' };
+    try { buildChart(data); } catch (err) { toast('Doğum bilgileri hesaplanamadı: ' + err.message); return; }
+    const item = await save('person', data);
+    adding = false; cityPick = null; draft = null; picked = item.id; render();
+    toast(`${data.name} eklendi ♡`);
+  });
+  document.addEventListener('change', ev => {
+    if (ev.target.id === 'rlA') { pairA = +ev.target.value; render(); }
+    if (ev.target.id === 'rlB') { pairB = +ev.target.value; render(); }
+  });
+
+  window.AY_VIEWS = Object.assign(window.AY_VIEWS || {}, { relations: renderRelations });
+  if (typeof navItems !== 'undefined' && !navItems.some(x => x[0] === 'relations')) {
+    const i = navItems.findIndex(x => x[0] === 'compare');
+    navItems.splice(i, 0, ['relations', '♡', 'İlişkilerim']);
+  }
+})();
