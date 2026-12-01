@@ -611,3 +611,12 @@
 .fl-env.open { cursor: pointer; border-color: var(--gold); }
 .fl-env b { font-family: 'Cinzel Decorative', Georgia, serif; color: var(--gold); font-size: 14px; }
 .fl-env small { color: var(--muted); font-size: 11px; }
+
+/* ---------- Tarot istatistikleri ---------- */
+.ts-card { margin-bottom: 18px; }
+.ts-col { display: grid; grid-template-columns: repeat(auto-fill, minmax(42px, 1fr)); gap: 4px; margin-top: 10px; }
+.ts-c { padding: 0; border: 1px solid var(--border); background: none; aspect-ratio: 2 / 3; overflow: hidden; border-radius: 2px; opacity: .22; filter: grayscale(1); }
+.ts-c.seen { opacity: 1; filter: none; border-color: var(--gold2); }
+.ts-c img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ts-star.on { color: var(--gold); border-color: var(--gold); }
+.selected-cards[style*="--n:7"] + * { }

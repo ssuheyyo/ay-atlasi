@@ -133,6 +133,19 @@ const SPREADS = {
     ['Çevre','ÇEVRE','◇','Başkaları ve koşullar nasıl rol oynuyor?'],
     ['Umut/korku','UMUTLAR VE KORKULAR','☾','En çok neyi umuyor ya da neden korkuyorum?'],
     ['Olası sonuç','OLASI SONUÇ','○','Bu yolun doğal varış noktası ne olabilir?']] },
+  week: { name:'7 Günlük', icon:'▦', lead:'Önümüzdeki haftanın her günü için bir kart.', positions:[
+    ['Pazartesi','PAZARTESİ','☽','Haftaya hangi niyetle başlayabilirim?'],
+    ['Salı','SALI','♂','Nerede cesaret göstermem gerekiyor?'],
+    ['Çarşamba','ÇARŞAMBA','☿','Hangi konuşma ya da fikir önemli?'],
+    ['Perşembe','PERŞEMBE','♃','Nerede büyüme fırsatı var?'],
+    ['Cuma','CUMA','♀','Kendime ve sevdiklerime nasıl şefkat gösterebilirim?'],
+    ['Cumartesi','CUMARTESİ','♄','Neyi düzene sokmalı ya da tamamlamalıyım?'],
+    ['Pazar','PAZAR','☉','Neyi kutlayabilir, nasıl dinlenebilirim?']] },
+  lunation: { name:'Yeni Ay · Dolunay', icon:'◑', lead:'Ayın evresine göre: yeni ayda ekmek, dolunayda bırakmak.', positions:[
+    ['Ekilecek','EKMEK İSTEDİĞİM','●','Bu döngüde hangi tohumu ekmek istiyorum?'],
+    ['Destek','BENİ DESTEKLEYEN','✦','Bana güç verecek kaynak ne?'],
+    ['Bırakılacak','BIRAKMAK İSTEDİĞİM','○','Dolunayda neyi geride bırakmalıyım?'],
+    ['Hasat','HASADIM','✧','Bu döngünün sonunda neyi toplayacağım?']] },
   paths: { name:'İki Yol', icon:'⚖', lead:'Karar vermek için değil, seçeneklerini daha açık görmek için.', positions:[
     ['Kalp','KARARIN KALBİ','✦','Bu kararı verirken benim için gerçekten önemli olan ne?'],
     ['A · Işık','{A} · IŞIĞI','☀','{A} bana hangi olasılıkları sunuyor?'],
