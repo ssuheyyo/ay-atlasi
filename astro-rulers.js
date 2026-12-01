@@ -12,6 +12,11 @@
   const e = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const MOD = ['Mars', 'Venus', 'Mercury', 'Moon', 'Sun', 'Mercury', 'Venus', 'Pluto', 'Jupiter', 'Saturn', 'Uranus', 'Neptune'];
   const TRAD = ['Mars', 'Venus', 'Mercury', 'Moon', 'Sun', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Saturn', 'Jupiter'];
+  // Ev yöneticisi × ev (I21): "X. evin konuları" + "yöneticinin bulunduğu evin alanı" = 144 yorum
+  const SUBJ = ['Kimliğin, bedenin ve hayata yaklaşımın', 'Paran, kaynakların ve öz değerin', 'İletişimin, öğrenme biçimin ve yakın çevren', 'Yuvan, ailen ve iç güvenliğin', 'Aşkın, yaratıcılığın ve keyfin', 'Günlük işin, rutinlerin ve sağlığın', 'İlişkilerin ve ortaklıkların', 'Ortak kaynakların, yakınlığın ve dönüşüm süreçlerin', 'İnançların, eğitimin ve yolculukların', 'Kariyerin ve toplumdaki yerin', 'Arkadaşlıkların, toplulukların ve hayallerin', 'İç dünyan, bilinçaltın ve dinlenme ihtiyacın'];
+  const ARENA = ['doğrudan senin kişiliğine bağlı; bu konuları kendi elinle, kendi tarzınla yönetirsin.', 'para ve kaynaklar üzerinden yaşanır; burada kazanç ve güvenlik belirleyicidir.', 'iletişim, yazışma ve yakın çevre üzerinden akar; konuşmak ve öğrenmek bu alanın anahtarıdır.', 'ev, aile ve köklerle iç içe; bu konular özel hayatından beslenir.', 'yaratıcılık, aşk ve keyifle bağlantılı; burada kalbinle hareket etmek kapı açar.', 'günlük iş, rutinler ve hizmet üzerinden yaşanır; emek ve düzen belirleyicidir.', 'ilişkiler ve ortaklıklar üzerinden şekillenir; başkalarıyla birlikte büyür.', 'derin bağlar, ortak kaynaklar ve dönüşümle bağlantılı; krizler bu alanı yeniler.', 'eğitim, yolculuk ve inançlarla genişler; ufkunu açtıkça bu alan büyür.', 'kariyer ve toplum önündeki duruşunla bağlantılı; görünür olmak bu alanı güçlendirir.', 'arkadaşlar, topluluklar ve gelecek hedefleriyle bağlantılı; çevren bu alanı taşır.', 'perde arkasında, iç dünyanda ve sessizlikte işler; sezgi ve inziva bu alanın anahtarıdır.'];
+  const rulerText = (i, h) => i === h - 1 ? `Bu evin yöneticisi kendi evinde: ${SUBJ[i].toLocaleLowerCase('tr-TR')} güçlü ve kendi kendine yeten bir alan; bu konularda doğal bir rahatlığın var.` : `${SUBJ[i]} ${ARENA[h - 1]}`;
+  window.AyRulerText = rulerText;
   function enhance() {
     if (typeof state === 'undefined' || state.view !== 'natal' || !mystic.chart) return;
     const inner = document.querySelector('#content .content-inner');
@@ -42,8 +47,8 @@
     const topSign = Object.entries(signCount).sort((a, b) => b[1] - a[1])[0];
 
     const html = `<div class="astro-rulers two-col">
-<div class="card pad"><h2 class="card-title">⌂ Ev yöneticileri</h2>${unknown || !cs ? '<p class="hint">Ev yöneticileri için doğum saati gerekir.</p>' : cs.map((cu, i) => { const r = by(RUL[signIndex(cu)]); if (!r) return ''; const h = house(r.lon); return `<div class="ae-row"><span><b>${i + 1}.</b> ${signs[signIndex(cu)][1]}︎ → ${r.symbol} ${e(r.name)} ${h}. evde</span><small>${e(houseTopics[i].split(' ')[0])} ↔ ${e(houseTopics[h - 1].split(' ')[0].toLocaleLowerCase('tr-TR'))}</small></div>`; }).join('')}
-<p class="hint">Bir evin yöneticisinin bulunduğu ev, o yaşam alanının hangi alanla bağlantılı yaşandığını gösterir.</p></div>
+<div class="card pad"><h2 class="card-title">⌂ Ev yöneticileri</h2>${unknown || !cs ? '<p class="hint">Ev yöneticileri için doğum saati gerekir.</p>' : cs.map((cu, i) => { const r = by(RUL[signIndex(cu)]); if (!r) return ''; const h = house(r.lon); return `<details class="rul-row"><summary class="ae-row"><span><b>${i + 1}.</b> ${signs[signIndex(cu)][1]}︎ → ${r.symbol} ${e(r.name)} ${h}. evde</span><small>${e(houseTopics[i].split(' ')[0])} ↔ ${e(houseTopics[h - 1].split(' ')[0].toLocaleLowerCase('tr-TR'))}</small></summary><p class="ap-dig">${e(rulerText(i, h))}</p></details>`; }).join('')}
+<p class="hint">Bir evin yöneticisinin bulunduğu ev, o yaşam alanının hangi alanla bağlantılı yaşandığını gösterir. Yorumu görmek için satıra dokun.</p></div>
 <div class="card pad"><h2 class="card-title">⛓ Dispositor zinciri</h2>
 ${finals.length ? `<p><b>Son yönetici:</b> ${finals.map(k => `${sym(k)} ${e(by(k).name)}`).join(', ')} — haritanın bütün enerjisi sonunda ${finals.length > 1 ? 'bu gezegenlerde' : 'bu gezegende'} toplanıyor.</p>` : '<p>Haritanda tek bir son yönetici yok; zincirler karşılıklı ağırlama döngülerinde birleşiyor.</p>'}
 <div class="rul-chains">${chains.map(x => `<span>${x.path.map(sym).join(' → ')}${x.type === 'loop' ? ' ↺' : ''}</span>`).join('')}</div>

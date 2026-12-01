@@ -711,3 +711,11 @@ input[type="date"].date-bad { border-color: #e0707a !important; box-shadow: 0 0 
 .hs-sec p + p { margin-top: 6px; }
 .hs-line { padding-left: 12px; border-left: 1px solid var(--border); }
 .hs-k { display: block; font: 700 9px ui-monospace, monospace; letter-spacing: .16em; text-transform: uppercase; color: var(--gold2); margin-bottom: 1px; }
+
+/* Ev yöneticisi satırları açılır; harita sentezi */
+.rul-row > summary { list-style: none; cursor: pointer; }
+.rul-row > summary::-webkit-details-marker { display: none; }
+.rul-row[open] > summary { color: var(--gold); }
+.rul-row > p { margin: 2px 0 10px 18px; font-size: 13px; }
+.syn-card .hs-keys { margin-top: 4px; }
+.syn-card p { line-height: 1.8; }
