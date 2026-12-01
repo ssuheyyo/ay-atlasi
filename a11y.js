@@ -1,0 +1,41 @@
+/*
+ * Ay Atlası — erişilebilirlik turu (ChatGPT listesi U26, U29, U30, U31, U35).
+ *   • Esc: açık pencereyi (kart ayrıntısı, arama, paylaş, Google girişi) kapatır.
+ *   • Pencere açılınca odak içine gelir; kapanınca önceki öğeye döner.
+ *   • Bildirimler (toast) ekran okuyuculara "canlı bölge" olarak duyurulur.
+ *   • Sembol düğmelerine okunabilir etiketler (ruh hâli, sekmeler) eklenir.
+ * Dokunma alanları ve hareket azaltma native.css'te.
+ */
+(() => {
+  let lastFocus = null;
+  const toast = document.querySelector('.toast, #toast');
+  if (toast) { toast.setAttribute('role', 'status'); toast.setAttribute('aria-live', 'polite'); }
+  const obs = new MutationObserver(muts => {
+    for (const m of muts) for (const n of m.addedNodes) {
+      if (!(n instanceof HTMLElement)) continue;
+      const modal = n.matches?.('.atlas-overlay') ? n : n.querySelector?.('.atlas-overlay');
+      if (modal) {
+        lastFocus = document.activeElement;
+        modal.setAttribute('role', modal.getAttribute('role') || 'dialog');
+        modal.setAttribute('aria-modal', 'true');
+        setTimeout(() => modal.querySelector('input, button, [tabindex]')?.focus({ preventScroll: true }), 40);
+      }
+    }
+    for (const m of muts) for (const n of m.removedNodes) if (n instanceof HTMLElement && (n.matches?.('.atlas-overlay') || n.querySelector?.('.atlas-overlay')) && lastFocus?.isConnected) { lastFocus.focus({ preventScroll: true }); lastFocus = null; }
+  });
+  obs.observe(document.body, { childList: true, subtree: true });
+  document.addEventListener('keydown', ev => {
+    if (ev.key !== 'Escape') return;
+    const m = document.querySelector('#searchModal, #shareModal, #gisModal');
+    if (m) { m.remove(); return; }
+    if (document.querySelector('.atlas-overlay') && typeof featureState !== 'undefined' && featureState.libraryCard) { featureState.libraryCard = null; render(); return; }
+    if (document.body.classList.contains('menu-open')) document.getElementById('menuToggle')?.click();
+  });
+  // Ruh hâli ve sembol düğmelerine okunabilir adlar
+  function label() {
+    document.querySelectorAll('.mood-btn:not([aria-label])').forEach(b => b.setAttribute('aria-label', 'Ruh hâli: ' + (b.querySelector('small')?.textContent || '')));
+    document.querySelectorAll('.hs-sign:not([aria-label])').forEach(b => b.setAttribute('aria-label', (b.querySelector('small')?.textContent || '') + ' burcu'));
+    document.querySelectorAll('.cal-cell[data-cal-day]:not([aria-label])').forEach(b => b.setAttribute('aria-label', new Date(b.dataset.calDay + 'T12:00:00').toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })));
+  }
+  if (typeof render === 'function') { const base = render; render = function () { const out = base.apply(this, arguments); label(); return out; }; }
+})();
