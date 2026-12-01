@@ -48,6 +48,11 @@
     return { lines, aspect, focus: hOf(get('Moon').lon), phase: ph.name, moonLoc: LOC[signIndex(get('Moon').lon)] };
   }
 
+  function signMonth(si) {
+    let list = []; try { list = window.AyEvents.compute(); } catch (_) {}
+    const now = Date.now();
+    return list.filter(x => x.date.getTime() >= now - DAY / 2 && x.date.getTime() <= now + 31 * DAY && !(x.type === 'ingress' && ['Mercury', 'Venus'].includes(x.body))).map(x => ({ x, h: (x.sign - si + 12) % 12 }));
+  }
   function signWeek(si) {
     let list = [];
     try { list = window.AyEvents.compute(); } catch (_) {}
@@ -63,21 +68,23 @@
   function renderHoroscope() {
     const prof = typeof profileItem === 'function' ? profileItem() : null;
     let mine = null;
-    if (prof) { try { mine = signIndex(buildChart(prof.data).points[0].lon); } catch (_) {} }
+    let myAsc = null;
+    if (prof) { try { const ch = buildChart(prof.data); mine = signIndex(ch.points[0].lon); if (!prof.data.unknownTime) myAsc = signIndex(ch.asc); } catch (_) {} }
     if (active === null) active = mine ?? signIndex(skyAt(new Date())[0].lon);
     const now = new Date(), d = signDay(active, now), s = signs[active];
     const week = signWeek(active);
     return `${header('GÖKYÜZÜNDEN BURÇLARA', 'Burç yorumları ♈', 'On iki burç için günlük ve haftalık yorum. Genel burç yorumudur; kişisel doğum haritan için Atlasım sekmesine bak.')}
-<div class="card pad hs-picker"><div class="hs-signs">${signs.map((x, i) => `<button class="hs-sign ${i === active ? 'active' : ''}" data-hs-sign="${i}"><span>${x[1]}</span><small>${e(x[0])}</small>${i === mine ? '<i>senin</i>' : ''}</button>`).join('')}</div></div>
+<div class="card pad hs-picker"><div class="hs-signs">${signs.map((x, i) => `<button class="hs-sign ${i === active ? 'active' : ''}" data-hs-sign="${i}"><span>${x[1]}</span><small>${e(x[0])}</small>${i === mine ? '<i>Güneş</i>' : i === myAsc ? '<i>yükselen</i>' : ''}</button>`).join('')}</div></div>
 <div class="card pad hs-card letter-card">
 <div class="eyebrow">${e(s[0].toLocaleUpperCase('tr-TR'))} · ${DATES[active]} · ${e(s[2])} · ${e(s[3])}</div>
 <h2 class="card-title">${s[1]} ${e(s[0])}</h2>
-<div class="atlas-filters hs-tabs"><button class="mini-btn ${tab === 'day' ? 'active' : ''}" data-hs-tab="day">Bugün</button><button class="mini-btn ${tab === 'week' ? 'active' : ''}" data-hs-tab="week">Bu hafta</button></div>
+<div class="atlas-filters hs-tabs"><button class="mini-btn ${tab === 'day' ? 'active' : ''}" data-hs-tab="day">Bugün</button><button class="mini-btn ${tab === 'week' ? 'active' : ''}" data-hs-tab="week">Bu hafta</button><button class="mini-btn ${tab === 'month' ? 'active' : ''}" data-hs-tab="month">Bu ay</button></div>
 ${tab === 'day' ? `<p class="hs-lead"><em>Ay ${d.moonLoc}, ${e(d.phase)}. Bugün senin için öne çıkan alan: ${e(low(houseTopics[d.focus]))}.</em></p>
 ${d.lines.map(l => `<p>${e(l)}</p>`).join('')}
 ${d.aspect ? `<p class="hint">${e(d.aspect)}</p>` : ''}`
+      : tab === 'month' ? (() => { const mo = signMonth(active); return mo.length ? mo.map(({ x, h }) => `<div class="ev-item" style="--ec:var(--gold)"><div class="ev-date"><b>${x.date.getDate()}</b><small>${e(x.date.toLocaleDateString('tr-TR', { month: 'short' }))}</small></div><div class="ev-glyph">✦</div><div class="ev-text"><b>${e(x.title)}</b><p>${e(s[0])} için ${h + 1}. ev: ${e(low(houseTopics[h]))} alanında.</p></div></div>`).join('') : '<p class="hint">Bu ay büyük bir gök olayı yok.</p>'; })()
       : `${week.length ? week.map(({ x, h }) => `<div class="ev-item" style="--ec:var(--gold)"><div class="ev-date"><b>${x.date.getDate()}</b><small>${e(x.date.toLocaleDateString('tr-TR', { weekday: 'short' }))}</small></div><div class="ev-glyph">✦</div><div class="ev-text"><b>${e(x.title)}</b><p>${e(s[0])} için ${h + 1}. ev: ${e(low(houseTopics[h]))} alanında. ${e(x.text)}</p></div></div>`).join('') : '<p class="hint">Bu hafta büyük bir gök olayı yok; Ay\'ın günlük ritmini izle.</p>'}`}
-<details class="letter-how"><summary>Bu yorum nasıl oluştu?</summary><ul><li>Yöntem: ${e(s[0])} burcundan başlayan Tam Burç güneş evleri (1. ev = ${e(s[0])}).</li><li>Bugünkü Ay, Merkür, Venüs ve Mars konumları ve Ay'ın ilk açısı bu cihazda hesaplandı.</li><li>Genel bir burç yorumudur; doğum saatine ve yükselene göre kişisel harita farklı sonuç verebilir.</li></ul></details>
+<details class="letter-how"><summary>Bu yorum nasıl oluştu?</summary><ul><li>Yöntem: ${e(s[0])} burcundan başlayan Tam Burç evleri (1. ev = ${e(s[0])}). Güneş burcun olarak okuyabilirsin; yükselenini biliyorsan yükselen burcunu seçerek okumak daha isabetlidir.</li><li>Bugünkü Ay, Merkür, Venüs ve Mars konumları ve Ay'ın ilk açısı bu cihazda hesaplandı.</li><li>Genel bir burç yorumudur; doğum saatine ve yükselene göre kişisel harita farklı sonuç verebilir.</li></ul></details>
 </div>`;
   }
 
