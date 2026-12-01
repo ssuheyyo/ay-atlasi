@@ -291,3 +291,15 @@
 .sym-card b { display: block; font-family: 'Cinzel Decorative', Georgia, serif; color: var(--gold); font-size: 13px; margin-bottom: 4px; }
 .sym-card small { color: var(--muted); line-height: 1.5; font-size: 12px; }
 .sym-link { cursor: pointer; text-decoration: underline; text-decoration-color: var(--gold2); text-underline-offset: 3px; }
+
+/* ---------- Geniş ekran: kenarlarda boşluk kalmasın ----------
+ * style.css uygulama kabuğunu en fazla 1800 px genişlikte tutup ortalıyordu; geniş
+ * monitörde iki yanda boş şerit ve ekranı kaplamayan bir üst çubuk kalıyordu.
+ * Kabuk artık tam genişlik; okunabilirlik için içerik yine 1180 px'te ortalanıyor. */
+.app-shell { max-width: none; }
+
+/* ---------- Paylaş penceresi (paylaşım desteklenmeyen tarayıcılarda) ---------- */
+#shareModal { z-index: 70; }
+.share-card { width: min(520px, 100%); display: grid; gap: 12px; }
+.share-card textarea { width: 100%; min-height: 170px; resize: vertical; font-size: 13px; line-height: 1.6; }
+.share-card .share-actions { display: flex; gap: 10px; flex-wrap: wrap; }

@@ -33,16 +33,49 @@
   }
 
   /* ---------- 2. Paylaş ---------- */
+  // Paylaşma sırası: uygulamada telefonun paylaş menüsü → tarayıcının paylaş özelliği →
+  // panoya kopyalama → hiçbiri olmazsa metni gösteren ve kopyalama düğmesi olan küçük pencere.
+  // (Ör. Linux'taki Chrome'da paylaş menüsü yoktur; pano da bazen izin vermez.)
+  async function copyText(text) {
+    try { await navigator.clipboard.writeText(text); return true; } catch {}
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      const ok = document.execCommand('copy'); ta.remove(); return ok;
+    } catch { return false; }
+  }
+  function shareModal(title, text) {
+    document.getElementById('shareModal')?.remove();
+    const m = document.createElement('div');
+    m.id = 'shareModal'; m.className = 'atlas-overlay';
+    m.innerHTML = `<div class="card pad share-card"><div class="eyebrow">PAYLAŞ</div><h2 class="card-title">${e(title)}</h2>
+<textarea readonly>${e(text)}</textarea>
+<div class="share-actions"><button class="primary-btn" data-share-copy>⧉ Metni kopyala</button><button class="soft-btn" data-share-close>Kapat</button></div></div>`;
+    m.addEventListener('click', async ev => {
+      if (ev.target === m || ev.target.closest('[data-share-close]')) { m.remove(); return; }
+      if (ev.target.closest('[data-share-copy]')) {
+        const ta = m.querySelector('textarea'); ta.select();
+        const ok = await copyText(text);
+        window.toast?.(ok ? 'Kopyalandı ✦ İstediğin yere yapıştırabilirsin.' : 'Metni seçtim; Ctrl+C ile kopyalayabilirsin.');
+      }
+    });
+    document.body.appendChild(m);
+    m.querySelector('textarea').select();
+  }
   async function share(title, text) {
     const url = 'https://ssuheyyo.github.io/ay-atlasi/';
-    try {
-      if (Share) { await Share.share({ title, text: `${text}\n\n${url}`, dialogTitle: 'Paylaş' }); return; }
-      if (navigator.share) { await navigator.share({ title, text, url }); return; }
-      await navigator.clipboard.writeText(`${text}\n\n${url}`);
-      window.toast?.('Panoya kopyalandı ✦');
-    } catch (error) {
-      if (!String(error?.message || error).toLowerCase().match(/cancel|abort/)) window.toast?.('Paylaşılamadı.');
+    const full = `${text}\n\n${url}`;
+    const cancelled = err => /cancel|abort/i.test(String(err?.name || '') + String(err?.message || err || ''));
+    if (Share) {
+      try { await Share.share({ title, text: full, dialogTitle: 'Paylaş' }); return; }
+      catch (err) { if (cancelled(err)) return; }
     }
+    if (navigator.share && (!navigator.canShare || navigator.canShare({ title, text, url }))) {
+      try { await navigator.share({ title, text, url }); return; }
+      catch (err) { if (cancelled(err)) return; }
+    }
+    shareModal(title, full);
   }
   const M = () => window.AY_MEANINGS || {};
   const cardById = id => (typeof deck !== 'undefined' ? deck.find(c => c.id === id) : null);
