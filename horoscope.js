@@ -42,6 +42,14 @@
   }
   const txt = (k, h, f) => T()[k][h][f];
 
+  // Ay bir burçta ~2,5 gün kalır; art arda günler aynı okunmasın diye Ay'ın o burçtaki
+  // ilerleyişi (ilk, orta, son üçte bir) ayrı bir cümleyle anlatılır.
+  function nuance(moonLon, h) {
+    const deg = ((moonLon % 30) + 30) % 30, topic = low(houseTopics[h]), next = low(houseTopics[(h + 1) % 12]);
+    if (deg < 10) return `Ay ${h + 1}. evine yeni girdi (${Math.floor(deg)}°): ${topic} konuları bugün yeni yeni gündeme geliyor; ilk izlenimlerine ve ani hislerine dikkat et.`;
+    if (deg < 20) return `Ay ${h + 1}. evinin tam ortasında (${Math.floor(deg)}°): ${topic} konularında duygular bugün en yoğun hâlinde; bu alanda bir şeyi netleştirmek için güçlü bir gün.`;
+    return `Ay ${h + 1}. evinden çıkmak üzere (${Math.floor(deg)}°): ${topic} konularını toparlama zamanı; çok yakında odak ${next} alanına kayıyor.`;
+  }
   function signDay(si, now) {
     const { pts, get, h, retro } = sky(si, now);
     const love = 3 + hr(h.Venus) + hr(h.Moon) * .5 + ([4, 6].includes(h.Venus) ? .5 : 0) + ([4, 6].includes(h.Moon) ? .5 : 0) - (retro.includes('Venus') ? .5 : 0) - ([6, 7].includes(h.Mars) ? .5 : 0);
@@ -56,7 +64,7 @@
     const d = new Date(now), num = reduce(digits(today()) + si + 1, false);
     const wd = T().weekday[d.getDay()];
     const sec = {
-      genel: [txt('Moon', h.Moon, 0), T().relation[h.Moon][1], L('Bu ayın çerçevesi', txt('Sun', h.Sun, 0))],
+      genel: [txt('Moon', h.Moon, 0), T().relation[h.Moon][1], L('Bugünün nüansı', nuance(get('Moon').lon, h.Moon)), L('Bu ayın çerçevesi', txt('Sun', h.Sun, 0))],
       ask: [txt('Moon', h.Moon, 1), L('Bu dönem', txt('Venus', h.Venus, 1)), ...([4, 6, 7].includes(h.Mars) ? [L('Mars da bu alanı ısıtıyor', txt('Mars', h.Mars, 1))] : []), ...(retro.includes('Venus') ? [RETRO.Venus] : [])],
       is: [txt('Moon', h.Moon, 2), L('Zihin ve iletişim', txt('Mercury', h.Mercury, 2)), L('Ay boyunca', txt('Sun', h.Sun, 2)), ...([1, 5, 9].includes(h.Mars) ? [L('Mars çalışma gücü veriyor', txt('Mars', h.Mars, 2))] : []), ...([1, 7].includes(h.Venus) ? [L('Para tarafında Venüs desteği', txt('Venus', h.Venus, 2))] : []), ...(retro.includes('Mercury') ? [RETRO.Mercury] : [])],
       enerji: [L('Enerjinin kaynağı', txt('Mars', h.Mars, 0)), T().profile[si][6], ...(retro.includes('Mars') ? [RETRO.Mars] : [])],
