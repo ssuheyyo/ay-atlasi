@@ -3,6 +3,38 @@
   const KEY = 'ay-atlasi-v1';
   const OLD_KEY = 'lunara-defter-v1';
   let activeKey = KEY;
+
+  /* Kalıcı saklama (yalnız uygulamada). Tarayıcı belleği (localStorage) iOS'ta yer
+   * daralınca sistem tarafından silinebiliyor. Bu yüzden Ay Atlası'na ait her anahtar
+   * telefonun kendi kalıcı ayar deposuna (Capacitor Preferences: Android'de
+   * SharedPreferences, iOS'ta UserDefaults) da kopyalanır. Açılışta localStorage boş
+   * bulunursa oradan geri yüklenir. Android'in otomatik yedeği de bu depoyu Google
+   * hesabına yedekler; telefon değişince kayıtlar geri gelir. */
+  const cap = window.Capacitor;
+  const Prefs = cap?.isNativePlatform?.() ? cap.registerPlugin('Preferences') : null;
+  const MIRROR = /^(ay-atlasi|sb-)/;
+  if (Prefs) {
+    const set = Storage.prototype.setItem, rem = Storage.prototype.removeItem;
+    Storage.prototype.setItem = function (k, v) { set.call(this, k, v); if (this === localStorage && MIRROR.test(k)) Prefs.set({ key: k, value: String(v) }).catch(() => {}); };
+    Storage.prototype.removeItem = function (k) { rem.call(this, k); if (this === localStorage && MIRROR.test(k)) Prefs.remove({ key: k }).catch(() => {}); };
+  }
+  const restored = (async () => {
+    if (!Prefs) return;
+    try {
+      const { keys } = await Prefs.keys();
+      for (const k of keys) {
+        if (!MIRROR.test(k) || localStorage.getItem(k) !== null) continue;
+        const { value } = await Prefs.get({ key: k });
+        if (value != null) localStorage.setItem(k, value);
+      }
+      // İlk kez: mevcut localStorage kayıtlarını kalıcı depoya da kopyala.
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (MIRROR.test(k) && !keys.includes(k)) Prefs.set({ key: k, value: localStorage.getItem(k) }).catch(() => {});
+      }
+    } catch (_) {}
+  })();
+  window.ayStorageReady = restored;
   window.setAyStorageUser = uid => { activeKey = uid ? `${KEY}-user-${uid}` : KEY; };
   window.peekAyGuestData = () => { try { return JSON.parse(localStorage.getItem(KEY) || localStorage.getItem(OLD_KEY) || 'null'); } catch (_) { return null; } };
   function read() {
@@ -15,6 +47,7 @@
   }
   function changed(detail) { window.dispatchEvent(new CustomEvent('ay-data-change', { detail })); }
   window.localApi = async (path, body) => {
+    await restored;
     const db = read();
     if (path === 'items') return { items: db.items.filter(x => !x.deleted) };
     if (path === 'settings') {

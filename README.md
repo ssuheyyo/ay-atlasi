@@ -10,7 +10,7 @@ Siteyi misafir olarak kullanmak için GitHub hesabı, giriş veya bilgisayarın�
 
 ## Bölümler
 
-- Tarot: Gerçek 1909 Rider–Waite–Smith destesinin 78 kart görseli, soru alanı, animasyonlu karıştırma, karmayı durdurma, üç kart seçme ve çevirme.
+- Tarot: Ay Atlası'nın 78 kartlık özgün vintage destesi, soru alanı, animasyonlu karıştırma, karmayı durdurma, üç kart seçme ve çevirme.
 - Klasik okuma: Kartlar açılınca Türkçe düz kart anlamları gösterilir.
 - Yorumcu masası: Kart resimleri ve adları görünür, hazır anlamlar gizlidir.
 - Kart Atlası: 78 özgün kartı arama, gruba göre süzme ve ayrıntılı inceleme.
@@ -22,25 +22,21 @@ Siteyi misafir olarak kullanmak için GitHub hesabı, giriş veya bilgisayarın�
 - Uyum haritası: İki kişinin seçili gezegenleri arasındaki ana açılar.
 - Okumalar: Tarot açılımlarını kişisel notlarla tarayıcıda saklama; JSON yedek alma ve geri yükleme.
 - Görünüm: Üç renk paleti, animasyon ve yıldız yoğunluğu ayarları.
-- Hesap: Google ile doğrudan giriş veya e-posta ve şifreyle kayıt, e-posta doğrulaması, şifre sıfırlama ve doğrulanmış hesaplar için cihazlar arası kayıt eşitleme. Gmail hesabında doğrulama iletisi ulaşmazsa aynı Google hesabını mevcut hesaba bağlama seçeneği bulunur.
+- Hesap: Google ile giriş (isteğe bağlı). Giriş yapanların kayıtları telefon uygulaması ve web sitesi arasında otomatik eşitlenir. Misafir olarak her şey kullanılabilir. Hesap ve tüm veriler Hesabım sayfasından kalıcı olarak silinebilir.
 
 ## Veri ve hesaplama
 
 Astronomik konumlar tarayıcıda Astronomy Engine ile hesaplanır. Tropikal zodyak ve tam burç ev sistemi kullanılır. Doğum yeri araması Open-Meteo geocoding servisini kullanır; konumu elle girme seçeneği vardır. Astrolojik ve tarot yorumları keşif amaçlıdır.
 
-Misafir kayıtları yalnızca açılan tarayıcının localStorage alanında tutulur. E-posta adresi doğrulanmış hesapların kayıtları Firebase Cloud Firestore'da kullanıcı kimliğine ayrılmış belgelerde saklanır ve kullanılan cihazda ayrıca yerel önbelleği bulunur. Misafir kayıtları kullanıcı açıkça “hesabıma aktar” demedikçe buluta gönderilmez. Şifreler uygulama kayıtlarında veya GitHub deposunda saklanmaz. Tarayıcı verilerini silmeden önce Ayarlar bölümünden yedek almak yine önerilir.
+Kayıtlar her zaman önce kullanılan cihazda (tarayıcının localStorage alanında; uygulamada ayrıca telefonun kalıcı deposunda) tutulur. Google ile giriş yapan kullanıcıların kayıtları Supabase (PostgreSQL) veritabanında eşitlenir. Tablolarda satır düzeyinde güvenlik (RLS) açıktır; her kullanıcı yalnızca kendi kayıtlarını okuyup yazabilir. Aynı kayıt iki cihazda değiştiyse en son değiştirilen geçerli olur; silinen kayıtlar da silindi işaretiyle eşitlenir.
 
-Hesapların çalışması için Firebase Authentication'da e-posta/şifre yöntemi, Cloud Firestore ve `firestore.rules` dosyasındaki güvenlik kuralları etkin olmalıdır. Google ile bağlama seçeneği için Authentication'da Google yöntemi ayrıca açılmalıdır. GitHub Pages alan adı Firebase Authentication yetkili alan adlarına eklenmelidir. `firebase-config.js` içindeki web yapılandırması Firebase projesinin halka açık istemci kimliğidir; veri erişimi güvenlik kurallarıyla sınırlandırılır.
+Google girişi tarayıcıda Google Identity Services, uygulamada telefonun Google hesap seçicisiyle yapılır; Google'ın verdiği kimlik belgesi Supabase'e iletilir. Şifreler hiçbir yerde saklanmaz. `auth-config.js` içindeki Google istemci kimlikleri ve Supabase publishable anahtarı halka açık istemci bilgileridir; veri erişimini güvenlik kuralları sınırlar. Veritabanı kurulumu uygulama deposundaki `supabase/kurulum.sql` dosyasındadır.
 
-Geçici bakım: Firebase doğrulama e-postaları teslim edilmediği için yeni e-posta/şifre kaydı, doğrulama e-postası yeniden gönderme ve e-postayla şifre sıfırlama arayüzde kapalıdır. Google ile giriş ve mevcut doğrulanmış hesapların şifreyle girişi açık kalır. Sorun çözüldüğünde `cloud.js` içindeki `emailDeliveryMaintenance` bayrağını kapatıp akışları yeniden test edin.
+İlk Google girişinde bu tarayıcıdaki misafir kayıtları ve sitenin eski (Firebase) sürümünden kalan yerel kayıtlar otomatik olarak hesaba aktarılır.
 
 ## Görsel kaynaklar
 
-Kart resimleri Pamela Colman Smith'in Arthur Edward Waite yönlendirmesiyle çizdiği, 1909'da yayımlanan özgün Rider–Waite–Smith destesinin taramalarıdır. Dosyalar [TarotCards açık koleksiyonunun 720px dizininden](https://github.com/mixvlad/TarotCards/tree/main/tarot/rider-waite/720px) alınmıştır. Koleksiyonun [kaynak metaverisi](https://github.com/mixvlad/TarotCards/blob/main/tarot/rider-waite/metadata.json) bu taramaları kamu malı olarak tanımlar. Modern yeniden renklendirilmiş sürümler kullanılmamıştır.
-
-Piksel manzara görselleri kullanıcının Piksel Defter projesinden alınmıştır. Astronomy Engine: Don Cross, MIT lisansı; metin ASTRONOMY-LICENSE.txt dosyasındadır.
-
-Cinzel Decorative ve DM Sans yazı tipleri SIL Open Font License kapsamındadır; lisans metinleri `fonts/` dizinindedir.
+Kart resimleri, klasik tarot sembolizminden ilham alınarak Ay Atlası için hazırlanmış özgün vintage bir desteye aittir.
 
 ## Yerel önizleme
 

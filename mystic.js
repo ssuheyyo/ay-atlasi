@@ -82,7 +82,7 @@ function natalAspects(points){const found=[];for(let i=0;i<points.length;i++)for
 function moonPhase(points){const sun=points.find(x=>x.key==='Sun').lon,moon=points.find(x=>x.key==='Moon').lon,phase=norm(moon-sun);return {phase,name:phase<22.5||phase>=337.5?'Yeni Ay':phase<67.5?'Büyüyen Hilal':phase<112.5?'İlk Dördün':phase<157.5?'Büyüyen Şişkin Ay':phase<202.5?'Dolunay':phase<247.5?'Küçülen Şişkin Ay':phase<292.5?'Son Dördün':'Küçülen Hilal',illumination:Math.round((1-Math.cos(phase*Math.PI/180))*50)}}
 function pointMeaning(p){const s=signs[signIndex(p.lon)];return `${p.name}, ${p.domain} konularında ${s[4]} temalarını öne çıkarır. ${s[0]} ${s[2]} elementinde, ${s[3].toLocaleLowerCase('tr-TR')} niteliktedir. Bu yerleşimi bir kesin yargı olarak değil, düşünmek için bir çerçeve olarak kullan.`}
 function cardBack(extra=''){return `<div class="tarot-back ${extra}"><div class="tarot-back-inner"><span>✧</span><b>AY ATLASI</b><small>☽ ✦ ☼</small></div></div>`}
-function cardFace(card){return `<div class="tarot-face"><img src="${attr(card.image)}" alt="${attr(card.name)} · özgün Rider–Waite–Smith kartı" loading="eager"><span class="card-name">${esc(card.name)}</span></div>`}
+function cardFace(card){return `<div class="tarot-face"><img src="${attr(card.image)}" alt="${attr(card.name)} · Ay Atlası destesinden kart" loading="eager"><span class="card-name">${esc(card.name)}</span></div>`}
 function readingStatus(){return mystic.stage==='ready'?'01 · Niyetini yaz':mystic.stage==='shuffling'?'02 · Karma akıyor':mystic.stage==='stopped'?'03 · Üç kart seç':mystic.stage==='picked'?'04 · Kartları aç':'05 · Okuman hazır'}
 function renderMysticToday(){
   const now=new Date(),points=skyAt(now),phase=moonPhase(points),sun=points[0],moon=points[1];

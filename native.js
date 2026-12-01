@@ -1,0 +1,395 @@
+/*
+ * Ay Atlası — hesap katmanı (hem uygulama hem web sitesi).
+ * Uygulamada telefonun Google hesap seçicisi, web sitesinde Google'ın resmi giriş
+ * kütüphanesi kullanılır; ikisi de aynı Supabase hesabına ve aynı eşitlemeye bağlanır.
+ *
+ * Web sitesinde hesap işlerini cloud.js (Firebase) yapıyordu: window.AyCloud adında bir
+ * nesne oluşturuyor, features.js de butonlara basılınca o nesnenin fonksiyonlarını
+ * çağırıyordu (loginWithGoogle, signOut ...). Uygulamada Firebase yok; aynı nesneyi
+ * burada, telefonun kendi Google girişini kullanan @capgo/capacitor-social-login
+ * eklentisiyle kuruyoruz. features.js'e dokunmadan çalışmasının sebebi bu "sözleşme"nin
+ * (aynı isimli nesne ve fonksiyonlar) korunması.
+ *
+ * Akış:
+ *   1. Butona basılır → features.js → AyCloud.loginWithGoogle()
+ *   2. Eklenti Android'de Credential Manager'ı, iOS'te Google Sign-In'i açar
+ *      (sistemin kendi hesap seçme ekranı; şifre uygulamaya hiç gelmez).
+ *   3. Dönen profil (ad, e-posta, kimlik, fotoğraf) localStorage'a yazılır.
+ *   4. window.refreshAyState() ekranı yeniden çizer.
+ *
+ * Kayıtlar (doğum haritası, okumalar) önce storage.js ile bu cihaza yazılır. Google ile
+ * giriş yapılınca Google'ın verdiği kimlik belgesi (ID token) Supabase'e gösterilir,
+ * Supabase hesabı açar/tanır ve sync.js kayıtları cihazlar arasında eşitler.
+ * İlk girişte bu cihazdaki misafir kayıtları da hesaba otomatik aktarılır.
+ */
+(() => {
+  const CFG = window.AY_AUTH_CONFIG || {};
+  const ACCOUNT_KEY = 'ay-atlasi-account';
+
+  // Capacitor, uygulama içinde window.Capacitor nesnesini sayfaya kendisi ekler.
+  // Tarayıcıda (önizleme) bu nesne yoktur; o zaman isNative false olur.
+  const cap = window.Capacitor;
+  const isNative = !!cap?.isNativePlatform?.();
+  const platform = cap?.getPlatform?.() || 'web';
+  // registerPlugin: yerel (Java/Swift) tarafta kayıtlı eklentiye JavaScript'ten
+  // ulaşmamızı sağlayan vekil (proxy) nesneyi döndürür. Paketleyici (bundler)
+  // kullanmadığımız için import yerine bunu kullanıyoruz.
+  const SocialLogin = isNative ? cap.registerPlugin('SocialLogin') : null;
+  const configured = platform === 'ios' ? !!(CFG.googleIosClientId && CFG.googleWebClientId) : !!CFG.googleWebClientId;
+
+  function readAccount() {
+    try { return JSON.parse(localStorage.getItem(ACCOUNT_KEY) || 'null'); } catch { return null; }
+  }
+  function writeAccount(user) {
+    try { user ? localStorage.setItem(ACCOUNT_KEY, JSON.stringify(user)) : localStorage.removeItem(ACCOUNT_KEY); } catch {}
+  }
+  function fail(code) { const error = new Error(code); error.code = code; return error; }
+
+  // Hata kodlarını sitenin diliyle Türkçe mesaja çevirir (toast'ta gösterilir).
+  function message(error) {
+    const code = error?.code || '';
+    const text = String(error?.message || '').toLowerCase();
+    if (code === 'ay/not-configured') return 'Google girişi henüz yapılandırılmadı.';
+    if (code === 'ay/no-profile') return 'Google hesap bilgisi alınamadı. Tekrar dene.';
+    if (code === 'ay/no-sync') return 'Eşitleme için Google ile giriş yapmalısın.';
+    if (error?.status === 400 || text.includes('id_token') || text.includes('nonce')) return 'Hesap doğrulanamadı. Tekrar dene.';
+    if (text.includes('cancel')) return 'Google penceresi kapatıldı. İstersen yeniden deneyebilirsin.';
+    if (text.includes('network')) return 'İnternet bağlantısını kontrol et.';
+    if (text.includes('no credential') || text.includes('no account')) return 'Bu cihazda Google hesabı bulunamadı.';
+    return 'Google ile giriş yapılamadı. Bir süre sonra tekrar dene.';
+  }
+
+  // initialize() bir kez çağrılır; sonucu (Promise) saklanır. Hata olursa sıfırlanır
+  // ki bir sonraki denemede yeniden denensin.
+  let ready = null;
+  function initialize() {
+    if (!ready) {
+      ready = SocialLogin.initialize({
+        google: {
+          webClientId: CFG.googleWebClientId,
+          iOSClientId: CFG.googleIosClientId,
+          iOSServerClientId: CFG.googleWebClientId,
+          mode: 'online'
+        }
+      }).catch(error => { ready = null; throw error; });
+    }
+    return ready;
+  }
+
+  /* ---------------- Web sitesinde Google girişi ----------------
+   * Tarayıcıda telefonun hesap seçicisi yok; onun yerine Google'ın resmi "Google ile
+   * oturum aç" kütüphanesi (Google Identity Services) kullanılır. O da telefondaki gibi
+   * bir kimlik belgesi (ID token) verir; gerisi (Supabase, eşitleme) tamamen aynıdır.
+   * Bizim butona basılınca küçük bir pencerede Google'ın resmi butonu çıkar; ona
+   * basınca Google'ın hesap seçme penceresi açılır (her tarayıcıda en güvenilir yol).
+   */
+  let gisLoading = null;
+  function loadGis() {
+    if (window.google?.accounts?.id) return Promise.resolve();
+    if (!gisLoading) {
+      gisLoading = new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = 'https://accounts.google.com/gsi/client';
+        script.async = true;
+        script.onload = resolve;
+        script.onerror = () => { gisLoading = null; reject(new Error('network')); };
+        document.head.appendChild(script);
+      });
+    }
+    return gisLoading;
+  }
+  function decodeJwt(token) {
+    const part = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    return JSON.parse(decodeURIComponent(escape(atob(part))));
+  }
+  function webGoogleCredential(nonce) {
+    return new Promise((resolve, reject) => {
+      let settled = false;
+      const done = (fn, value) => { if (settled) return; settled = true; document.getElementById('gisModal')?.remove(); fn(value); };
+      google.accounts.id.initialize({
+        client_id: CFG.googleWebClientId,
+        nonce: nonce.hashed,
+        auto_select: false,
+        cancel_on_tap_outside: true,
+        callback: response => response?.credential ? done(resolve, response.credential) : done(reject, new Error('cancel'))
+      });
+      const showButton = () => {
+        if (settled || document.getElementById('gisModal')) return;
+        const modal = document.createElement('div');
+        modal.id = 'gisModal';
+        modal.className = 'atlas-overlay';
+        modal.innerHTML = `<div class="card pad gis-card"><div class="eyebrow">GOOGLE İLE GİRİŞ</div><h2 class="card-title">Hesabını seç ☽</h2><div id="gisButton"></div><button class="link-btn" data-gis-close>Vazgeç</button></div>`;
+        modal.addEventListener('click', event => {
+          if (event.target === modal || event.target.closest('[data-gis-close]')) done(reject, new Error('cancel'));
+        });
+        document.body.appendChild(modal);
+        google.accounts.id.renderButton(modal.querySelector('#gisButton'), { theme: 'filled_black', size: 'large', shape: 'pill', text: 'continue_with', locale: 'tr' });
+      };
+      showButton();
+    });
+  }
+  async function webLogin() {
+    const Sync = window.AySync;
+    if (!CFG.googleWebClientId) throw fail('ay/not-configured');
+    if (!Sync?.configured) throw fail('ay/not-configured');
+    await loadGis();
+    const nonce = await Sync.makeNonce();
+    const idToken = await webGoogleCredential(nonce);
+    const claims = decodeJwt(idToken);
+    const sbUser = await Sync.signInWithGoogleToken(idToken, nonce.raw);
+    cloud.user = { provider: 'google', uid: sbUser.id, sbId: sbUser.id, emailVerified: true, email: claims.email || sbUser.email, displayName: claims.name || claims.given_name || '', photoURL: claims.picture || '' };
+    writeAccount(cloud.user);
+    await openAccountBox(sbUser.id);
+    window.refreshAyState?.();
+  }
+
+  async function loginWithGoogle() {
+    if (!isNative) return webLogin();
+    if (!configured) throw fail('ay/not-configured');
+    await initialize();
+    const Sync = window.AySync;
+    // Nonce'un özeti (hash) Google'a gider, belgeye gömülür; düz hâli Supabase'e gider.
+    // Supabase ikisini karşılaştırarak belgenin bu girişe ait olduğunu doğrular.
+    const nonce = Sync?.configured ? await Sync.makeNonce() : null;
+    // Varsayılan BridgeActivity ile scopes verilmez; email ve profile zaten dahil.
+    const response = await SocialLogin.login({ provider: 'google', options: nonce ? { nonce: nonce.hashed } : {} });
+    const result = response?.result || {};
+    const profile = result.profile || {};
+    if (!profile.id && !profile.email) throw fail('ay/no-profile');
+    let sbId = null;
+    if (Sync?.configured) {
+      if (!result.idToken) throw fail('ay/no-profile');
+      const sbUser = await Sync.signInWithGoogleToken(result.idToken, nonce.raw);
+      sbId = sbUser.id;
+    }
+    cloud.user = {
+      provider: 'google',
+      uid: sbId || profile.id,
+      sbId,
+      emailVerified: !!sbId,
+      email: profile.email,
+      displayName: profile.name || profile.givenName || '',
+      photoURL: profile.imageUrl || ''
+    };
+    writeAccount(cloud.user);
+    if (sbId) await openAccountBox(sbId);
+    window.refreshAyState?.();
+  }
+
+  /* Hesabın yerel kutusuna geç. İlk girişte bu cihazdaki misafir kayıtlarını hesaba
+   * kopyala (misafir kopyaları da yerinde kalır), sonra bulutla eşitle. */
+  async function openAccountBox(sbId) {
+    window.setAyStorageUser?.(sbId);
+    const flag = `ay-atlasi-guest-merged-${sbId}`;
+    try {
+      if (!localStorage.getItem(flag)) {
+        // Misafir kayıtları + sitenin eski (Firebase) hesaplarından bu tarayıcıda kalan
+        // yerel kayıtlar: hepsi yeni hesaba katılır, hiçbir şey kaybolmaz.
+        const items = (window.peekAyGuestData?.()?.items || []).filter(x => !x.deleted);
+        for (let i = 0; i < localStorage.length; i++) {
+          const key = localStorage.key(i);
+          if (!key?.startsWith('ay-atlasi-v1-user-') || key === `ay-atlasi-v1-user-${sbId}`) continue;
+          try { items.push(...(JSON.parse(localStorage.getItem(key))?.items || []).filter(x => !x.deleted)); } catch {}
+        }
+        if (items.length) await window.localApi('import', { format: 'ay-atlasi-1', items });
+        localStorage.setItem(flag, '1');
+      }
+    } catch {}
+    await window.AySync?.attach(sbId);
+  }
+
+  async function syncNow() {
+    const Sync = window.AySync;
+    if (!Sync?.configured || !cloud.user?.sbId) throw fail('ay/no-sync');
+    await Sync.syncNow();
+    if (Sync.state.status !== 'ok') throw new Error(Sync.state.error);
+  }
+
+  async function signOut() {
+    try { if (isNative && configured) { await initialize(); await SocialLogin.logout({ provider: 'google' }); } } catch {}
+    try { if (!isNative) window.google?.accounts?.id?.disableAutoSelect(); } catch {}
+    await window.AySync?.signOut();
+    cloud.user = null;
+    writeAccount(null);
+    setGuest(false);
+    window.refreshAyState?.();
+    showGate();
+  }
+
+  const cloud = { status: 'ready', user: readAccount(), error: '', emailDeliveryMaintenance: true, message, loginWithGoogle, signOut, syncNow };
+  window.AyCloud = cloud;
+  // Açılışta: hesap varsa hemen onun kutusundan oku (ekran doğru verilerle çizilsin),
+  // ardından oturumu doğrula ve arka planda eşitle.
+  if (cloud.user?.sbId) window.setAyStorageUser?.(cloud.user.sbId);
+  (async () => {
+    await window.ayStorageReady;
+    const restoredUser = readAccount();
+    if (!cloud.user && restoredUser) { cloud.user = restoredUser; if (restoredUser.sbId) window.setAyStorageUser?.(restoredUser.sbId); hideGate(); window.refreshAyState?.(); }
+    if (!cloud.user?.sbId || !window.AySync?.configured) return;
+    const sbUser = await window.AySync.currentUser();
+    if (sbUser?.id === cloud.user.sbId) await window.AySync.attach(sbUser.id);
+    else window.dispatchEvent(new CustomEvent('ay-sync-status'));
+  })();
+  // Eşitleme durumu değişince Hesabım sayfası açıksa yeniden çiz.
+  window.addEventListener('ay-sync-status', () => { if (document.querySelector('.account-panel')) window.refreshAyState?.(); });
+
+  /*
+   * Hesap sayfası. Sitenin renderAccount'u Firebase'e göre yazılmıştı (şifreli giriş,
+   * e-posta doğrulama, bulut eşitleme). Site Ayarlar sayfasında da aynı yöntemi
+   * kullanıyor: fonksiyonu yenisiyle değiştirmek. app.js sayfayı çizerken
+   * renderAccount'u o an arar, bu yüzden değiştirmemiz yeterli.
+   * HTML'de sitenin aynı CSS sınıfları kullanıldı → görünüm birebir aynı.
+   */
+  renderAccount = function () {
+    const user = cloud.user;
+    const name = user?.displayName || user?.email?.split('@')[0] || 'yıldız yolcusu';
+    const sync = window.AySync;
+    const synced = !!(user?.sbId && sync?.configured);
+    const st = sync?.state || {};
+    const time = st.lastSync ? new Date(st.lastSync).toLocaleString('tr-TR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '';
+    const syncLine = !synced ? '✦ Kayıtların bu cihazda saklanıyor'
+      : st.status === 'syncing' ? '☾ Kayıtlar eşitleniyor…'
+      : st.status === 'error' || st.status === 'offline' ? `Eşitleme bekliyor: ${esc(st.error)}`
+      : `✦ Kayıtların hesabınla eşitleniyor${time ? ' · son eşitleme ' + esc(time) : ''}`;
+    const body = user
+      ? `<div class="card pad account-panel"><div class="eyebrow">GOOGLE HESABI</div><h2>Merhaba, ${esc(name)} ✧</h2><p>${esc(user.email || '')} · Google ile giriş yapıldı</p><p class="account-sync">${syncLine}</p><div class="account-actions">${synced ? '<button class="primary-btn" data-account-action="sync">↻ Şimdi eşitle</button>' : ''}<button class="soft-btn" data-account-action="signout">Çıkış yap</button></div></div>${synced ? `<div class="card pad account-transfer"><h2 class="card-title">Hesabı sil</h2><p>Hesabın ve buluttaki tüm kayıtların kalıcı olarak silinir. Bu işlem geri alınamaz.</p><button class="soft-btn" data-native-action="delete-account">Hesabımı ve verilerimi sil</button></div>` : ''}`
+      : `<div class="account-columns"><div class="card pad account-panel"><div class="eyebrow">HESABINLA DEVAM ET</div><h2>Google ile giriş yap ☽</h2><p>Google hesabınla giriş yaparsan doğum haritan ve okumaların telefonun ile bilgisayarın arasında eşitlenir. Giriş yapmadan da her şey bu cihazda saklanır.</p><button class="primary-btn account-google-primary" data-account-action="google-login">✦ Google ile devam et</button></div></div>`;
+    return `${header('KİŞİSEL GÖKYÜZÜ', 'Hesabım ♙', 'Google hesabınla giriş yap; haritan ve tarot okumaların tüm cihazlarında seninle kalsın.')}${body}<p class="source-note">Giriş Google tarafından yapılır. Şifren Ay Atlası'na hiç gelmez. Eşitleme için adın, e-posta adresin ve kayıtların yalnızca sana açık, şifreli bağlantıyla erişilen bir veritabanında tutulur.</p>`;
+  };
+
+  /* ---------------- Giriş (karşılama) ekranı ----------------
+   * Uygulama açılınca, giriş yapılmamışsa ve kullanıcı daha önce "misafir" seçmemişse
+   * tam ekran bir karşılama gösterilir. HTML, sitenin ana sayfasındaki kahraman
+   * kartının (home-hero) aynısıdır; böylece görünüm sitenin diliyle birebir uyar.
+   * "Misafir olarak devam et" seçeneği bilinçli olarak var: App Store kuralları
+   * (5.1.1) hesap gerektirmeyen özellikler için girişi zorunlu tutmayı yasaklıyor.
+   */
+  const GUEST_KEY = 'ay-atlasi-guest';
+  function isGuest() { try { return localStorage.getItem(GUEST_KEY) === '1'; } catch { return false; } }
+  function setGuest(on) { try { on ? localStorage.setItem(GUEST_KEY, '1') : localStorage.removeItem(GUEST_KEY); } catch {} }
+
+  function gateHtml() {
+    return `<div class="ambient-scene" aria-hidden="true"><div class="ambient-image"></div><div class="star-layer"></div></div>
+<div class="auth-gate-inner">
+  <div class="brand"><div class="brand-icon"><img src="./icon.svg?v=2" alt=""></div><div><div class="brand-title pixel-title">ay<br>atlası</div><div class="brand-caption">TAROT • ASTROLOJİ</div></div></div>
+  <div class="home-hero">
+    <div class="hero-sky" aria-hidden="true"><span class="hero-moon"></span><span class="hero-orbit orbit-one"></span><span class="hero-orbit orbit-two"></span></div>
+    <div class="hero-copy">
+      <span class="eyebrow">AY ATLASI / HOŞ GELDİN</span>
+      <h1>Gökyüzü bir harita.<br><em>Kartlar bir kapı.</em></h1>
+      <p>Google hesabınla giriş yap; doğum haritan ve tarot okumaların seninle kalsın.</p>
+      <div class="hero-actions">
+        <button class="primary-btn" data-gate="google">✦ Google ile giriş yap</button>
+        <button class="soft-btn" data-gate="guest">Misafir olarak devam et</button>
+      </div>
+      <p class="auth-note">Giriş Google tarafından yapılır; şifren Ay Atlası'na hiç gelmez.</p>
+    </div>
+    <div class="hero-cards" aria-hidden="true"><img class="hero-card hero-card-one" src="./tarot-art/17_Star.jpg" alt=""><img class="hero-card hero-card-two" src="./tarot-art/18_Moon.jpg" alt=""><img class="hero-card hero-card-three" src="./tarot-art/19_Sun.jpg" alt=""></div>
+  </div>
+</div>`;
+  }
+
+  function hideGate() { document.getElementById('authGate')?.remove(); }
+  function showGate() {
+    if (document.getElementById('authGate')) return;
+    const gate = document.createElement('div');
+    gate.id = 'authGate';
+    gate.className = 'auth-gate';
+    gate.setAttribute('role', 'dialog');
+    gate.setAttribute('aria-label', 'Ay Atlası giriş');
+    gate.innerHTML = gateHtml();
+    // Olay devri (event delegation): tek dinleyici, data-gate özniteliğine bakar.
+    gate.addEventListener('click', async event => {
+      const button = event.target.closest('[data-gate]');
+      if (!button) return;
+      if (button.dataset.gate === 'guest') { setGuest(true); hideGate(); return; }
+      button.disabled = true;
+      try {
+        await loginWithGoogle();
+        hideGate();
+        toast('Google hesabınla giriş yapıldı ✦');
+      } catch (error) {
+        toast(message(error));
+      } finally {
+        button.disabled = false;
+      }
+    });
+    document.body.appendChild(gate);
+  }
+
+  /* ---------------- Hesap silme ve yedek indirme ----------------
+   * Yakalama (capture) aşamasında dinliyoruz: tıklama, sitenin kendi dinleyicilerinden
+   * önce buraya gelir. Böylece sitenin kodunu değiştirmeden uygulamaya özel davranış
+   * ekleyebiliyoruz.
+   */
+  document.addEventListener('click', async event => {
+    const del = event.target.closest('[data-native-action="delete-account"]');
+    if (del) {
+      if (!confirm('Hesabın ve buluttaki tüm kayıtların kalıcı olarak silinecek. Bu işlem geri alınamaz. Devam edilsin mi?')) return;
+      del.disabled = true;
+      try {
+        await window.AySync.deleteAccount();
+        try { if (isNative && configured) { await initialize(); await SocialLogin.logout({ provider: 'google' }); } } catch {}
+        cloud.user = null; writeAccount(null); setGuest(false);
+        window.refreshAyState?.(); showGate();
+        toast('Hesabın ve verilerin silindi.');
+      } catch (error) { toast('Hesap silinemedi. İnternet bağlantını kontrol edip tekrar dene.'); del.disabled = false; }
+      return;
+    }
+    // Uygulamada tarayıcı indirmesi (a.download) çalışmaz. Yedek dosyasını önce
+    // telefonun geçici klasörüne yazıp sistemin paylaş menüsünü açıyoruz: kullanıcı
+    // Dosyalar'a, Drive'a, WhatsApp'a ... kaydedebilir.
+    if (isNative && event.target.closest('#exportBtn')) {
+      event.preventDefault(); event.stopImmediatePropagation();
+      try {
+        const Filesystem = cap.registerPlugin('Filesystem'), Share = cap.registerPlugin('Share');
+        const data = await window.localApi('export');
+        const name = `ay-atlasi-yedek-${new Date().toISOString().slice(0, 10)}.json`;
+        const { uri } = await Filesystem.writeFile({ path: name, data: JSON.stringify(data, null, 2), directory: 'CACHE', encoding: 'utf8' });
+        await Share.share({ title: 'Ay Atlası yedeği', files: [uri], dialogTitle: 'Yedeği kaydet' });
+      } catch (error) { if (!String(error?.message || '').toLowerCase().includes('cancel')) toast('Yedek oluşturulamadı.'); }
+    }
+  }, true);
+
+  /* ---------------- Açılır menü ----------------
+   * Telefonda üstteki uzun kategori şeridi yerine "☰ Menü" butonu. Menü öğeleri
+   * sitenin kendi renderNav() fonksiyonundan gelir; biz sadece aç/kapa ekliyoruz.
+   */
+  const brand = document.querySelector('.sidebar .brand');
+  if (brand && !document.getElementById('menuToggle')) {
+    const toggle = document.createElement('button');
+    toggle.id = 'menuToggle';
+    toggle.className = 'nav-item menu-toggle';
+    toggle.setAttribute('aria-expanded', 'false');
+    toggle.setAttribute('aria-controls', 'nav');
+    toggle.innerHTML = `<span class="nav-glyph">☰</span><span>Menü</span>`;
+    brand.after(toggle);
+    const setOpen = open => {
+      document.body.classList.toggle('menu-open', open);
+      toggle.setAttribute('aria-expanded', String(open));
+    };
+    toggle.addEventListener('click', event => { event.stopPropagation(); setOpen(!document.body.classList.contains('menu-open')); });
+    // Bir menü öğesine basınca ya da menü dışına dokununca kapanır.
+    document.addEventListener('click', event => {
+      if (!document.body.classList.contains('menu-open')) return;
+      if (event.target.closest('#nav [data-nav]') || !event.target.closest('#nav')) setOpen(false);
+    });
+  }
+  // features.js sonunda init() çağrılıyor ve ilk çizim bu dosya yüklenmeden olabilir.
+  // Yeni renderAccount'un kullanılması için bir kez yeniden çiziyoruz.
+  window.refreshAyState?.();
+  if (!cloud.user && !isGuest()) showGate();
+
+  /* ---------------- Açılış ekranını (splash) kapat ----------------
+   * capacitor.config.json'da launchAutoHide:false dedik; splash, sayfa ve yazı tipleri
+   * hazır olunca burada kapatılıyor. Böylece beyaz ya da yarım çizilmiş ekran görünmez.
+   */
+  if (isNative) {
+    const SplashScreen = cap.registerPlugin('SplashScreen');
+    const fontsReady = document.fonts?.ready || Promise.resolve();
+    Promise.race([fontsReady, new Promise(r => setTimeout(r, 1500))])
+      .then(() => new Promise(r => setTimeout(r, 400)))
+      .then(() => SplashScreen.hide({ fadeOutDuration: 350 }))
+      .catch(() => {});
+  }
+})();
