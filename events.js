@@ -15,13 +15,16 @@
   const DAY = 864e5;
   const LOC = () => window.AY_SIGN_LOC || signs.map(s => s[0]);
   const DAT = ["Koç'a", "Boğa'ya", "İkizler'e", "Yengeç'e", "Aslan'a", "Başak'a", "Terazi'ye", "Akrep'e", "Yay'a", "Oğlak'a", "Kova'ya", "Balık'a"];
-  const PN = { Mercury: 'Merkür', Venus: 'Venüs', Mars: 'Mars', Jupiter: 'Jüpiter', Saturn: 'Satürn', Sun: 'Güneş' };
+  const PN = { Mercury: 'Merkür', Venus: 'Venüs', Mars: 'Mars', Jupiter: 'Jüpiter', Saturn: 'Satürn', Uranus: 'Uranüs', Neptune: 'Neptün', Pluto: 'Plüton', Sun: 'Güneş' };
   const RETRO_TXT = {
     Mercury: 'iletişimi, planları ve eski konuları gözden geçirmek için yavaşlama zamanı. Önemli belgeleri iki kez oku.',
     Venus: 'ilişkileri, değerleri ve neye gerçekten değer verdiğini yeniden düşünme dönemi.',
     Mars: 'enerjiyi içe çevirip stratejiyi tazeleme dönemi; zorlamak yerine yeniden planla.',
     Jupiter: 'büyümenin içe döndüğü, inançlarını ve anlam arayışını gözden geçirdiğin dönem.',
-    Saturn: 'sorumlulukları, sınırları ve uzun vadeli yapıları sessizce yeniden düzenleme zamanı.'
+    Saturn: 'sorumlulukları, sınırları ve uzun vadeli yapıları sessizce yeniden düzenleme zamanı.',
+    Uranus: 'beklenmedik değişimlerin içe döndüğü, özgürlük ihtiyacını sessizce gözden geçirdiğin beş aylık dönem.',
+    Neptune: 'hayallerin ve yanılsamaların netleştiği, sezgiyi gerçeklikle dengelediğin dönem.',
+    Pluto: 'derin dönüşümün yüzeyin altında sürdüğü, eski güç kalıplarını bıraktığın dönem.'
   };
   const TYPES = {
     new: ['●', 'Yeni Ay', '#c9c3e6'], full: ['○', 'Dolunay', '#f3dfb0'], lunar: ['◒', 'Ay tutulması', '#e39a7d'], solar: ['◉', 'Güneş tutulması', '#f2b35e'],
@@ -72,7 +75,7 @@
       }
     } catch (_) {}
     // Retrolar ve burç geçişleri (günlük tarama)
-    const bodies = ['Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn'];
+    const bodies = ['Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto'];
     const prev = {}, prevSign = {};
     for (let d = 0; d <= 366; d++) {
       const date = new Date(start.getTime() + d * DAY);
@@ -88,10 +91,10 @@
           }
           prev[b] = { lon, sp };
         } else prev[b] = { lon };
-        if (['Sun', 'Jupiter', 'Saturn'].includes(b)) {
+        if (['Sun', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto'].includes(b)) {
           const si = signIndex(lon);
           if (prevSign[b] !== undefined && si !== prevSign[b] && !(b === 'Sun' && [0, 3, 6, 9].includes(si)))
-            list.push({ type: 'ingress', date, sign: si, body: b, title: `${PN[b]} ${DAT[si]} geçiyor`, text: `${PN[b]} ${LOC()[si]}: ${signs[si][4]} temaları ${b === 'Sun' ? 'önümüzdeki bir ay boyunca' : 'uzun bir süre'} öne çıkıyor.` });
+            list.push({ type: 'ingress', date, sign: si, body: b, title: `${PN[b]} ${DAT[si]} geçiyor`, text: `${PN[b]} ${LOC()[si]}: ${signs[si][4]} temaları ${b === 'Sun' ? 'önümüzdeki bir ay boyunca' : ['Mercury', 'Venus'].includes(b) ? 'birkaç hafta boyunca' : b === 'Mars' ? 'yaklaşık bir buçuk ay' : 'uzun bir süre'} öne çıkıyor.` });
           prevSign[b] = si;
         }
       }
@@ -146,7 +149,7 @@ ${native ? `<label class="motion-setting"><input id="evRemind" type="checkbox" $
       if (perm.display !== 'granted') perm = await Notes.requestPermissions();
       if (perm.display !== 'granted') return false;
       const now = new Date();
-      const list = compute().filter(x => x.type !== 'ingress' || x.body !== 'Sun').filter(x => x.date > now).slice(0, 12).map((x, i) => {
+      const list = compute().filter(x => x.type !== 'ingress' || ['Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto'].includes(x.body)).filter(x => x.date > now).slice(0, 12).map((x, i) => {
         const at = new Date(x.date); at.setHours(9, 0, 0, 0); if (at < now) at.setTime(now.getTime() + 60000);
         return { id: ids[i], title: `${TYPES[x.type][0]} ${x.title}`, body: x.text.slice(0, 140), schedule: { at, allowWhileIdle: true } };
       });
