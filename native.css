@@ -600,3 +600,14 @@
 .sp-eph td { padding: 3px 6px; border-bottom: 1px solid var(--border); color: var(--muted); }
 .sp-eph td:first-child { color: var(--text); }
 .sp-eph td.rx { color: #e39a7d; }
+
+/* ---------- Kendime Mektup ---------- */
+.fl-write, .fl-read, .cal-week { margin-bottom: 18px; }
+.fl-write textarea { width: 100%; resize: vertical; line-height: 1.7; }
+.fl-body { line-height: 1.9; font-size: 15px; white-space: normal; margin: 10px 0; }
+.fl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+.fl-env { display: grid; justify-items: center; gap: 6px; text-align: center; padding: 18px 12px; border: 1px solid var(--border); border-radius: 6px; color: var(--text);
+  background: linear-gradient(160deg, rgba(229, 196, 134, .10), rgba(255, 255, 255, .02)); }
+.fl-env.open { cursor: pointer; border-color: var(--gold); }
+.fl-env b { font-family: 'Cinzel Decorative', Georgia, serif; color: var(--gold); font-size: 14px; }
+.fl-env small { color: var(--muted); font-size: 11px; }
