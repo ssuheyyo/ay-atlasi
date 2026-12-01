@@ -106,9 +106,9 @@
   let tab = 'atlas';
   function renderAcademy() {
     const S = [['signs', 'Burçlar'], ['planets', 'Gezegenler'], ['houses', 'Evler'], ['aspects', 'Açılar'], ['gloss', 'Sözlük']];
-    return `${header('ÖĞREN VE KEŞFET', 'Astroloji Atlası ✧', 'Burçlar, gezegenler, evler, açılar ve sözlük; ardından kendini küçük testlerle dene.')}
-<div class="card pad"><div class="atlas-filters ac-tabs"><button class="mini-btn ${tab === 'atlas' ? 'active' : ''}" data-ac-tab="atlas">Ansiklopedi</button><button class="mini-btn ${tab === 'quiz' ? 'active' : ''}" data-ac-tab="quiz">Akademi testleri</button></div>
-${tab === 'atlas' ? `<div class="atlas-filters ac-sec">${S.map(([k, l]) => `<button class="mini-btn ${section === k ? 'active' : ''}" data-ac-sec="${k}">${l}</button>`).join('')}</div>${encyclopedia()}` : academy()}</div>`;
+    return `${header('ÖĞREN VE KEŞFET', 'Astroloji Atlası ✧', 'Burçlar, gezegenler, evler, açılar ve sözlük; adım adım rehberler ve kendini deneyebileceğin küçük testler.')}
+<div class="card pad"><div class="atlas-filters ac-tabs"><button class="mini-btn ${tab === 'atlas' ? 'active' : ''}" data-ac-tab="atlas">Ansiklopedi</button><button class="mini-btn ${tab === 'guides' ? 'active' : ''}" data-ac-tab="guides">Rehberler</button><button class="mini-btn ${tab === 'quiz' ? 'active' : ''}" data-ac-tab="quiz">Akademi testleri</button></div>
+${tab === 'atlas' ? `<div class="atlas-filters ac-sec">${S.map(([k, l]) => `<button class="mini-btn ${section === k ? 'active' : ''}" data-ac-sec="${k}">${l}</button>`).join('')}</div>${encyclopedia()}` : tab === 'guides' ? (window.AyGuides ? window.AyGuides() : '') : academy()}</div>`;
   }
 
   document.addEventListener('click', async ev => {

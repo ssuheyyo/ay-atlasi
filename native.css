@@ -720,3 +720,14 @@ input[type="date"].date-bad { border-color: #e0707a !important; box-shadow: 0 0 
 .syn-card .hs-keys { margin-top: 4px; }
 .syn-card p { line-height: 1.8; }
 .rl-pair { color: var(--gold); font-style: italic; margin: 4px 0 6px; }
+
+/* Rehberler */
+.gd-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; margin-top: 10px; }
+.gd-item { display: grid; grid-template-columns: 40px 1fr; gap: 10px; align-items: start; text-align: left; padding: 14px; border: 1px solid var(--border); border-radius: 10px; background: rgba(255, 255, 255, .025); color: var(--text); cursor: pointer; }
+.gd-item:hover { border-color: var(--gold); background: rgba(229, 196, 134, .07); }
+.gd-icon { font-size: 24px; color: var(--gold); text-align: center; }
+.gd-item b { display: block; color: var(--gold); font-weight: 600; margin-bottom: 3px; }
+.gd-item small { color: var(--muted); font-size: 12px; line-height: 1.5; }
+.gd-steps { counter-reset: gd; list-style: none; padding: 0; margin: 14px 0 18px; display: grid; gap: 10px; }
+.gd-steps li { counter-increment: gd; position: relative; padding: 10px 12px 10px 48px; border: 1px solid var(--border); border-radius: 8px; line-height: 1.75; }
+.gd-steps li::before { content: counter(gd); position: absolute; left: 12px; top: 10px; width: 24px; height: 24px; border-radius: 50%; background: var(--gold); color: var(--bg); font: 700 12px/24px ui-monospace, monospace; text-align: center; }
