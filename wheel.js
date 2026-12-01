@@ -15,7 +15,7 @@
   const e = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const n360 = x => ((x % 360) + 360) % 360, R = Math.PI / 180;
   const ASP = [['Kavuşum', 0, 8, 'conj'], ['Altmışlık', 60, 5, 'soft'], ['Kare', 90, 7, 'hard'], ['Üçgen', 120, 7, 'soft'], ['Karşıt', 180, 8, 'hard']];
-  let zoom = 1, showTransit = false, sel = null, lastChart = null;
+  let zoom = 1, showTransit = false, sel = null, lastChart = null, lastOuter = null, lastLabel = '';
 
   // Yakın gezegenleri arala: en az `gap` derece aralık
   function spread(lons, gap) {
@@ -25,8 +25,8 @@
     const res = []; idx.forEach((x, k) => { res[x.i] = out[k]; }); return res;
   }
 
-  function wheel(c) {
-    lastChart = c;
+  function wheel(c, outer = null, outerLabel = '') {
+    lastChart = c; lastOuter = outer; lastLabel = outerLabel;
     const S = 520, C = S / 2, rOut = 248, rZod = 214, rHouse = 178, rPl = 150, rAsp = 112;
     const unknown = !!c.profile?.unknownTime;
     const asc = unknown ? 0 : c.asc;
@@ -75,11 +75,11 @@
       svg += `<g class="wh-planet ${sel === i ? 'sel' : ''}" data-wp="${i}" tabindex="0" role="button" aria-label="${e(p.name)} ${e(signText(p.lon))}"><circle cx="${f(sx)}" cy="${f(sy)}" r="13" class="wh-pbg"/><text x="${f(sx)}" y="${f(sy)}" class="wh-psym">${p.symbol}</text><text x="${f(dx)}" y="${f(dy)}" class="wh-pdeg">${Math.floor(p.lon % 30)}°</text></g>`;
     });
     // Dış halka: bugünün gökyüzü (transit çift çark)
-    if (showTransit) {
-      const tr = skyAt(new Date()), tdisp = spread(tr.map(p => p.lon), 6.5);
-      tr.forEach((p, i) => { const [x, y] = P(rOut + 34, tdisp[i]), [a, b] = P(rOut, p.lon), [a2, b2] = P(rOut + 20, tdisp[i]); svg += `<line x1="${f(a)}" y1="${f(b)}" x2="${f(a2)}" y2="${f(b2)}" class="wh-tlead"/><text x="${f(x)}" y="${f(y)}" class="wh-tsym"><title>Bugün ${e(p.name)} ${e(signText(p.lon))}</title>${p.symbol}</text>`; });
+    if (showTransit || outer) {
+      const tr = outer || skyAt(new Date()), tdisp = spread(tr.map(p => p.lon), 6.5);
+      tr.forEach((p, i) => { const [x, y] = P(rOut + 34, tdisp[i]), [a, b] = P(rOut, p.lon), [a2, b2] = P(rOut + 20, tdisp[i]); svg += `<line x1="${f(a)}" y1="${f(b)}" x2="${f(a2)}" y2="${f(b2)}" class="wh-tlead"/><text x="${f(x)}" y="${f(y)}" class="wh-tsym"><title>${outer ? e(outerLabel) : 'Bugün'} ${e(p.name)} ${e(signText(p.lon))}</title>${p.symbol}</text>`; });
     }
-    const pad = showTransit ? 60 : 30;
+    const pad = showTransit || outer ? 60 : 30;
     const view = `${-pad} ${-pad} ${S + 2 * pad} ${S + 2 * pad}`;
     // Ayrıntı paneli
     let detail = '<p class="hint wh-hint">Bir gezegene dokun: burcu, evi, açıları ve anlamı burada açılsın.</p>';
@@ -93,13 +93,14 @@
 <p>${typeof pointMeaning === 'function' ? e(pointMeaning(p)) : ''}</p>${house ? `<p class="ap-dig">${house}. ev: ${e(houseTopics[house - 1])}</p>` : ''}
 ${asps.length ? `<div class="ta-sky">${asps.map(a => `<span>${a}</span>`).join('')}</div>` : '<p class="hint">Ana açısı yok.</p>'}</div>`;
     }
-    return `<div class="wh-wrap"><div class="wh-tools"><button class="mini-btn" data-wh-zoom="-1" aria-label="Uzaklaştır">−</button><button class="mini-btn" data-wh-zoom="1" aria-label="Yakınlaştır">+</button><label class="motion-setting"><input type="checkbox" id="whTransit" ${showTransit ? 'checked' : ''}> Dışta bugünün gökyüzü</label></div>
+    return `<div class="wh-wrap"><div class="wh-tools"><button class="mini-btn" data-wh-zoom="-1" aria-label="Uzaklaştır">−</button><button class="mini-btn" data-wh-zoom="1" aria-label="Yakınlaştır">+</button>${outer ? '' : `<label class="motion-setting"><input type="checkbox" id="whTransit" ${showTransit ? 'checked' : ''}> Dışta bugünün gökyüzü</label>`}</div>
 <div class="wh-scroll"><svg class="wh-svg" viewBox="${view}" style="width:${Math.round(zoom * 100)}%" role="img" aria-label="Doğum haritası çarkı; konumların tamamı aşağıdaki tablolarda da yazılı">${svg}</svg></div>
-<div class="wh-legend"><span class="l-conj">━ kavuşum</span><span class="l-soft">━ uyumlu</span><span class="l-hard">━ zorlayıcı</span>${showTransit ? '<span>Dış halka: bugün</span>' : ''}</div>
+<div class="wh-legend"><span class="l-conj">━ kavuşum</span><span class="l-soft">━ uyumlu</span><span class="l-hard">━ zorlayıcı</span>${outer ? `<span>İç halka: sen · dış halka: ${e(outerLabel)}</span>` : showTransit ? '<span>Dış halka: bugün</span>' : ''}</div>
 <div id="whDetail">${detail}</div></div>`;
   }
 
-  if (typeof renderWheel === 'function') renderWheel = wheel;
+  if (typeof renderWheel === 'function') renderWheel = c => wheel(c);
+  window.AyWheel = { wheel };
 
   document.addEventListener('click', ev => {
     const p = ev.target.closest('[data-wp]');
@@ -114,7 +115,7 @@ ${asps.length ? `<div class="ta-sky">${asps.map(a => `<span>${a}</span>`).join('
     const box = document.querySelector('.wh-wrap');
     if (!box || !lastChart) { render(); return; }
     const scroll = box.querySelector('.wh-scroll'), sx = scroll?.scrollLeft, sy = scroll?.scrollTop;
-    box.outerHTML = wheel(lastChart);
+    box.outerHTML = wheel(lastChart, lastOuter, lastLabel);
     const s2 = document.querySelector('.wh-scroll'); if (s2) { s2.scrollLeft = sx || 0; s2.scrollTop = sy || 0; }
   }
 })();
