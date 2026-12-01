@@ -60,7 +60,7 @@
 <div class="today-actions">
   ${card ? `<button class="today-action" data-open-card="${e(card.id)}"><img src="${e(card.image)}" alt=""><b>Günün kartı</b><small>${e(card.name)}</small></button>`
          : `<button class="today-action" data-daily-card="1"><span class="ta-glyph">✦</span><b>Günün kartı</b><small>Kartını çek</small></button>`}
-  <button class="today-action" data-nav="tarot"><span class="ta-glyph">◈</span><b>Okuma yap</b><small>4 açılım</small></button>
+  <button class="today-action" data-nav="tarot"><span class="ta-glyph">◈</span><b>Okuma yap</b><small>11 açılım</small></button>
   <button class="today-action" data-nav="moonbook"><span class="ta-glyph">☾</span><b>Ay Defteri</b><small>${e(next || 'Niyetin')}</small></button>
   <button class="today-action" data-nav="calendar"><span class="ta-glyph">▦</span><b>Takvimim</b><small>Ruh hâli ve kartlar</small></button>
   <button class="today-action" data-nav="events"><span class="ta-glyph">✺</span><b>Gök olayları</b><small>Dolunay, tutulma, retro</small></button>
@@ -72,8 +72,9 @@
     if (typeof state === 'undefined' || state.view !== 'home') return;
     const inner = document.querySelector('#content .content-inner');
     if (!inner || inner.querySelector('.today-panel')) return;
-    inner.insertAdjacentHTML('afterbegin', panel());
-    // Mektup Bugün panelinin hemen altında dursun.
+    // Sıra: sitenin büyük görseli ve tarot/gökyüzü bölümü en üstte, ardından Bugün paneli ve mektup.
+    const after = inner.querySelector('.home-grid') || inner.querySelector('.home-stats') || inner.querySelector('.home-hero');
+    if (after) after.insertAdjacentHTML('afterend', panel()); else inner.insertAdjacentHTML('afterbegin', panel());
     const letter = inner.querySelector('.letter-card');
     if (letter) inner.querySelector('.today-panel').after(letter);
   }

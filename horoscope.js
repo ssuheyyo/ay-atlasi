@@ -18,50 +18,132 @@
   const DATES = ['21 Mart – 19 Nisan', '20 Nisan – 20 Mayıs', '21 Mayıs – 20 Haziran', '21 Haziran – 22 Temmuz', '23 Temmuz – 22 Ağustos', '23 Ağustos – 22 Eylül',
     '23 Eylül – 22 Ekim', '23 Ekim – 21 Kasım', '22 Kasım – 21 Aralık', '22 Aralık – 19 Ocak', '20 Ocak – 18 Şubat', '19 Şubat – 20 Mart'];
   const low = s => s.toLocaleLowerCase('tr-TR');
-  const h32 = str => { let h = 2166136261; for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619); return h >>> 0; };
-  const pick = (arr, key) => arr[h32(key) % arr.length];
+  
+  const PL = [['Sun', '☉', 'Güneş'], ['Moon', '☽', 'Ay'], ['Mercury', '☿', 'Merkür'], ['Venus', '♀', 'Venüs'], ['Mars', '♂', 'Mars']];
+  const RETRO = {
+    Mercury: 'Merkür retroda: iletişim, ulaşım ve sözleşmelerde iki kez kontrol et; eski konular ve eski tanıdıklar gündeme gelebilir.',
+    Venus: 'Venüs retroda: ilişkileri ve değerlerini gözden geçirme dönemi; büyük aşk kararlarını ve köklü görünüm değişikliklerini acele etme.',
+    Mars: 'Mars retroda: enerji içe dönüyor; yeni kavgalar ve büyük girişimler yerine yarım kalanları bitir.'
+  };
+  const T = () => window.AY_HORO;
+  const G = s => s + '︎';
+  const stars = n => { const r = Math.max(1, Math.min(5, Math.round(n))); return `<span class="hs-stars" aria-label="5 üzerinden ${r}">${'★'.repeat(r)}<i>${'☆'.repeat(5 - r)}</i></span>`; };
+  const rel = (lon, si) => (signIndex(lon) - si + 12) % 12;
+  const hr = d => T().relation[d][2];
+  const first = s => s.split(/(?<=[.:;])\s/)[0];
 
-  const MOON = ['Ay bugün {t} alanını aydınlatıyor; bu konudaki duyguların daha görünür olabilir.', 'Ay {t} alanından geçiyor: burada kendine biraz daha özen göstermek iyi gelebilir.', 'Duygusal odağın bugün {t} üzerinde; ihtiyaçlarını fark etmek için güzel bir gün.'];
-  const MERC = ['Merkür {t} alanında: konuşmalar, planlar ve kararlar bu konuya yöneliyor.', 'Zihnin {t} etrafında dönebilir; düşüncelerini yazmak netlik getirebilir.'];
-  const VEN = ['Venüs {t} alanında: burada uyum, güzellik ve keyif aramak kolaylaşıyor.', 'Sevgi ve değer duygun {t} alanında besleniyor; küçük bir jest büyük etki yapabilir.'];
-  const MARS = ['Mars {t} alanında: bu konuda harekete geçme isteğin artabilir; enerjini sabırla yönlendir.', 'Cesaretin {t} alanında uyanıyor; aceleyle değil kararlılıkla ilerle.'];
-  const MRETRO = ' Merkür retroda olduğu için bu alanda eski konular gündeme gelebilir; önemli kararları iki kez düşün.';
+  function sky(si, now) {
+    const pts = skyAt(now), later = skyAt(new Date(now.getTime() + DAY));
+    const get = k => pts.find(p => p.key === k);
+    const h = {}; PL.forEach(([k]) => { h[k] = rel(get(k).lon, si); });
+    const sp = k => ((later.find(p => p.key === k).lon - get(k).lon + 540) % 360) - 180;
+    const retro = ['Mercury', 'Venus', 'Mars'].filter(k => sp(k) < 0);
+    return { pts, get, h, retro };
+  }
+  const txt = (k, h, f) => T()[k][h][f];
 
   function signDay(si, now) {
-    const pts = skyAt(now), get = k => pts.find(p => p.key === k);
-    const hOf = lon => (signIndex(lon) - si + 12) % 12;
-    const later = skyAt(new Date(now.getTime() + DAY)), mSp = ((later.find(p => p.key === 'Mercury').lon - get('Mercury').lon + 540) % 360) - 180;
-    const key = `${today()}:${si}`;
-    const t = h => low(houseTopics[h]);
-    const lines = [
-      pick(MOON, key + 'm').replace('{t}', t(hOf(get('Moon').lon))),
-      pick(MERC, key + 'r').replace('{t}', t(hOf(get('Mercury').lon))) + (mSp < 0 ? MRETRO : ''),
-      pick(VEN, key + 'v').replace('{t}', t(hOf(get('Venus').lon))),
-      pick(MARS, key + 'a').replace('{t}', t(hOf(get('Mars').lon)))
-    ];
+    const { pts, get, h, retro } = sky(si, now);
+    const love = 3 + hr(h.Venus) + hr(h.Moon) * .5 + ([4, 6].includes(h.Venus) ? .5 : 0) + ([4, 6].includes(h.Moon) ? .5 : 0) - (retro.includes('Venus') ? .5 : 0) - ([6, 7].includes(h.Mars) ? .5 : 0);
+    const work = 3 + hr(h.Mercury) + hr(h.Sun) * .5 + ([1, 5, 9].includes(h.Mercury) ? .5 : 0) + ([1, 5, 9].includes(h.Moon) ? .5 : 0) - (retro.includes('Mercury') ? .5 : 0) - (h.Moon === 11 ? .5 : 0);
+    const energy = 3 + hr(h.Mars) + hr(h.Moon) * .5 + ([0, 9].includes(h.Mars) ? .5 : 0) - (h.Mars === 11 || h.Moon === 11 ? .5 : 0) - (retro.includes('Mars') ? .5 : 0);
     let aspect = '';
     try {
       const asp = window.AyAstroTime.moonAspects(now.getTime(), 24)[0];
       if (asp) aspect = `Günün açısı: Ay ile ${asp.name} ${low(asp.an)} (${asp.t.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}).`;
     } catch (_) {}
     const ph = moonPhase(pts);
-    return { lines, aspect, focus: hOf(get('Moon').lon), phase: ph.name, moonLoc: LOC[signIndex(get('Moon').lon)] };
+    const d = new Date(now), num = reduce(digits(today()) + si + 1, false);
+    const wd = T().weekday[d.getDay()];
+    const sec = {
+      genel: [txt('Moon', h.Moon, 0), T().relation[h.Moon][1], L('Bu ayın çerçevesi', txt('Sun', h.Sun, 0))],
+      ask: [txt('Moon', h.Moon, 1), L('Bu dönem', txt('Venus', h.Venus, 1)), ...([4, 6, 7].includes(h.Mars) ? [L('Mars da bu alanı ısıtıyor', txt('Mars', h.Mars, 1))] : []), ...(retro.includes('Venus') ? [RETRO.Venus] : [])],
+      is: [txt('Moon', h.Moon, 2), L('Zihin ve iletişim', txt('Mercury', h.Mercury, 2)), L('Ay boyunca', txt('Sun', h.Sun, 2)), ...([1, 5, 9].includes(h.Mars) ? [L('Mars çalışma gücü veriyor', txt('Mars', h.Mars, 2))] : []), ...([1, 7].includes(h.Venus) ? [L('Para tarafında Venüs desteği', txt('Venus', h.Venus, 2))] : []), ...(retro.includes('Mercury') ? [RETRO.Mercury] : [])],
+      enerji: [L('Enerjinin kaynağı', txt('Mars', h.Mars, 0)), T().profile[si][6], ...(retro.includes('Mars') ? [RETRO.Mars] : [])],
+      dikkat: [txt('Moon', h.Moon, 3), txt('Mercury', h.Mercury, 3), txt('Mars', h.Mars, 3)]
+    };
+    return { h, sec, love, work, energy, aspect, phase: ph.name, moonLoc: LOC[signIndex(get('Moon').lon)], advice: T().phase[ph.name] || '', question: T().question[h.Moon], num, wd, retro };
   }
 
+  function lunarText(x, h) {
+    const topic = low(houseTopics[h]);
+    if (x.type === 'new' || x.type === 'solar') return `${h + 1}. ev, ${topic} ${T().newMoon}`;
+    if (x.type === 'full' || x.type === 'lunar') return `${h + 1}. ev, ${topic} ${T().fullMoon}`;
+    if (x.type === 'ingress' && T()[x.body]) return txt(x.body, h, 0);
+    return `${h + 1}. ev: ${topic} alanında. ${x.text || ''}`;
+  }
+  function eventRow(x, h, small) {
+    return `<div class="ev-item" style="--ec:var(--gold)"><div class="ev-date"><b>${x.date.getDate()}</b><small>${e(small)}</small></div><div class="ev-glyph">✦</div><div class="ev-text"><b>${e(x.title)}</b><p>${e(lunarText(x, h))}</p></div></div>`;
+  }
   function signMonth(si) {
     let list = []; try { list = window.AyEvents.compute(); } catch (_) {}
     const now = Date.now();
-    return list.filter(x => x.date.getTime() >= now - DAY / 2 && x.date.getTime() <= now + 31 * DAY && !(x.type === 'ingress' && ['Mercury', 'Venus'].includes(x.body))).map(x => ({ x, h: (x.sign - si + 12) % 12 }));
+    return list.filter(x => x.date.getTime() >= now - DAY / 2 && x.date.getTime() <= now + 31 * DAY && !(x.type === 'ingress' && x.body === 'Moon')).map(x => ({ x, h: (x.sign - si + 12) % 12 }));
   }
   function signWeek(si) {
     let list = [];
     try { list = window.AyEvents.compute(); } catch (_) {}
     const now = Date.now();
-    const DAT = ["Koç'a", "Boğa'ya", "İkizler'e", "Yengeç'e", "Aslan'a", "Başak'a", "Terazi'ye", "Akrep'e", "Yay'a", "Oğlak'a", "Kova'ya", "Balık'a"];
-    let moon = [];
-    try { moon = window.AyAstroTime.moonIngresses(now, 168).map(m => ({ date: m.t, sign: m.sign, title: `Ay ${DAT[m.sign]} geçiyor`, text: 'Duygusal odak birkaç günlüğüne bu alana kayıyor.' })); } catch (_) {}
-    return [...list.filter(x => x.date.getTime() >= now - DAY / 2 && x.date.getTime() <= now + 7 * DAY), ...moon]
+    return list.filter(x => x.date.getTime() >= now - DAY / 2 && x.date.getTime() <= now + 7 * DAY)
       .sort((a, b) => a.date - b.date).map(x => ({ x, h: (x.sign - si + 12) % 12 }));
+  }
+  const L = (k, t) => ({ k, t });
+  const para = (title, icon, lines, cls = '') => `<section class="hs-sec ${cls}"><h3 class="ap-sub">${icon} ${title}</h3>${lines.reduce((acc, x) => { if (typeof x === 'string' && acc.length && typeof acc[acc.length - 1] === 'string') acc[acc.length - 1] += ' ' + e(x); else acc.push(typeof x === 'string' ? e(x) : x); return acc; }, []).map(x => typeof x === 'string' ? `<p>${x}</p>` : `<p class="hs-line"><span class="hs-k">${e(x.k)}</span>${e(x.t)}</p>`).join('')}</section>`;
+
+  function dayView(si, s) {
+    const d = signDay(si, new Date());
+    return `<p class="hs-lead"><em>Ay ${d.moonLoc}, ${e(d.phase)}. Bugün senin için öne çıkan alan: ${d.h.Moon + 1}. ev, ${e(low(houseTopics[d.h.Moon]))}.</em></p>
+<div class="hs-keys"><div><small>AŞK</small>${stars(d.love)}</div><div><small>İŞ VE PARA</small>${stars(d.work)}</div><div><small>ENERJİ</small>${stars(d.energy)}</div><div><small>GÜNÜN RENGİ</small><b>${e(d.wd[1])}</b><span>${e(d.wd[0])} günü</span></div><div><small>GÜNÜN SAYISI</small><b>${d.num}</b><span>${e(NUM[d.num]?.[0] || '')}</span></div><div><small>AY İLE AÇI</small><b>${e(T().relation[d.h.Moon][0])}</b><span>Ay ↔ ${e(s[0])}</span></div></div>
+${para('Genel enerji', '✦', d.sec.genel)}
+${para('Aşk ve ilişkiler', G('♡'), d.sec.ask)}
+${para('İş ve para', '◇', d.sec.is)}
+${para('Enerji ve beden', '✺', d.sec.enerji)}
+${para('Dikkat', '⚠︎', d.sec.dikkat, 'hs-warn')}
+<div class="hs-duo"><section class="hs-sec"><h3 class="ap-sub">☾ Günün tavsiyesi</h3><p>${e(d.advice)}</p></section><section class="hs-sec"><h3 class="ap-sub">? Günün sorusu</h3><p><em>${e(d.question)}</em></p></section></div>
+${d.aspect ? `<p class="hint">${e(d.aspect)}</p>` : ''}`;
+  }
+
+  function weekView(si, s) {
+    const now = new Date(), { h, retro } = sky(si, now);
+    const days = [...Array(7)].map((_, i) => { const t = new Date(now); t.setHours(12, 0, 0, 0); t.setDate(t.getDate() + i); const m = rel(skyAt(t).find(p => p.key === 'Moon').lon, si); return { t, m }; });
+    const wname = t => t.toLocaleDateString('tr-TR', { weekday: 'long' });
+    const pickDay = set => days.find(x => set.includes(x.m));
+    const loveD = pickDay([4, 6, 0]), workD = pickDay([9, 5, 1]), restD = pickDay([11, 3]), flowD = days.find(x => hr(x.m) === 1);
+    const week = signWeek(si);
+    return `${para('Haftanın genel havası', '✦', [txt('Sun', h.Sun, 0), txt('Venus', h.Venus, 0), txt('Venus', h.Venus, 1), L('İş tarafında', txt('Mercury', h.Mercury, 2)), `${first(txt('Mars', h.Mars, 0))} ${txt('Mars', h.Mars, 3)}`, ...retro.map(k => RETRO[k])])}
+<div class="hs-keys hs-days">${loveD ? `<div><small>${G('♡')} AŞK İÇİN</small><b>${e(wname(loveD.t))}</b><span>Ay ${loveD.m + 1}. evinde</span></div>` : ''}${workD ? `<div><small>◇ İŞ İÇİN</small><b>${e(wname(workD.t))}</b><span>Ay ${workD.m + 1}. evinde</span></div>` : ''}${flowD ? `<div><small>✦ AKIŞ GÜNÜ</small><b>${e(wname(flowD.t))}</b><span>Ay burcunla uyumlu</span></div>` : ''}${restD ? `<div><small>☾ DİNLENME</small><b>${e(wname(restD.t))}</b><span>Ay ${restD.m + 1}. evinde</span></div>` : ''}</div>
+<h3 class="ap-sub">☽ Gün gün</h3>
+<div class="hs-daylist">${days.map((x, i) => { let run = 0; for (let j = i - 1; j >= 0 && days[j].m === x.m; j--) run++; const theme = txt('Moon', x.m, 0).replace(/^Ay [^:]*: ?/, '').split(/(?<=\.)\s/)[0]; const body = run === 0 ? `${theme.charAt(0).toLocaleUpperCase('tr-TR') + theme.slice(1)} ${txt('Moon', x.m, 1)}` : run === 1 ? txt('Moon', x.m, 2) : `Dikkat: ${txt('Moon', x.m, 3)}`; return `<div class="hs-dayrow"><b>${e(wname(x.t))}<small>${x.t.getDate()} ${e(x.t.toLocaleDateString('tr-TR', { month: 'short' }))}</small></b><p><span class="hs-tag">${x.m + 1}. ev</span> ${e(body)}</p></div>`; }).join('')}</div>
+<h3 class="ap-sub">✺ Haftanın gök olayları</h3>
+${week.length ? week.map(({ x, h }) => eventRow(x, h, x.date.toLocaleDateString('tr-TR', { weekday: 'short' }))).join('') : '<p class="hint">Bu hafta büyük bir gök olayı yok; Ay\'ın günlük ritmini izle.</p>'}`;
+  }
+
+  function monthView(si, s) {
+    const { h, retro } = sky(si, new Date());
+    const mo = signMonth(si);
+    const lun = mo.filter(({ x }) => ['new', 'full', 'lunar', 'solar'].includes(x.type));
+    return `${para('Ayın büyük teması', '☉', [txt('Sun', h.Sun, 0)])}
+<div class="hs-duo"><section class="hs-sec"><h3 class="ap-sub">${G('♡')} Aşkta bu ay</h3><p>${e(txt('Sun', h.Sun, 1))} ${e(txt('Venus', h.Venus, 1))}</p></section><section class="hs-sec"><h3 class="ap-sub">◇ İşte ve parada bu ay</h3><p>${e(txt('Sun', h.Sun, 2))} ${e(txt('Mercury', h.Mercury, 2))}</p></section></div>
+<h3 class="ap-sub">✧ Gezegenler senin evlerinde</h3>
+<div class="hs-planets">${PL.filter(p => p[0] !== 'Moon').map(([k, g, n]) => `<div class="hs-dayrow"><b>${g} ${e(n)}<small>${h[k] + 1}. ev${retro.includes(k) ? ' · ℞' : ''}</small></b><p>${e(txt(k, h[k], 0))}</p></div>`).join('')}</div>
+${lun.length ? `<h3 class="ap-sub">● Yeni Ay ve Dolunay</h3>${lun.map(({ x, h }) => eventRow(x, h, x.date.toLocaleDateString('tr-TR', { month: 'short' }))).join('')}` : ''}
+${para('Bu ay dikkat', '⚠︎', [txt('Sun', h.Sun, 3), ...retro.map(k => RETRO[k])], 'hs-warn')}
+<h3 class="ap-sub">✺ Ayın bütün gök olayları</h3>
+${mo.length ? mo.map(({ x, h }) => eventRow(x, h, x.date.toLocaleDateString('tr-TR', { month: 'short' }))).join('') : '<p class="hint">Bu ay büyük bir gök olayı yok.</p>'}`;
+  }
+
+  function profileView(si, s) {
+    const p = T().profile[si], nm = i => `${G(signs[i][1])} ${signs[i][0]}`;
+    const trine = [(si + 4) % 12, (si + 8) % 12], sext = [(si + 2) % 12, (si + 10) % 12], opp = (si + 6) % 12, sq = [(si + 3) % 12, (si + 9) % 12];
+    return `<p class="hs-lead"><em>“${e(p[0])}” · ${e(s[2].charAt(0).toLocaleUpperCase('tr-TR') + s[2].slice(1))} elementi · ${e(s[3].charAt(0).toLocaleUpperCase('tr-TR') + s[3].slice(1))} nitelik · Yönetici: ${e(T().ruler[si])} · Günü: ${e(T().rulerDay[si])}</em></p>
+${para('Kişilik', '✦', [p[1]])}
+<div class="hs-chips">${p[2].map(x => `<span>${e(x)}</span>`).join('')}</div>
+${para('Gölge yanı', '◐', [p[3]], 'hs-warn')}
+<div class="hs-duo"><section class="hs-sec"><h3 class="ap-sub">${G('♡')} Aşkta</h3><p>${e(p[4])}</p></section><section class="hs-sec"><h3 class="ap-sub">◇ İşte ve parada</h3><p>${e(p[5])}</p></section></div>
+${para('Beden ve enerji', '✺', [p[6]])}
+<h3 class="ap-sub">⚭ Burç uyumu</h3>
+<div class="hs-keys hs-match"><div><small>DOĞAL UYUM · AYNI ELEMENT</small><b>${trine.map(nm).join(', ')}</b><span>Aynı dili konuşursunuz; ilişki kendiliğinden akar.</span></div><div><small>DESTEKLEYİCİ</small><b>${sext.map(nm).join(', ')}</b><span>Birbirinizi tamamlar, kolayca arkadaş olursunuz.</span></div><div><small>ÇEKİM · KARŞI BURÇ</small><b>${nm(opp)}</b><span>Zıtlar çeker: güçlü manyetizma, denge gerektirir.</span></div><div><small>BÜYÜTEN GERİLİM</small><b>${sq.map(nm).join(', ')}</b><span>Sürtüşme yaratır ama ikinizi de geliştirir.</span></div></div>
+<p class="hint">Burç uyumu yalnızca Güneş burçlarına bakar; iki kişinin tam haritası (Ay, Venüs, Mars, yükselen) çok daha fazlasını söyler. İlişkilerim sayfasından tam uyumu inceleyebilirsin.</p>`;
   }
 
   let active = null, tab = 'day';
@@ -71,20 +153,17 @@
     let myAsc = null;
     if (prof) { try { const ch = buildChart(prof.data); mine = signIndex(ch.points[0].lon); if (!prof.data.unknownTime) myAsc = signIndex(ch.asc); } catch (_) {} }
     if (active === null) active = mine ?? signIndex(skyAt(new Date())[0].lon);
-    const now = new Date(), d = signDay(active, now), s = signs[active];
-    const week = signWeek(active);
-    return `${header('GÖKYÜZÜNDEN BURÇLARA', 'Burç yorumları ♈', 'On iki burç için günlük ve haftalık yorum. Genel burç yorumudur; kişisel doğum haritan için Atlasım sekmesine bak.')}
-<div class="card pad hs-picker"><div class="hs-signs">${signs.map((x, i) => `<button class="hs-sign ${i === active ? 'active' : ''}" data-hs-sign="${i}"><span>${x[1]}</span><small>${e(x[0])}</small>${i === mine ? '<i>Güneş</i>' : i === myAsc ? '<i>yükselen</i>' : ''}</button>`).join('')}</div></div>
+    const s = signs[active];
+    const TABS = [['day', 'Bugün'], ['week', 'Bu hafta'], ['month', 'Bu ay'], ['profile', 'Burç profili']];
+    const body = tab === 'week' ? weekView(active, s) : tab === 'month' ? monthView(active, s) : tab === 'profile' ? profileView(active, s) : dayView(active, s);
+    return `${header('GÖKYÜZÜNDEN BURÇLARA', `Burç yorumları ${G('♈')}`, 'On iki burç için günlük, haftalık ve aylık yorum, burç profili ve uyum. Genel burç yorumudur; kişisel doğum haritan için Atlasım sekmesine bak.')}
+<div class="card pad hs-picker"><div class="hs-signs">${signs.map((x, i) => `<button class="hs-sign ${i === active ? 'active' : ''}" data-hs-sign="${i}"><span>${G(x[1])}</span><small>${e(x[0])}</small>${i === mine ? '<i>Güneş</i>' : i === myAsc ? '<i>yükselen</i>' : ''}</button>`).join('')}</div></div>
 <div class="card pad hs-card letter-card">
 <div class="eyebrow">${e(s[0].toLocaleUpperCase('tr-TR'))} · ${DATES[active]} · ${e(s[2])} · ${e(s[3])}</div>
-<h2 class="card-title">${s[1]} ${e(s[0])}</h2>
-<div class="atlas-filters hs-tabs"><button class="mini-btn ${tab === 'day' ? 'active' : ''}" data-hs-tab="day">Bugün</button><button class="mini-btn ${tab === 'week' ? 'active' : ''}" data-hs-tab="week">Bu hafta</button><button class="mini-btn ${tab === 'month' ? 'active' : ''}" data-hs-tab="month">Bu ay</button></div>
-${tab === 'day' ? `<p class="hs-lead"><em>Ay ${d.moonLoc}, ${e(d.phase)}. Bugün senin için öne çıkan alan: ${e(low(houseTopics[d.focus]))}.</em></p>
-${d.lines.map(l => `<p>${e(l)}</p>`).join('')}
-${d.aspect ? `<p class="hint">${e(d.aspect)}</p>` : ''}`
-      : tab === 'month' ? (() => { const mo = signMonth(active); return mo.length ? mo.map(({ x, h }) => `<div class="ev-item" style="--ec:var(--gold)"><div class="ev-date"><b>${x.date.getDate()}</b><small>${e(x.date.toLocaleDateString('tr-TR', { month: 'short' }))}</small></div><div class="ev-glyph">✦</div><div class="ev-text"><b>${e(x.title)}</b><p>${e(s[0])} için ${h + 1}. ev: ${e(low(houseTopics[h]))} alanında.</p></div></div>`).join('') : '<p class="hint">Bu ay büyük bir gök olayı yok.</p>'; })()
-      : `${week.length ? week.map(({ x, h }) => `<div class="ev-item" style="--ec:var(--gold)"><div class="ev-date"><b>${x.date.getDate()}</b><small>${e(x.date.toLocaleDateString('tr-TR', { weekday: 'short' }))}</small></div><div class="ev-glyph">✦</div><div class="ev-text"><b>${e(x.title)}</b><p>${e(s[0])} için ${h + 1}. ev: ${e(low(houseTopics[h]))} alanında. ${e(x.text)}</p></div></div>`).join('') : '<p class="hint">Bu hafta büyük bir gök olayı yok; Ay\'ın günlük ritmini izle.</p>'}`}
-<details class="letter-how"><summary>Bu yorum nasıl oluştu?</summary><ul><li>Yöntem: ${e(s[0])} burcundan başlayan Tam Burç evleri (1. ev = ${e(s[0])}). Güneş burcun olarak okuyabilirsin; yükselenini biliyorsan yükselen burcunu seçerek okumak daha isabetlidir.</li><li>Bugünkü Ay, Merkür, Venüs ve Mars konumları ve Ay'ın ilk açısı bu cihazda hesaplandı.</li><li>Genel bir burç yorumudur; doğum saatine ve yükselene göre kişisel harita farklı sonuç verebilir.</li></ul></details>
+<h2 class="card-title">${G(s[1])} ${e(s[0])}</h2>
+<div class="atlas-filters hs-tabs">${TABS.map(([k, l]) => `<button class="mini-btn ${tab === k ? 'active' : ''}" data-hs-tab="${k}">${l}</button>`).join('')}</div>
+${body}
+<details class="letter-how"><summary>Bu yorum nasıl oluştu?</summary><ul><li>Yöntem: ${e(s[0])} burcundan başlayan Tam Burç "güneş evleri" (1. ev = ${e(s[0])}). Güneş burcun olarak okuyabilirsin; yükselenini biliyorsan yükselen burcunu seçerek okumak daha isabetlidir.</li><li>Güneş, Ay, Merkür, Venüs ve Mars'ın bugünkü konumları bu cihazda Astronomy Engine ile hesaplanır; her gezegenin düştüğü evin geleneksel anlamı (aşk, iş, dikkat) metne dönüştürülür. Ay yaklaşık 2,5 günde, Merkür ~3 haftada, Venüs ~4 haftada, Mars ~6-7 haftada burç değiştirir; bu yüzden "bugün" Ay'a, "bu dönem" diğer gezegenlere dayanır.</li><li>Yıldızlar: Venüs, Merkür, Mars ve Ay'ın burcunla yaptığı açıya (üçgen ve altmışlık uyumlu, kare ve karşıt gergin) ve retrolara göre hesaplanır.</li><li>Günün rengi, haftanın gününü yöneten gezegenin geleneksel rengidir; günün sayısı tarih ve burç sırasının numerolojik toplamıdır.</li><li>Beden bölgeleri geleneksel "burç insanı" şemasından gelir; tıbbi bilgi ya da tavsiye değildir.</li><li>Genel bir burç yorumudur; doğum saatine ve yükselene göre kişisel harita farklı sonuç verebilir.</li></ul></details>
 </div>`;
   }
 

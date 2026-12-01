@@ -75,8 +75,8 @@
   let range = 90, mode = 'list', travel = null, onlySlow = false;
   function renderTimeAtlas() {
     const prof = typeof profileItem === 'function' ? profileItem() : null;
-    if (!prof) return `${header('KİŞİSEL ZAMAN', 'Zaman Atlası ⏳', 'Kişisel transitlerin ve zaman yolculuğu.')}<div class="card pad"><p>Zaman Atlası doğum haritanla çalışır.</p><button class="primary-btn" data-nav="natal">✷ Doğum haritamı ekle</button></div>`;
-    let c; try { c = buildChart(prof.data); } catch (err) { return `${header('KİŞİSEL ZAMAN', 'Zaman Atlası ⏳', '')}${empty('Harita hesaplanamadı.')}`; }
+    if (!prof) return `${header('KİŞİSEL ZAMAN', 'Zaman Atlası ⧗', 'Kişisel transitlerin ve zaman yolculuğu.')}<div class="card pad"><p>Zaman Atlası doğum haritanla çalışır.</p><button class="primary-btn" data-nav="natal">✷ Doğum haritamı ekle</button></div>`;
+    let c; try { c = buildChart(prof.data); } catch (err) { return `${header('KİŞİSEL ZAMAN', 'Zaman Atlası ⧗', '')}${empty('Harita hesaplanamadı.')}`; }
     const now = Date.now(), from = now - 3 * DAY;
     const all = transits(c, from, range + 3).filter(x => !onlySlow || x.slow);
     const active = all.filter(x => x.start <= now && (x.end === null || x.end >= now));
@@ -99,14 +99,14 @@
     for (const p of sky.filter(p => p.key !== 'Moon')) for (const np of natalPoints(c)) for (const [an, ex, ag] of ASP) { const o = Math.abs(angleDiff(p.lon, np.lon) - ex); if (o <= (SLOW.has(p.key) ? 2 : 1.5)) tAsp.push({ p, np, an, ag, o }); }
     const dayKey = iso(tDate);
     const memories = (typeof state !== 'undefined' ? state.items : []).filter(x => !x.deleted && (x.data?.date === dayKey));
-    const travelHtml = `<div class="card pad ta-travel letter-card"><div class="ae-head"><h2 class="card-title">⏳ Zaman yolculuğu</h2><div class="ta-travel-ctl"><button class="soft-btn" data-ta-shift="-30">−30g</button><button class="soft-btn" data-ta-shift="-1">−1g</button><input type="date" id="taDate" value="${dayKey}"><button class="soft-btn" data-ta-shift="1">+1g</button><button class="soft-btn" data-ta-shift="30">+30g</button><button class="link-btn" data-ta-shift="0">Bugün</button></div></div>
+    const travelHtml = `<div class="card pad ta-travel letter-card"><div class="ae-head"><h2 class="card-title">⧗ Zaman yolculuğu</h2><div class="ta-travel-ctl"><button class="soft-btn" data-ta-shift="-30">−30g</button><button class="soft-btn" data-ta-shift="-1">−1g</button><input type="date" id="taDate" value="${dayKey}"><button class="soft-btn" data-ta-shift="1">+1g</button><button class="soft-btn" data-ta-shift="30">+30g</button><button class="link-btn" data-ta-shift="0">Bugün</button></div></div>
 <p class="hs-lead"><em>${e(tDate.toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))} · ${e(ph.name)} (%${ph.illumination})</em></p>
 <div class="ta-sky">${sky.map(p => `<span>${p.symbol} ${e(signs[signIndex(p.lon)][0])} ${Math.floor(p.lon % 30)}°${c.profile?.unknownTime ? '' : ` · ${(signIndex(p.lon) - c.first + 12) % 12 + 1}. ev`}</span>`).join('')}</div>
 <h3 class="ap-sub">O gün haritana yapılan açılar</h3>${tAsp.sort((a, b) => a.o - b.o).slice(0, 12).map(a => `<p class="ap-dig">${a.p.symbol} ${e(a.p.name)} ${a.ag} natal ${e(a.np.name)} <small>${a.o.toFixed(1)}°</small></p>`).join('') || '<p class="hint">Bu gün yakın bir transit yok.</p>'}
 ${memories.length ? `<h3 class="ap-sub">O günden anıların</h3>${memories.map(m => { if (m.kind === 'daily_card') { const cd = deck.find(y => y.id === m.data.card); return `<p class="ap-dig">✦ Günün kartı: <b>${e(cd?.name || '')}</b>${m.data.note ? ` — “${e(m.data.note)}”` : ''}</p>`; } if (m.kind === 'tarot_reading') return `<p class="ap-dig">◈ Okuma: ${e(m.data.question || 'Soru yazılmamış')}</p>`; if (m.kind === 'mood') { const md = (window.AY_MOODS || []).find(x => x[0] === m.data.mood); return md ? `<p class="ap-dig">${md[1]} Ruh hâli: ${e(md[2])}</p>` : ''; } return ''; }).join('')}` : ''}
 </div>`;
 
-    return `${header('KİŞİSEL ZAMAN', 'Zaman Atlası ⏳', 'Gezegenlerin doğum haritana yaptığı açılar: ne zaman başlıyor, ne zaman tam hâle geliyor, ne zaman bitiyor.')}
+    return `${header('KİŞİSEL ZAMAN', 'Zaman Atlası ⧗', 'Gezegenlerin doğum haritana yaptığı açılar: ne zaman başlıyor, ne zaman tam hâle geliyor, ne zaman bitiyor.')}
 <div class="card pad ta-tools"><div class="atlas-filters">${[30, 90, 365].map(d => `<button class="mini-btn ${range === d ? 'active' : ''}" data-ta-range="${d}">${d} gün</button>`).join('')}<span class="ta-sep"></span><button class="mini-btn ${mode === 'list' ? 'active' : ''}" data-ta-mode="list">Liste</button><button class="mini-btn ${mode === 'chart' ? 'active' : ''}" data-ta-mode="chart">Çizelge</button></div>
 <label class="motion-setting"><input type="checkbox" id="taSlow" ${onlySlow ? 'checked' : ''}> Yalnızca uzun dönem transitler (Jüpiter–Plüton)</label></div>
 ${mode === 'chart' ? `<div class="card pad ta-chart"><div class="ta-axis"><span>${fmtD(new Date(from))}</span><span>${fmtD(new Date(from + span))}</span></div><div class="ta-rows" style="--today:${pct(now)}%">${(range > 90 ? all.filter(x => x.slow) : all).slice(0, 80).map(row).join('') || '<p class="hint">Bu dönemde transit yok.</p>'}</div><p class="hint">Çubuk: transitin etkin olduğu aralık (orb içi). ◆ kesinleşme anı. Dikey çizgi bugün.${range > 90 ? ' Uzun aralıkta okunaklı kalsın diye yalnızca Jüpiter–Plüton transitleri gösteriliyor.' : ''}</p></div>`
@@ -162,7 +162,7 @@ ${travelHtml}
     if (ev.target.id !== 'taNotify') return;
     const on = ev.target.checked, ok = await schedule(on);
     const { settings } = await window.localApi('settings', { transit_reminders: on && ok }); state.settings = settings; render();
-    if (on && ok) toast('Önemli transitlerin sabahı hatırlatacağım ⏳');
+    if (on && ok) toast('Önemli transitlerin sabahı hatırlatacağım ⧗');
   });
   setTimeout(() => { try { if (state.settings.transit_reminders) schedule(true); } catch {} }, 5000);
   if (typeof render === 'function') { const base = render; render = function () { const out = base.apply(this, arguments); enhance(); return out; }; }
