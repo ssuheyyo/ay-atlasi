@@ -719,3 +719,4 @@ input[type="date"].date-bad { border-color: #e0707a !important; box-shadow: 0 0 
 .rul-row > p { margin: 2px 0 10px 18px; font-size: 13px; }
 .syn-card .hs-keys { margin-top: 4px; }
 .syn-card p { line-height: 1.8; }
+.rl-pair { color: var(--gold); font-style: italic; margin: 4px 0 6px; }
