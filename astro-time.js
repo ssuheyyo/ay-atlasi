@@ -123,8 +123,9 @@ ${voc}
     if (state.view === 'lunar' && !inner.querySelector('.moon-tools')) {
       try { const head = inner.querySelector('.moon-overview'); const html = cached('moon:' + Math.floor(Date.now() / 36e5), moonPanel); if (head) head.insertAdjacentHTML('afterend', html); else inner.insertAdjacentHTML('beforeend', html); } catch (_) {}
     }
-    if (state.view === 'natal' && mystic.chart && !inner.querySelector('.astro-cycles')) {
-      try { const html = cached('cyc:' + mystic.chart.date.getTime() + ':' + (state.settings.house_system || '') + ':' + !!mystic.chart.profile?.unknownTime, () => cyclesCard(mystic.chart)); const a = inner.querySelector('.astro-engine'); if (a) a.insertAdjacentHTML('afterend', html); else inner.insertAdjacentHTML('beforeend', html); } catch (_) {}
+    if (state.view === 'natal' && mystic.chart && !inner.querySelector('.astro-cycles, .astro-cycles-slot')) {
+      inner.insertAdjacentHTML('beforeend', '<div class="astro-cycles-slot"></div>');
+      setTimeout(() => { const slot = document.querySelector('.astro-cycles-slot'); if (!slot) return; try { const html = cached('cyc:' + mystic.chart.date.getTime() + ':' + (state.settings.house_system || '') + ':' + !!mystic.chart.profile?.unknownTime, () => cyclesCard(mystic.chart)); slot.outerHTML = html; } catch (_) { slot.remove(); } }, 30);
     }
   }
   if (typeof render === 'function') {
