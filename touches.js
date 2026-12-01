@@ -1,0 +1,150 @@
+/*
+ * Ay Atlası — telefona özgü dokunuşlar.
+ *
+ *   1. Titreşim (Haptics): kart seçerken, kartları açarken, okumayı kaydederken ve alt
+ *      sekmelere basarken hafif bir dokunsal geri bildirim. Yalnızca uygulamada.
+ *   2. Paylaş: açılan bir okumayı ya da Kart Atlası'ndaki bir kartı metin olarak paylaşma.
+ *      Uygulamada telefonun paylaş menüsü, tarayıcıda Web Share ya da panoya kopyalama.
+ *   3. Günlük hatırlatma: Ayarlar'da açılıp kapatılan, saati seçilebilen yerel bildirim
+ *      ("Günün kartı seni bekliyor"). Sunucu gerekmez; telefon kendisi hatırlatır.
+ *
+ * Sitenin kodu değiştirilmez: tıklamalar yakalama (capture) aşamasında dinlenir, ekstra
+ * butonlar sayfa çizildikten sonra eklenir. Görünüm sitenin .soft-btn / .card sınıflarından.
+ */
+(() => {
+  const cap = window.Capacitor;
+  const isNative = !!cap?.isNativePlatform?.();
+  const Haptics = isNative ? cap.registerPlugin('Haptics') : null;
+  const Share = isNative ? cap.registerPlugin('Share') : null;
+  const Notes = isNative ? cap.registerPlugin('LocalNotifications') : null;
+  const e = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  /* ---------- 1. Titreşim ---------- */
+  const buzz = style => { try { Haptics?.impact({ style }); } catch {} };
+  const success = () => { try { Haptics?.notification({ type: 'SUCCESS' }); } catch {} };
+  if (Haptics) {
+    document.addEventListener('click', event => {
+      const t = event.target;
+      if (t.closest('[data-tarot-draw]')) buzz('LIGHT');
+      else if (t.closest('[data-ritual="save"]')) success();
+      else if (t.closest('[data-ritual]')) buzz('MEDIUM');
+      else if (t.closest('#tabbar [data-tab], .sub-tabs [data-nav], [data-meaning-tab]')) { try { Haptics.selectionStart(); Haptics.selectionChanged(); Haptics.selectionEnd(); } catch {} }
+    }, true);
+  }
+
+  /* ---------- 2. Paylaş ---------- */
+  async function share(title, text) {
+    const url = 'https://ssuheyyo.github.io/ay-atlasi/';
+    try {
+      if (Share) { await Share.share({ title, text: `${text}\n\n${url}`, dialogTitle: 'Paylaş' }); return; }
+      if (navigator.share) { await navigator.share({ title, text, url }); return; }
+      await navigator.clipboard.writeText(`${text}\n\n${url}`);
+      window.toast?.('Panoya kopyalandı ✦');
+    } catch (error) {
+      if (!String(error?.message || error).toLowerCase().match(/cancel|abort/)) window.toast?.('Paylaşılamadı.');
+    }
+  }
+  const M = () => window.AY_MEANINGS || {};
+  const cardById = id => (typeof deck !== 'undefined' ? deck.find(c => c.id === id) : null);
+
+  function readingText() {
+    const pos = ['Geçmiş · arka plan', 'Şimdi · merkez', 'Olasılık · açılan yol'];
+    const lines = mystic.selected.map((id, i) => {
+      const c = cardById(id), m = M()[id];
+      return `${pos[i]}: ${c?.name || ''}${m ? ` — ${m.oz}` : ''}`;
+    });
+    const q = mystic.question?.trim();
+    return `☽ Ay Atlası tarot okumam${q ? `\nSoru: ${q}` : ''}\n\n${lines.join('\n')}`;
+  }
+  function cardText(id) {
+    const c = cardById(id), m = M()[id];
+    if (!c) return '';
+    return `✦ ${c.name}${m ? `\n${m.oz}\n\nAnahtar kelimeler: ${m.anahtar.join(', ')}\nKendine sor: ${m.soru}` : `\n${c.meaning}`}`;
+  }
+
+  function addShareButtons() {
+    // Açılmış okuma: kaydet / yeni okuma butonlarının yanına "Paylaş"
+    const actions = document.querySelector('.ritual-actions');
+    if (actions && typeof mystic !== 'undefined' && mystic.revealed && !actions.querySelector('[data-share="reading"]')) {
+      actions.insertAdjacentHTML('beforeend', '<button class="soft-btn" data-share="reading">⇪ Paylaş</button>');
+    }
+    // Kart Atlası ayrıntısı: "Bir okumada dene" butonunun yanına "Paylaş"
+    const detail = document.querySelector('.atlas-detail');
+    const tryBtn = detail?.querySelector('[data-nav="tarot"]');
+    if (tryBtn && !detail.querySelector('[data-share="card"]')) {
+      tryBtn.insertAdjacentHTML('afterend', ' <button class="soft-btn" data-share="card">⇪ Paylaş</button>');
+    }
+  }
+  document.addEventListener('click', event => {
+    const b = event.target.closest('[data-share]');
+    if (!b) return;
+    event.stopPropagation();
+    if (b.dataset.share === 'reading') share('Ay Atlası okumam', readingText());
+    else if (b.dataset.share === 'card' && typeof featureState !== 'undefined') {
+      const id = featureState.libraryCard;
+      share(cardById(id)?.name || 'Ay Atlası', cardText(id));
+    }
+  }, true);
+
+  /* ---------- 3. Günlük hatırlatma ---------- */
+  const REMINDER_ID = 1001;
+  const BODIES = [
+    'Günün kartı seni bekliyor ✦',
+    'Bugün gökyüzü sana ne söylüyor? Bir kart çek ☽',
+    'Bir nefes, bir kart, bir not. Günün kartı hazır ✧'
+  ];
+  async function scheduleReminder(on, time) {
+    if (!Notes) return false;
+    try {
+      await Notes.cancel({ notifications: [{ id: REMINDER_ID }] });
+      if (!on) return true;
+      let perm = await Notes.checkPermissions();
+      if (perm.display !== 'granted') perm = await Notes.requestPermissions();
+      if (perm.display !== 'granted') { window.toast?.('Bildirim izni verilmedi. Telefon ayarlarından açabilirsin.'); return false; }
+      const [hour, minute] = String(time || '09:00').split(':').map(Number);
+      await Notes.schedule({ notifications: [{
+        id: REMINDER_ID,
+        title: 'Ay Atlası',
+        body: BODIES[new Date().getDate() % BODIES.length],
+        schedule: { on: { hour, minute }, allowWhileIdle: true }
+      }] });
+      return true;
+    } catch (error) { window.toast?.('Hatırlatma kurulamadı.'); return false; }
+  }
+
+  function reminderCard() {
+    const on = !!state.settings.reminder_on;
+    const time = state.settings.reminder_time || '09:00';
+    return `<div class="card pad reminder-card"><div class="eyebrow">GÜNLÜK RİTÜEL</div><h2 class="card-title">Günlük hatırlatma</h2>
+<p>Her gün seçtiğin saatte telefonun sana günün kartını hatırlatsın. Bildirim telefonun kendisinden gelir; hiçbir sunucuya bilgi gönderilmez.</p>
+${isNative ? `<label class="motion-setting"><input id="reminderToggle" type="checkbox" ${on ? 'checked' : ''}> Hatırlatma açık</label>
+<div class="form-field reminder-time"><label for="reminderTime">Saat</label><input id="reminderTime" type="time" value="${e(time)}" ${on ? '' : 'disabled'}></div>`
+      : '<p class="hint">Hatırlatma bildirimleri telefon uygulamasında çalışır.</p>'}</div>`;
+  }
+  function addReminderCard() {
+    if (typeof state === 'undefined' || state.view !== 'settings') return;
+    const inner = document.querySelector('#content .content-inner');
+    if (!inner || inner.querySelector('.reminder-card')) return;
+    const anchor = inner.querySelector('.settings-grid') || inner.lastElementChild;
+    anchor?.insertAdjacentHTML('beforebegin', reminderCard());
+  }
+  async function saveReminder(on, time) {
+    const ok = await scheduleReminder(on, time);
+    const { settings } = await window.localApi('settings', { reminder_on: on && ok, reminder_time: time });
+    state.settings = settings;
+    render();
+    if (on && ok) window.toast?.(`Her gün ${time}'da hatırlatacağım ☽`);
+  }
+  document.addEventListener('change', event => {
+    if (event.target.id === 'reminderToggle') saveReminder(event.target.checked, document.getElementById('reminderTime')?.value || '09:00');
+    if (event.target.id === 'reminderTime') saveReminder(true, event.target.value);
+  });
+  // Uygulama açılınca, ayar açıksa hatırlatmayı yeniden kur (telefon yeniden başlatıldıysa vb.).
+  if (Notes) setTimeout(() => { try { if (state.settings.reminder_on) scheduleReminder(true, state.settings.reminder_time); } catch {} }, 2500);
+
+  /* ---------- Her çizimden sonra ---------- */
+  if (typeof render === 'function') {
+    const base = render;
+    render = function () { const out = base.apply(this, arguments); addShareButtons(); addReminderCard(); return out; };
+  }
+})();
