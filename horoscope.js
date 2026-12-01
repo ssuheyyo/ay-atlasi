@@ -146,6 +146,67 @@ ${para('Beden ve enerji', '✺', [p[6]])}
 <p class="hint">Burç uyumu yalnızca Güneş burçlarına bakar; iki kişinin tam haritası (Ay, Venüs, Mars, yükselen) çok daha fazlasını söyler. İlişkilerim sayfasından tam uyumu inceleyebilirsin.</p>`;
   }
 
+  /* ---------- Yıllık yorum (I35) ---------- */
+  const MONTHS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+  const yearMemo = new Map();
+  // Aralık ayında sıradaki yılın yorumu gösterilir (yeni yıl yorumları genelde Aralık'ta okunur).
+  const hYear = () => { const d = new Date(); return d.getMonth() === 11 ? d.getFullYear() + 1 : d.getFullYear(); };
+  function yearData(year) {
+    if (yearMemo.has(year)) return yearMemo.get(year);
+    const A = window.Astronomy, start = new Date(year, 0, 1), end = new Date(year + 1, 0, 1);
+    // Jüpiter ve Satürn: ay başı ve ortası örneklenir, burç değişimleri dönemlere ayrılır.
+    const slow = {};
+    ['Jupiter', 'Saturn'].forEach(k => {
+      const runs = [];
+      for (let m = 0; m < 24; m++) {
+        const t = new Date(year, Math.floor(m / 2), m % 2 ? 16 : 1, 12);
+        const si = signIndex(astronomyPosition(k, t));
+        const last = runs[runs.length - 1];
+        if (last && last.sign === si) last.to = Math.floor(m / 2); else runs.push({ sign: si, from: Math.floor(m / 2), to: Math.floor(m / 2) });
+      }
+      slow[k] = runs;
+    });
+    // Ay ay Güneş'in burcu (ayın 15'i)
+    const sun = MONTHS.map((_, m) => signIndex(astronomyPosition('Sun', new Date(year, m, 15, 12))));
+    // Tutulmalar
+    const ecl = [], KIND = { penumbral: 'yarıgölge', partial: 'parçalı', total: 'tam', annular: 'halkalı', hybrid: 'melez' };
+    try {
+      let le = A.SearchLunarEclipse(start);
+      while (le.peak.date < end) { ecl.push({ type: 'lunar', date: le.peak.date, kind: KIND[le.kind] || le.kind, sign: signIndex(astronomyPosition('Moon', le.peak.date)) }); le = A.NextLunarEclipse(le.peak); }
+      let se = A.SearchGlobalSolarEclipse(start);
+      while (se.peak.date < end) { ecl.push({ type: 'solar', date: se.peak.date, kind: KIND[se.kind] || se.kind, sign: signIndex(astronomyPosition('Sun', se.peak.date)) }); se = A.NextGlobalSolarEclipse(se.peak); }
+    } catch (_) {}
+    ecl.sort((a, b) => a.date - b.date);
+    // Merkür retroları (günlük hız işaretinden)
+    const retro = []; let prev = astronomyPosition('Mercury', start), cur = null;
+    for (let d = 1; d <= 366; d++) {
+      const t = new Date(year, 0, 1 + d, 12); if (t >= end && !cur) break;
+      const l = astronomyPosition('Mercury', t), sp = ((l - prev + 540) % 360) - 180; prev = l;
+      if (sp < 0 && !cur) cur = { from: t, sign: signIndex(l) };
+      if (sp >= 0 && cur) { retro.push({ ...cur, to: t }); cur = null; }
+      if (t >= end && !cur) break;
+    }
+    const out = { slow, sun, ecl, retro };
+    yearMemo.set(year, out);
+    return out;
+  }
+  function yearView(si, s) {
+    const year = hYear(), Y = yearData(year), hOf = sign => (sign - si + 12) % 12;
+    const span = r => r.from === r.to ? MONTHS[r.from] : `${MONTHS[r.from]} – ${MONTHS[r.to]}`;
+    const dshort = d => d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' });
+    const slowBlock = (k, g, n, why) => `<h3 class="ap-sub">${g} ${n} · ${why}</h3>${Y.slow[k].map(r => { const h = hOf(r.sign); return `<div class="hs-dayrow"><b>${e(span(r))}<small>${e(signs[r.sign][0])} · ${h + 1}. ev</small></b><p>${e(txt(k, h, 0))}<br><span class="hs-k">Aşk</span>${e(txt(k, h, 1))}<br><span class="hs-k">İş ve para</span>${e(txt(k, h, 2))}<br><span class="hs-k">Dikkat</span>${e(txt(k, h, 3))}</p></div>`; }).join('')}`;
+    const jMain = Y.slow.Jupiter.reduce((a, b) => (b.to - b.from > a.to - a.from ? b : a));
+    const sMain = Y.slow.Saturn.reduce((a, b) => (b.to - b.from > a.to - a.from ? b : a));
+    return `<p class="hs-lead"><em>${year} yılı ${e(s[0])} için: yılın büyük temaları yavaş gezegenlerden, ay ay akış Güneş'ten okunur.</em></p>
+${para('Yılın özeti', '✦', [`${year} boyunca büyümen ve şansın en çok ${hOf(jMain.sign) + 1}. evinde (${low(houseTopics[hOf(jMain.sign)])}) — Jüpiter bu alanı genişletiyor. Emek ve olgunlaşma ise ${hOf(sMain.sign) + 1}. evinde (${low(houseTopics[hOf(sMain.sign)])}) — Satürn burada sağlam temel istiyor.`, L('Yılın fırsatı', txt('Jupiter', hOf(jMain.sign), 2)), L('Yılın sınavı', `${txt('Saturn', hOf(sMain.sign), 3)} ${txt('Saturn', hOf(sMain.sign), 2)}`)])}
+<div class="hs-planets">${slowBlock('Jupiter', '♃', 'Jüpiter', 'şans ve büyüme')}</div>
+<div class="hs-planets">${slowBlock('Saturn', '♄', 'Satürn', 'emek ve olgunlaşma')}</div>
+<h3 class="ap-sub">☉ Ay ay ${year}</h3>
+<div class="hs-daylist">${Y.sun.map((sign, m) => { const h = hOf(sign); const t = txt('Sun', h, 0).replace(/^Güneş [^:]*: ?/, ''); return `<div class="hs-dayrow"><b>${MONTHS[m]}<small>Güneş ${e(signs[sign][0])}</small></b><p><span class="hs-tag">${h + 1}. ev</span> ${e(t.charAt(0).toLocaleUpperCase('tr-TR') + t.slice(1))}</p></div>`; }).join('')}</div>
+${Y.ecl.length ? `<h3 class="ap-sub">◉ Tutulmalar</h3>${Y.ecl.map(x => { const h = hOf(x.sign); return `<div class="ev-item" style="--ec:var(--gold)"><div class="ev-date"><b>${x.date.getDate()}</b><small>${e(x.date.toLocaleDateString('tr-TR', { month: 'short' }))}</small></div><div class="ev-glyph">${x.type === 'solar' ? '◉' : '◒'}</div><div class="ev-text"><b>${x.type === 'solar' ? 'Güneş' : 'Ay'} tutulması (${e(x.kind)}) · ${e(signs[x.sign][0])}</b><p>${h + 1}. ev, ${e(low(houseTopics[h]))} ${e(x.type === 'solar' ? T().newMoon : T().fullMoon)} Tutulmalar bu alandaki değişimi hızlandırır.</p></div></div>`; }).join('')}` : ''}
+${Y.retro.length ? `<h3 class="ap-sub">℞ Merkür retroları</h3><div class="hs-keys">${Y.retro.map(r => `<div><small>${e(signs[r.sign][0].toLocaleUpperCase('tr-TR'))} · ${hOf(r.sign) + 1}. EV</small><b>${e(dshort(r.from))} – ${e(dshort(r.to))}</b><span>${e(low(houseTopics[hOf(r.sign)]))} alanında gözden geçirme</span></div>`).join('')}</div><p class="hint">Merkür retrolarında yeni sözleşme ve büyük alımları ertelemek, yarım kalan işleri bitirmek geleneksel öneridir.</p>` : ''}`;
+  }
+
   let active = null, tab = 'day';
   function renderHoroscope() {
     const prof = typeof profileItem === 'function' ? profileItem() : null;
@@ -154,8 +215,8 @@ ${para('Beden ve enerji', '✺', [p[6]])}
     if (prof) { try { const ch = buildChart(prof.data); mine = signIndex(ch.points[0].lon); if (!prof.data.unknownTime) myAsc = signIndex(ch.asc); } catch (_) {} }
     if (active === null) active = mine ?? signIndex(skyAt(new Date())[0].lon);
     const s = signs[active];
-    const TABS = [['day', 'Bugün'], ['week', 'Bu hafta'], ['month', 'Bu ay'], ['profile', 'Burç profili']];
-    const body = tab === 'week' ? weekView(active, s) : tab === 'month' ? monthView(active, s) : tab === 'profile' ? profileView(active, s) : dayView(active, s);
+    const TABS = [['day', 'Bugün'], ['week', 'Bu hafta'], ['month', 'Bu ay'], ['year', `${hYear()} yılı`], ['profile', 'Burç profili']];
+    const body = tab === 'week' ? weekView(active, s) : tab === 'month' ? monthView(active, s) : tab === 'profile' ? profileView(active, s) : tab === 'year' ? yearView(active, s) : dayView(active, s);
     return `${header('GÖKYÜZÜNDEN BURÇLARA', `Burç yorumları ${G('♈')}`, 'On iki burç için günlük, haftalık ve aylık yorum, burç profili ve uyum. Genel burç yorumudur; kişisel doğum haritan için Atlasım sekmesine bak.')}
 <div class="card pad hs-picker"><div class="hs-signs">${signs.map((x, i) => `<button class="hs-sign ${i === active ? 'active' : ''}" data-hs-sign="${i}"><span>${G(x[1])}</span><small>${e(x[0])}</small>${i === mine ? '<i>Güneş</i>' : i === myAsc ? '<i>yükselen</i>' : ''}</button>`).join('')}</div></div>
 <div class="card pad hs-card letter-card">
