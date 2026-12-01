@@ -181,3 +181,10 @@
 /* ---------- Günlük hatırlatma kartı (Ayarlar) ---------- */
 .reminder-card { margin-bottom: 18px; }
 .reminder-time { max-width: 180px; margin-top: 10px; }
+
+/* ---------- Günlük ritüel (ana sayfa, Günün Kartı) ---------- */
+.ritual-streak { color: var(--gold); letter-spacing: .08em; }
+.daily-card .meaning-keys { margin: 8px 0 4px; }
+.ritual-question { margin: 10px 0 6px; line-height: 1.6; }
+.ritual-note textarea { width: 100%; resize: vertical; }
+.daily-card .ritual-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
