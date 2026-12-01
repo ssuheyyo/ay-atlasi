@@ -1,0 +1,96 @@
+/*
+ * Ay Atlası — Bugün paneli ve ruh hâli.
+ *
+ * Ana sayfanın en üstünde, uygulama açılınca ilk görülen sıcak bir panel:
+ *   • saate göre selam ve adın,
+ *   • bugünün Ayı (evre, aydınlık, burç) ve Ay Defteri'nde sıradaki evre,
+ *   • tek dokunuşla ruh hâli seçimi (günlük takvimde ve takımyıldızda görünür),
+ *   • hızlı düğmeler: günün kartı, okuma, Ay Defteri, takvim, gök olayları.
+ * Ruh hâli 'mood' türünde, kimliği mood-<tarih> olan bir kayıttır; eşitlenir.
+ */
+(() => {
+  const e = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const DAY = 864e5;
+
+  // Ruh hâlleri: duyguya değer yargısı yüklemeden, gökyüzü imgeleriyle.
+  const LOC = ["Koç'ta", "Boğa'da", "İkizler'de", "Yengeç'te", "Aslan'da", "Başak'ta", "Terazi'de", "Akrep'te", "Yay'da", "Oğlak'ta", "Kova'da", "Balık'ta"];
+  window.AY_SIGN_LOC = LOC;
+  const MOODS = [
+    ['isil', '☀', 'Işıl ışıl', '#f2cf7a'],
+    ['heyecan', '✦', 'Heyecanlı', '#e9a07c'],
+    ['sakin', '☾', 'Sakin', '#9fc3d8'],
+    ['dalgali', '≈', 'Dalgalı', '#a99bd6'],
+    ['agir', '☁', 'Ağır', '#8e98ad'],
+    ['yorgun', '◌', 'Yorgun', '#a7a28f']
+  ];
+  window.AY_MOODS = MOODS;
+
+  const moodToday = () => (typeof state !== 'undefined' ? state.items.find(x => x.id === `mood-${today()}` && !x.deleted) : null);
+
+  function greeting() {
+    const h = new Date().getHours();
+    return h < 5 ? 'İyi geceler' : h < 12 ? 'Günaydın' : h < 18 ? 'İyi günler' : h < 22 ? 'İyi akşamlar' : 'İyi geceler';
+  }
+
+  function panel() {
+    const now = new Date();
+    const pts = skyAt(now), ph = moonPhase(pts), mi = signIndex(pts[1].lon), si = signIndex(pts[0].lon);
+    const name = state.settings.display_name?.trim() || window.AyCloud?.user?.displayName?.split(' ')[0] || '';
+    let next = '';
+    try {
+      const c = window.AyMoonbook.cycleAt(now), P = window.AyMoonbook.PHASES;
+      const i = c.times.findIndex(t => t > now);
+      const t = i < 0 ? c.end : c.times[i], nm = i < 0 ? 'Yeni Ay' : P[i].name;
+      const d = Math.ceil((t - now) / DAY);
+      next = `${nm} ${d <= 0 ? 'bugün' : d === 1 ? 'yarın' : `${d} gün sonra`}`;
+    } catch (_) {}
+    const daily = live('daily_card').find(x => x.data.date === today());
+    const mood = moodToday()?.data.mood;
+    const card = daily ? deck.find(c => c.id === daily.data.card) : null;
+    return `<section class="today-panel card pad">
+<div class="today-top">
+  <div><div class="eyebrow">BUGÜN · ${e(now.toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' }).toLocaleUpperCase('tr-TR'))}</div>
+  <h2 class="today-hello">${greeting()}${name ? `, ${e(name)}` : ''} ✧</h2>
+  <p class="today-sky">☉ Güneş ${LOC[si]} · ☽ Ay ${LOC[mi]} · ${e(ph.name)} (%${ph.illumination})${next ? ` · <button class="link-btn" data-nav="moonbook">Ay Defteri: ${e(next)}</button>` : ''}</p></div>
+  <div class="today-moon" style="--illum:${ph.illumination}" aria-hidden="true"><span></span></div>
+</div>
+<div class="today-mood"><span class="today-label">Bugün nasılsın?</span>
+  <div class="mood-row" role="group" aria-label="Ruh hâli">${MOODS.map(([k, g, l, c]) => `<button class="mood-btn ${mood === k ? 'active' : ''}" data-mood="${k}" style="--mc:${c}" aria-pressed="${mood === k}"><span>${g}</span><small>${l}</small></button>`).join('')}</div>
+</div>
+<div class="today-actions">
+  ${card ? `<button class="today-action" data-open-card="${e(card.id)}"><img src="${e(card.image)}" alt=""><b>Günün kartı</b><small>${e(card.name)}</small></button>`
+         : `<button class="today-action" data-daily-card="1"><span class="ta-glyph">✦</span><b>Günün kartı</b><small>Kartını çek</small></button>`}
+  <button class="today-action" data-nav="tarot"><span class="ta-glyph">◈</span><b>Okuma yap</b><small>4 açılım</small></button>
+  <button class="today-action" data-nav="moonbook"><span class="ta-glyph">☾</span><b>Ay Defteri</b><small>${e(next || 'Niyetin')}</small></button>
+  <button class="today-action" data-nav="calendar"><span class="ta-glyph">▦</span><b>Takvimim</b><small>Ruh hâli ve kartlar</small></button>
+  <button class="today-action" data-nav="events"><span class="ta-glyph">✺</span><b>Gök olayları</b><small>Dolunay, tutulma, retro</small></button>
+</div>
+</section>`;
+  }
+
+  function enhance() {
+    if (typeof state === 'undefined' || state.view !== 'home') return;
+    const inner = document.querySelector('#content .content-inner');
+    if (!inner || inner.querySelector('.today-panel')) return;
+    inner.insertAdjacentHTML('afterbegin', panel());
+    // Mektup Bugün panelinin hemen altında dursun.
+    const letter = inner.querySelector('.letter-card');
+    if (letter) inner.querySelector('.today-panel').after(letter);
+  }
+
+  document.addEventListener('click', async event => {
+    const b = event.target.closest('[data-mood]');
+    if (!b) return;
+    const cur = moodToday();
+    const k = b.dataset.mood;
+    if (cur?.data.mood === k) { await remove(cur.id); return; }
+    await save('mood', { date: today(), mood: k }, `mood-${today()}`);
+    const m = MOODS.find(x => x[0] === k);
+    toast(`${m[1]} ${m[2]} olarak not ettim.`);
+  });
+
+  if (typeof render === 'function') {
+    const base = render;
+    render = function () { const out = base.apply(this, arguments); enhance(); return out; };
+  }
+})();

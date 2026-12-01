@@ -1,0 +1,99 @@
+/*
+ * Ay Atlası — ilk açılış turu.
+ *
+ * Uygulama ilk kez açıldığında (karşılama/giriş ekranından sonra) dört kısa adım:
+ *   1. Adın  2. Gök paleti (tema)  3. Doğum haritası (isteğe bağlı)  4. Günlük ritüel
+ * Her adım atlanabilir. Bitince ayarlara onboarded:true yazılır (eşitlenir), tur bir
+ * daha çıkmaz. Premium ya da ödeme ekranı yok.
+ */
+(() => {
+  const e = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const isNative = !!window.Capacitor?.isNativePlatform?.();
+  let step = 0;
+  const draft = { name: '' };
+
+  function stepHtml() {
+    const dots = [0, 1, 2, 3].map(i => `<span class="${i === step ? 'on' : ''}"></span>`).join('');
+    const nav = (next = 'İleri', skip = true) => `<div class="ob-nav">${step ? '<button class="soft-btn" data-ob="back">← Geri</button>' : '<span></span>'}<div>${skip ? '<button class="link-btn" data-ob="skip">Atla</button>' : ''}<button class="primary-btn" data-ob="next">${next}</button></div></div>`;
+    if (step === 0) return `<div class="eyebrow">AY ATLASI'NA HOŞ GELDİN</div><h2 class="ob-title">Gökyüzü seni nasıl çağırsın?</h2>
+<p>Mektuplarında ve selamlarında bu adı kullanacağım. İstersen takma bir ad da olabilir.</p>
+<div class="form-field"><label for="obName">Adın</label><input id="obName" maxlength="40" value="${e(draft.name || state.settings.display_name || window.AyCloud?.user?.displayName?.split(' ')[0] || '')}" placeholder="Adın ya da takma adın"></div>${nav()}`;
+    if (step === 1) {
+      const cur = state.settings.theme || 'blue';
+      return `<div class="eyebrow">GÖK PALETİN</div><h2 class="ob-title">Hangi gece sana benziyor?</h2>
+<div class="ob-themes">${themes.map(t => `<button class="theme-choice ${cur === t.id ? 'active' : ''}" data-ob-theme="${t.id}"><span class="theme-preview" style="background-image:url(${t.image})"></span><strong>${e(t.name)}</strong><small>${e(t.description)}</small></button>`).join('')}</div>${nav()}`;
+    }
+    if (step === 2) return `<div class="eyebrow">DOĞDUĞUN ANIN GÖĞÜ</div><h2 class="ob-title">Doğum haritanı ekleyelim mi?</h2>
+<p>Doğum tarihin, saatin ve yerinle gerçek gezegen konumlarını hesaplarım. Böylece her sabahki mektubun ve transitlerin sana özel olur. Bu bilgiler yalnızca senin cihazında (ve giriş yaptıysan yalnızca sana açık hesabında) durur.</p>
+<div class="ob-choice"><button class="primary-btn" data-ob="natal">✷ Şimdi ekle</button><button class="soft-btn" data-ob="next">Daha sonra</button></div>${nav('İleri')}`;
+    return `<div class="eyebrow">GÜNLÜK RİTÜEL</div><h2 class="ob-title">Her gün bir kart, bir soru, bir not.</h2>
+<p>Ana sayfada her gün bir kart çekebilir, ruh hâlini işaretleyebilir ve kısa bir not bırakabilirsin. Ay Defteri'nde de ayın evreleriyle birlikte niyet tutarsın; anlamlı her an takımyıldızına bir yıldız ekler.</p>
+${isNative ? `<label class="motion-setting"><input id="obRemind" type="checkbox" checked> Her sabah 09:00'da günün kartını hatırlat</label>` : ''}
+<div class="ob-nav"><button class="soft-btn" data-ob="back">← Geri</button><div><button class="primary-btn" data-ob="finish">✦ Başlayalım</button></div></div>`;
+  }
+
+  function open() {
+    if (document.getElementById('onboard')) return;
+    const m = document.createElement('div');
+    m.id = 'onboard';
+    m.className = 'atlas-overlay ob-overlay';
+    m.setAttribute('role', 'dialog');
+    m.setAttribute('aria-label', 'Ay Atlası ilk açılış');
+    m.innerHTML = `<div class="card pad ob-card letter-card"><div class="ob-dots"></div><div class="ob-body"></div></div>`;
+    document.body.appendChild(m);
+    paint();
+  }
+  function paint() {
+    const m = document.getElementById('onboard'); if (!m) return;
+    m.querySelector('.ob-dots').innerHTML = [0, 1, 2, 3].map(i => `<span class="${i === step ? 'on' : ''}"></span>`).join('');
+    m.querySelector('.ob-body').innerHTML = stepHtml();
+  }
+  async function finish(goto) {
+    const patch = { onboarded: true };
+    if (draft.name.trim()) patch.display_name = draft.name.trim();
+    const { settings } = await window.localApi('settings', patch);
+    state.settings = settings;
+    const remind = document.getElementById('obRemind');
+    if (remind?.checked && isNative) document.dispatchEvent(new CustomEvent('ay-reminder-request', { detail: { on: true, time: '09:00' } }));
+    document.getElementById('onboard')?.remove();
+    if (goto) navigate(goto); else render();
+  }
+
+  document.addEventListener('click', async ev => {
+    const ob = ev.target.closest('#onboard');
+    if (!ob) return;
+    const th = ev.target.closest('[data-ob-theme]');
+    if (th) {
+      const { settings } = await window.localApi('settings', { theme: th.dataset.obTheme });
+      state.settings = settings; applyTheme(); paint(); return;
+    }
+    const b = ev.target.closest('[data-ob]');
+    if (!b) return;
+    const name = document.getElementById('obName');
+    if (name) draft.name = name.value;
+    const a = b.dataset.ob;
+    if (a === 'next' || a === 'skip') { if (step < 3) { step++; paint(); } else finish(); }
+    else if (a === 'back') { step = Math.max(0, step - 1); paint(); }
+    else if (a === 'natal') finish('natal');
+    else if (a === 'finish') finish();
+  });
+
+  function maybeOpen() {
+    try {
+      if (state.settings.onboarded || document.getElementById('authGate') || document.getElementById('onboard')) return;
+      // Daha önce kayıt tutmuş biriyse (eski kullanıcı) turu gösterme, sadece işaretle.
+      if (state.items.some(x => !x.deleted && ['daily_card', 'tarot_reading', 'birth_profile'].includes(x.kind))) { window.localApi('settings', { onboarded: true }).then(r => { state.settings = r.settings; }); return; }
+      open();
+    } catch (_) {}
+  }
+  // Karşılama ekranında bir seçim yapılınca ve her çizimden sonra kontrol et.
+  document.addEventListener('click', ev => { if (ev.target.closest('[data-gate]')) setTimeout(maybeOpen, 600); });
+  if (typeof render === 'function') {
+    const base = render;
+    render = function () { const out = base.apply(this, arguments); setTimeout(maybeOpen, 300); return out; };
+  }
+})();
+
+/* Bu dosya en son yüklenir. Sitenin ilk çizimi, sonraki dosyaların eklemeleri (Bugün paneli,
+   mektup, tur...) devreye girmeden yapılmış olabilir; hepsi yüklendikten sonra bir kez yeniden çiz. */
+setTimeout(() => { try { render(); } catch (_) {} }, 0);

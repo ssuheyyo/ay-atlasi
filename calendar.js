@@ -1,0 +1,105 @@
+/*
+ * Ay Atlası — Takvimim.
+ *
+ * Ay ay bir takvim: her günün kutusunda o günün ruh hâli rengi, çekilen kartın küçük
+ * görseli, not ve okuma işaretleri ile Ay'ın ana evreleri görünür. Bir güne dokununca
+ * o günün bütün kayıtları açılır. Ayın altında ruh hâli dağılımı ve en çok çıkan kartlar.
+ * Hiçbir yeni veri tutmaz; mevcut kayıtları (günün kartı, ruh hâli, okuma, Ay Defteri) okur.
+ */
+(() => {
+  const e = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const WD = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
+  let monthOffset = 0, picked = null;
+
+  function phasesInMonth(y, m) {
+    // Ay'ın dört ana evresinin bu aydaki günleri
+    const out = {};
+    try {
+      const A = window.Astronomy;
+      let q = A.SearchMoonQuarter(new Date(y, m, 1));
+      while (q.time.date < new Date(y, m + 1, 1)) {
+        out[iso(q.time.date)] = ['●', '◐', '○', '◑'][q.quarter];
+        q = A.NextMoonQuarter(q);
+      }
+    } catch (_) {}
+    return out;
+  }
+
+  function renderCalendar() {
+    const now = new Date();
+    const first = new Date(now.getFullYear(), now.getMonth() + monthOffset, 1);
+    const y = first.getFullYear(), m = first.getMonth();
+    const days = new Date(y, m + 1, 0).getDate();
+    const lead = (first.getDay() + 6) % 7;
+    const MOODS = window.AY_MOODS || [];
+    const moodBy = {}, dailyBy = {}, readBy = {};
+    state.items.filter(x => !x.deleted).forEach(x => {
+      if (x.kind === 'mood') moodBy[x.data.date] = x.data.mood;
+      else if (x.kind === 'daily_card') dailyBy[x.data.date] = x;
+      else if (x.kind === 'tarot_reading') { const d = x.data.date || iso(new Date(x.updated * 1000)); (readBy[d] = readBy[d] || []).push(x); }
+    });
+    const ph = phasesInMonth(y, m);
+    const cells = [];
+    for (let i = 0; i < lead; i++) cells.push('<div class="cal-cell empty"></div>');
+    for (let d = 1; d <= days; d++) {
+      const key = iso(new Date(y, m, d));
+      const mood = MOODS.find(x => x[0] === moodBy[key]);
+      const daily = dailyBy[key];
+      const card = daily ? deck.find(c => c.id === daily.data.card) : null;
+      const isToday = key === today();
+      cells.push(`<button class="cal-cell ${isToday ? 'today' : ''} ${picked === key ? 'picked' : ''}" data-cal-day="${key}" ${mood ? `style="--mc:${mood[3]}"` : ''}>
+<span class="cal-num">${d}</span>${ph[key] ? `<span class="cal-phase">${ph[key]}</span>` : ''}
+${card ? `<img src="${e(card.image)}" alt="" loading="lazy">` : ''}
+<span class="cal-marks">${mood ? `<i class="cal-mood">${mood[1]}</i>` : ''}${daily?.data.note ? '<i>✎</i>' : ''}${readBy[key] ? `<i>◈${readBy[key].length > 1 ? readBy[key].length : ''}</i>` : ''}</span></button>`);
+    }
+    // Ay özeti
+    const monthKeys = Object.keys(moodBy).filter(k => k.startsWith(`${y}-${String(m + 1).padStart(2, '0')}`));
+    const moodCounts = MOODS.map(x => [x, monthKeys.filter(k => moodBy[k] === x[0]).length]).filter(([, n]) => n);
+    const cardCount = {};
+    Object.entries(dailyBy).filter(([k]) => k.startsWith(`${y}-${String(m + 1).padStart(2, '0')}`)).forEach(([, x]) => { cardCount[x.data.card] = (cardCount[x.data.card] || 0) + 1; });
+    const top = Object.entries(cardCount).sort((a, b) => b[1] - a[1]).slice(0, 3);
+    const total = monthKeys.length || 1;
+
+    // Seçili gün
+    let detail = '';
+    if (picked) {
+      const dly = dailyBy[picked], mood = MOODS.find(x => x[0] === moodBy[picked]), reads = readBy[picked] || [];
+      const card = dly ? deck.find(c => c.id === dly.data.card) : null;
+      detail = `<div class="card pad cal-detail"><div class="eyebrow">${e(new Date(picked + 'T12:00:00').toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).toLocaleUpperCase('tr-TR'))}</div>
+${mood ? `<p class="cal-dmood" style="--mc:${mood[3]}"><span>${mood[1]}</span> ${e(mood[2])}</p>` : ''}
+${card ? `<div class="cal-dcard"><button class="mb-card" data-open-card="${e(card.id)}"><img src="${e(card.image)}" alt="${e(card.name)}"></button><div><b>${e(card.name)}</b>${dly.data.note ? `<p>“${e(dly.data.note)}”</p>` : ''}</div></div>` : ''}
+${reads.map(r => `<p class="cal-read">◈ ${e(r.data.question || 'Soru yazılmamış')} · ${r.data.cards.map(id => e(deck.find(c => c.id === id)?.name || id)).join(', ')}</p>`).join('')}
+${!mood && !card && !reads.length ? '<p class="hint">Bu gün için kayıt yok.</p>' : ''}</div>`;
+    }
+
+    return `${header('KİŞİSEL ZAMAN', 'Takvimim ▦', 'Ruh hâlin, kartların, notların ve ayın evreleri; ay ay, gün gün.')}
+<div class="card pad cal-card">
+<div class="cal-head"><button class="soft-btn" data-cal-move="-1">←</button><h2 class="card-title">${e(first.toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' }))}</h2><button class="soft-btn" data-cal-move="1" ${monthOffset >= 0 ? 'disabled' : ''}>→</button></div>
+<div class="cal-grid">${WD.map(w => `<div class="cal-wd">${w}</div>`).join('')}${cells.join('')}</div>
+<p class="hint cal-legend">● yeni ay · ◐ ilk dördün · ○ dolunay · ◑ son dördün · ✎ not · ◈ okuma. Kutu rengi o günün ruh hâli.</p>
+</div>
+${detail}
+<div class="two-col cal-summary">
+<div class="card pad"><div class="eyebrow">BU AYIN RUH HÂLİ</div>${moodCounts.length ? `<div class="cal-bars">${moodCounts.map(([x, n]) => `<div class="cal-bar"><span>${x[1]} ${e(x[2])}</span><i style="--w:${Math.round(n / total * 100)}%;--mc:${x[3]}"></i><b>${n}</b></div>`).join('')}</div>` : '<p class="hint">Bu ay henüz ruh hâli işaretlenmedi. Ana sayfadaki "Bugün nasılsın?" bölümünden başlayabilirsin.</p>'}</div>
+<div class="card pad"><div class="eyebrow">BU AYIN KARTLARI</div>${top.length ? `<div class="cal-top">${top.map(([id, n]) => { const c = deck.find(x => x.id === id); return `<button class="sym-card" data-open-card="${e(id)}"><img src="${e(c.image)}" alt=""><span><b>${e(c.name)}</b><small>${n} kez · ${e(window.AY_MEANINGS?.[id]?.anahtar.slice(0, 3).join(', ') || '')}</small></span></button>`; }).join('')}</div>` : '<p class="hint">Bu ay henüz günün kartı çekilmedi.</p>'}</div>
+</div>`;
+  }
+
+  document.addEventListener('click', ev => {
+    const d = ev.target.closest('[data-cal-day]');
+    if (d) { picked = picked === d.dataset.calDay ? null : d.dataset.calDay; render(); return; }
+    const mv = ev.target.closest('[data-cal-move]');
+    if (mv) { monthOffset = Math.min(0, monthOffset + Number(mv.dataset.calMove)); picked = null; render(); }
+  });
+
+  window.AY_VIEWS = Object.assign(window.AY_VIEWS || {}, { calendar: renderCalendar });
+  if (typeof navItems !== 'undefined' && !navItems.some(x => x[0] === 'calendar')) {
+    const i = navItems.findIndex(x => x[0] === 'readings');
+    navItems.splice(i, 0, ['calendar', '▦', 'Takvimim']);
+  }
+  if (typeof navigate === 'function') {
+    const baseNav = navigate;
+    navigate = function (v) { if (v !== 'calendar') { monthOffset = 0; picked = null; } return baseNav.apply(this, arguments); };
+  }
+})();

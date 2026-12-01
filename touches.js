@@ -172,6 +172,8 @@ ${isNative ? `<label class="motion-setting"><input id="reminderToggle" type="che
     if (event.target.id === 'reminderToggle') saveReminder(event.target.checked, document.getElementById('reminderTime')?.value || '09:00');
     if (event.target.id === 'reminderTime') saveReminder(true, event.target.value);
   });
+  // İlk açılış turundan gelen "hatırlat" isteği.
+  document.addEventListener('ay-reminder-request', ev => saveReminder(!!ev.detail?.on, ev.detail?.time || '09:00'));
   // Uygulama açılınca, ayar açıksa hatırlatmayı yeniden kur (telefon yeniden başlatıldıysa vb.).
   if (Notes) setTimeout(() => { try { if (state.settings.reminder_on) scheduleReminder(true, state.settings.reminder_time); } catch {} }, 2500);
 

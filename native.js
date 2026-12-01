@@ -387,9 +387,9 @@
   const TABS = [
     { id: 'home', icon: '✦', label: 'Bugün', views: [['home', 'Keşif']] },
     { id: 'tarot', icon: '◈', label: 'Tarot', views: [['tarot', 'Açılım'], ['library', 'Kart Atlası'], ['symbols', 'Sembol Atlası']] },
-    { id: 'sky', icon: '☽', label: 'Gökyüzü', views: [['sky', 'Gezegenler'], ['lunar', 'Ay takvimi'], ['calculator', 'Astro hesaplar']] },
+    { id: 'sky', icon: '☽', label: 'Gökyüzü', views: [['sky', 'Gezegenler'], ['lunar', 'Ay takvimi'], ['events', 'Gök olayları'], ['calculator', 'Astro hesaplar']] },
     { id: 'natal', icon: '✷', label: 'Atlasım', views: [['natal', 'Doğum haritası'], ['compare', 'Uyum haritası']] },
-    { id: 'readings', icon: '▤', label: 'Günlük', views: [['readings', 'Okumalar'], ['moonbook', 'Ay Defteri'], ['constellation', 'Takımyıldızım']] }
+    { id: 'readings', icon: '▤', label: 'Günlük', views: [['calendar', 'Takvimim'], ['readings', 'Okumalar'], ['moonbook', 'Ay Defteri'], ['constellation', 'Takımyıldızım']] }
   ];
   const tabOf = view => TABS.find(t => t.views.some(([v]) => v === view));
   const tabbar = document.createElement('nav');
