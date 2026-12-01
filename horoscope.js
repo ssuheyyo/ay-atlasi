@@ -223,8 +223,8 @@ ${Y.retro.length ? `<h3 class="ap-sub">℞ Merkür retroları</h3><div class="hs
     if (prof) { try { const ch = buildChart(prof.data); mine = signIndex(ch.points[0].lon); if (!prof.data.unknownTime) myAsc = signIndex(ch.asc); } catch (_) {} }
     if (active === null) active = mine ?? signIndex(skyAt(new Date())[0].lon);
     const s = signs[active];
-    const TABS = [['day', 'Bugün'], ['week', 'Bu hafta'], ['month', 'Bu ay'], ['year', `${hYear()} yılı`], ['profile', 'Burç profili']];
-    const body = tab === 'week' ? weekView(active, s) : tab === 'month' ? monthView(active, s) : tab === 'profile' ? profileView(active, s) : tab === 'year' ? yearView(active, s) : dayView(active, s);
+    const TABS = [['day', 'Bugün'], ['personal', '✦ Sana özel'], ['week', 'Bu hafta'], ['month', 'Bu ay'], ['year', `${hYear()} yılı`], ['profile', 'Burç profili']];
+    const body = tab === 'week' ? weekView(active, s) : tab === 'month' ? monthView(active, s) : tab === 'profile' ? profileView(active, s) : tab === 'year' ? yearView(active, s) : tab === 'personal' ? (window.AyPersonalReport ? window.AyPersonalReport() : '') : dayView(active, s);
     return `${header('GÖKYÜZÜNDEN BURÇLARA', `Burç yorumları ${G('♈')}`, 'On iki burç için günlük, haftalık ve aylık yorum, burç profili ve uyum. Genel burç yorumudur; kişisel doğum haritan için Atlasım sekmesine bak.')}
 <div class="card pad hs-picker"><div class="hs-signs">${signs.map((x, i) => `<button class="hs-sign ${i === active ? 'active' : ''}" data-hs-sign="${i}"><span>${G(x[1])}</span><small>${e(x[0])}</small>${i === mine ? '<i>Güneş</i>' : i === myAsc ? '<i>yükselen</i>' : ''}</button>`).join('')}</div></div>
 <div class="card pad hs-card letter-card">
