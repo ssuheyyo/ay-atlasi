@@ -455,17 +455,4 @@
   // Yeni renderAccount'un kullanılması için bir kez yeniden çiziyoruz.
   window.refreshAyState?.();
   if (!cloud.user && !isGuest()) showGate();
-
-  /* ---------------- Açılış ekranını (splash) kapat ----------------
-   * capacitor.config.json'da launchAutoHide:false dedik; splash, sayfa ve yazı tipleri
-   * hazır olunca burada kapatılıyor. Böylece beyaz ya da yarım çizilmiş ekran görünmez.
-   */
-  if (isNative) {
-    const SplashScreen = cap.registerPlugin('SplashScreen');
-    const fontsReady = document.fonts?.ready || Promise.resolve();
-    Promise.race([fontsReady, new Promise(r => setTimeout(r, 1500))])
-      .then(() => new Promise(r => setTimeout(r, 400)))
-      .then(() => SplashScreen.hide({ fadeOutDuration: 350 }))
-      .catch(() => {});
-  }
 })();

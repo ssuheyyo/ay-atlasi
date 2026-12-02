@@ -22,7 +22,9 @@
   <link rel="stylesheet" href="./splash.css?v=1">
 </head>
 <body data-theme="blue">
-  <script src="./splash.js?v=1"></script>
+  <!-- Yalnız uygulamada: telefon eklentilerine ulaşan @capacitor/core (registerPlugin). Sitede yüklenmez. -->
+  <script src="./core-load.js?v=1"></script>
+  <script src="./splash.js?v=3"></script>
   <div id="app" class="app-shell">
     <aside class="sidebar">
       <div class="brand"><div class="brand-icon"><img src="./icon.svg?v=2" alt=""></div><div><div class="brand-title pixel-title">ay<br>atlası</div><div class="brand-caption">TAROT • ASTROLOJİ</div></div></div>
@@ -57,7 +59,7 @@
   <script src="./vendor/supabase.js"></script>
   <script src="./sync.js?v=4"></script>
   <script src="./guest-claim.js?v=3"></script>
-  <script src="./native.js?v=18"></script>
+  <script src="./native.js?v=19"></script>
   <script src="./touches.js?v=3"></script>
   <script src="./ritual.js?v=3"></script>
   <script src="./moonbook.js?v=3"></script>

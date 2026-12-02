@@ -26,11 +26,11 @@
   document.body.appendChild(el);
   let gone = false;
   const close = () => { if (gone) return; gone = true; hideNative(); el.classList.add('sp-out'); setTimeout(() => el.remove(), 600); };
-  // Yazı tipi gelince (en çok 0,6 sn) telefonun ekranını kaldır; telefonun ekranı kalkar.
-  Promise.race([document.fonts?.load?.("30px 'Cinzel Decorative'") || 0, new Promise(r => setTimeout(r, 600))]).catch(() => {}).then(() => { el.classList.add('sp-on'); hideNative(); });
-  // En az 2,2 sn görünür; sayfa geç yüklenirse onu bekler, ama 6 saniyeyi asla geçmez.
+  // Yazı tipi gelince (en çok 0,6 sn) yazılar belirir ve telefonun kendi açılış ekranı kalkar.
+  const shown = Promise.race([document.fonts?.load?.("30px 'Cinzel Decorative'") || 0, new Promise(r => setTimeout(r, 600))]).catch(() => {}).then(() => { el.classList.add('sp-on'); hideNative(); });
+  // Yazılar belirdikten sonra en az 2,2 sn görünür; sayfa geç yüklenirse onu bekler, ama 6 saniyeyi asla geçmez.
   const loaded = new Promise(r => document.readyState === 'complete' ? r() : addEventListener('load', r));
-  Promise.all([loaded, new Promise(r => setTimeout(r, 2200))]).then(close);
+  Promise.all([loaded, shown.then(() => new Promise(r => setTimeout(r, 2200)))]).then(close);
   setTimeout(close, 6000);
   el.addEventListener('click', close);
 })();
