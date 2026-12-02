@@ -7,11 +7,13 @@
  */
 (() => {
   // Taslak hesaba özeldir: her hesabın ve misafirin anahtarı ayrı.
-  const key = () => { const u = window.ayStorageUser?.(); return 'ay_tarot_resume' + (u ? '-' + u : ''); };
+  const key = () => { const u = window.ayStorageUser?.(); return 'ay_tarot_resume-' + (u || 'misafir'); };
+  // Eski sürümün ortak taslağının sahibi bilinemez: kimseye gösterilmez, 24 saati dolunca silinir.
+  try { const o = JSON.parse(localStorage.getItem('ay_tarot_resume') || 'null'); if (o && !(Date.now() - o.at < 24 * 3600e3)) localStorage.removeItem('ay_tarot_resume'); } catch (_) {}
   const TTL = 24 * 3600e3;
   const FIELDS = ['mode', 'spreadType', 'optA', 'optB', 'stage', 'question', 'note', 'spread', 'selected', 'revealed', 'orient'];
   const get = () => { try { return JSON.parse(localStorage.getItem(key()) || 'null'); } catch (_) { return null; } };
-  const put = v => { try { v ? localStorage.setItem(key(), JSON.stringify(v)) : localStorage.removeItem(key()); } catch (_) {} };
+  const put = (v, k = key()) => { try { v ? localStorage.setItem(k, JSON.stringify(v)) : localStorage.removeItem(k); } catch (_) {} };
   let restored = false, last = '', savedSig = '';
   const sig = () => { const m = {}; FIELDS.forEach(k => { m[k] = mystic[k]; }); return { m, str: JSON.stringify(m) }; };
 
@@ -28,7 +30,7 @@
     if (restored || typeof mystic === 'undefined') return;
     restored = true;
     const s = get();
-    if (!s || Date.now() - s.at > TTL || !s.m || s.m.stage === 'ready') return;
+    if (!s || Date.now() - s.at > TTL || !s.m || (s.m.stage === 'ready' && !(s.m.question || '').trim())) return;
     // Karıştırma animasyonu yarıda kaldıysa desteyi durdurma aşamasından sürdür
     if (s.m.stage === 'shuffling') s.m.stage = 'ready';
     FIELDS.forEach(k => { if (k in s.m) mystic[k] = s.m[k]; });
@@ -51,8 +53,12 @@
   // Okuma kaydedilince ya da baştan başlanınca temizle
   document.addEventListener('click', ev => {
     const b = ev.target.closest('[data-ritual]'); if (!b) return;
-    if (b.dataset.ritual === 'save') savedSig = sig().str;
-    if (b.dataset.ritual === 'save' || b.dataset.ritual === 'reset') setTimeout(() => { put(null); last = ''; }, 50);
+    if (b.dataset.ritual === 'reset') { const k = key(); setTimeout(() => { put(null, k); if (k === key()) last = ''; }, 50); }
+  });
+  // Taslak, okuma gerçekten yazılınca silinir (yer dolu olup kayıt başarısız olursa durur).
+  window.addEventListener('ay-data-change', ev => {
+    if (ev.detail?.item?.kind !== 'tarot_reading' || ev.detail.item.deleted || typeof mystic === 'undefined') return;
+    savedSig = sig().str; put(null); last = '';
   });
   document.addEventListener('input', ev => { if (ev.target.id === 'tarotQuestion') setTimeout(snapshot, 0); });
   // Kart seçimi sayfayı yeniden çizmeden yapılır; seçimden hemen sonra da sakla

@@ -22,6 +22,22 @@
     }
     return map;
   }
+  // Eski işaretleri bir kez açık sahiplik listesine çevir; yoksa kutusu silinmiş bir hesabın
+  // işareti, sonradan yazılan misafir kayıtlarını da sonsuza dek kilitlerdi.
+  function settle() {
+    const old = [];
+    for (let i = 0; i < localStorage.length; i++) if (localStorage.key(i)?.startsWith(OLD_FLAG)) old.push(localStorage.key(i));
+    if (!old.length) return;
+    try { localStorage.setItem(CLAIMS, JSON.stringify(owners())); old.forEach(k => localStorage.removeItem(k)); } catch (_) {}
+  }
+  window.ayStorageReady?.then(settle);
+  // Misafirken silinen kaydın sahipliği de biter; aynı kimlikle yeniden yazılan kayıt yenidir.
+  window.addEventListener('ay-data-change', event => {
+    const d = event.detail || {};
+    if (d.user !== null || d.type !== 'item' || !d.item.deleted) return;
+    const map = json(CLAIMS);
+    if (map?.[d.item.id]) { delete map[d.item.id]; try { localStorage.setItem(CLAIMS, JSON.stringify(map)); } catch (_) {} }
+  });
   function claimable() { const own = owners(); return guest().filter(x => !own[x.id]); }
 
   // Önce bulut okunur; hesapta ne olduğu bilinmeden hiçbir şey eklenmez.
@@ -43,5 +59,5 @@
     }
     return { added: add.length, skipped: all.length - add.length };
   }
-  window.AyGuest = { claimable, claim, declined: uid => localStorage.getItem(NO + uid) === '1', decline: uid => localStorage.setItem(NO + uid, '1') };
+  window.AyGuest = { claimable, settle, claim, declined: uid => localStorage.getItem(NO + uid) === '1', decline: uid => localStorage.setItem(NO + uid, '1') };
 })();

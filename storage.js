@@ -40,7 +40,7 @@
   window.ayStorageUser = () => activeKey === KEY ? null : activeKey.slice(KEY.length + 6);
   window.peekAyGuestData = () => { try { return JSON.parse(localStorage.getItem(KEY) || localStorage.getItem(OLD_KEY) || 'null'); } catch (_) { return null; } };
   function read(activeKey) {
-    try { const data = JSON.parse(localStorage.getItem(activeKey) || (activeKey === KEY ? localStorage.getItem(OLD_KEY) : null) || 'null'); if (data && Array.isArray(data.items) && data.settings) return data; } catch (_) {}
+    try { const data = JSON.parse(localStorage.getItem(activeKey) || (activeKey === KEY ? localStorage.getItem(OLD_KEY) : null) || 'null'); if (data && Array.isArray(data.items) && data.settings) { data.items.forEach(x => { if (x?.deleted) x.data = {}; }); return data; } } catch (_) {}
     return { items: [], settings: { theme: 'red', motion: true }, settingsUpdated: 0 };
   }
   function writeBox(activeKey, data) {
@@ -62,6 +62,8 @@
     }
     if (path === 'replace_settings') {
       if (!body || typeof body.settings !== 'object') throw Error('Geçersiz ayarlar');
+      // Bu arada cihazda daha yeni bir ayar yapıldıysa buluttan gelen eskisi onu ezmez.
+      if ((Number(body.updated) || 0) < (db.settingsUpdated || 0)) return { settings: { ...db.settings }, updated: db.settingsUpdated };
       db.settings = { ...body.settings }; db.settingsUpdated = Number(body.updated) || 0;
       write(db); changed({ type: 'settings', settings: { ...db.settings }, updated: db.settingsUpdated });
       return { settings: { ...db.settings }, updated: db.settingsUpdated };
@@ -75,15 +77,16 @@
     }
     if (path === 'delete') {
       const item = db.items.find(x => x.id === body?.id);
-      if (item) { item.deleted = true; item.updated = Date.now() / 1000; write(db); changed({ type: 'item', item }); }
+      if (item) { item.deleted = true; item.data = {}; /* silinen metin ne burada ne bulutta kalsın */ item.updated = Date.now() / 1000; write(db); changed({ type: 'item', item }); }
       return { ok: true };
     }
     if (path === 'export') return { format: 'ay-atlasi-1', exported: new Date().toISOString(), ...db };
     if (path === 'import') {
       if (!['ay-atlasi-1', 'lunara-defter-1', 'piksel-defter-1'].includes(body?.format) || !Array.isArray(body.items)) throw Error('Desteklenmeyen yedek dosyası');
       let merged = 0;
-      for (const item of body.items) {
+      for (let item of body.items) {
         if (!item || typeof item.id !== 'string' || typeof item.kind !== 'string' || typeof item.data !== 'object') continue;
+        if (item.deleted) item = { ...item, data: {} }; // eski yedekteki silinmiş metin geri gelmesin
         const index = db.items.findIndex(x => x.id === item.id);
         if (index < 0) { db.items.push(item); merged++; }
         else if ((item.updated || 0) > (db.items[index].updated || 0)) { db.items[index] = item; merged++; }

@@ -222,13 +222,20 @@
     if (Sync.state.status !== 'ok') throw new Error(Sync.state.error);
   }
 
+  // Hesaptan çıkarken ekran kilitlenir: bekleme sırasında açık formdan yazılan bir not misafir
+  // kutusuna düşmesin. Profil, başka sekme başka hesaba geçtiyse silinmez.
+  function leave(uid) {
+    document.body.inert = true;
+    if (typeof state !== 'undefined') state.items = [];
+    document.getElementById('content')?.replaceChildren();
+    if (readAccount()?.uid === uid) { writeAccount(null); setGuest(false); }
+    cloud.user = null;
+  }
   async function signOut() {
+    leave(cloud.user?.uid);
     try { if (isNative && configured) { await initialize(); await SocialLogin.logout({ provider: 'google' }); } } catch {}
     try { if (!isNative) window.google?.accounts?.id?.disableAutoSelect(); } catch {}
     await window.AySync?.signOut();
-    cloud.user = null;
-    writeAccount(null);
-    setGuest(false);
     // Sayfayı yeniden yüklemek bellekteki her şeyi (açık kayıt, yarım açılım, form) boşaltır;
     // sıradaki kişi önceki hesabın ekranda kalan bilgisini göremez.
     location.reload();
@@ -244,9 +251,9 @@
     const restoredUser = readAccount();
     if (!cloud.user && restoredUser) { cloud.user = restoredUser; if (restoredUser.sbId) window.setAyStorageUser?.(restoredUser.sbId); hideGate(); window.refreshAyState?.(); }
     if (!cloud.user?.sbId || !window.AySync?.configured) return;
-    const sbUser = await window.AySync.currentUser();
-    if (sbUser?.id === cloud.user.sbId) { await window.AySync.attach(sbUser.id); offerGuest(sbUser.id); }
-    else window.dispatchEvent(new CustomEvent('ay-sync-status'));
+    const uid = cloud.user.sbId;
+    await window.AySync.resume(uid);
+    offerGuest(uid);
   })();
   // Eşitleme durumu değişince Hesabım sayfası açıksa yeniden çiz.
   window.addEventListener('ay-sync-status', () => { if (document.querySelector('.account-panel')) window.refreshAyState?.(); });
@@ -266,7 +273,7 @@
     const st = sync?.state || {};
     const time = st.lastSync ? new Date(st.lastSync).toLocaleString('tr-TR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '';
     const syncLine = !synced ? '✦ Kayıtların bu cihazda saklanıyor'
-      : st.status === 'syncing' ? '☾ Kayıtlar eşitleniyor…'
+      : st.status === 'syncing' || st.status === 'idle' ? '☾ Kayıtlar eşitleniyor…'
       : st.status === 'error' || st.status === 'offline' ? `Eşitleme bekliyor: ${esc(st.error)}`
       : `✦ Kayıtların hesabınla eşitleniyor${time ? ' · son eşitleme ' + esc(time) : ''}`;
     const body = user
@@ -347,11 +354,13 @@
       if (!confirm('Hesabın ve buluttaki tüm kayıtların kalıcı olarak silinecek. Bu işlem geri alınamaz. Devam edilsin mi?')) return;
       del.disabled = true;
       try {
+        const uid = cloud.user?.uid;
+        document.body.inert = true;
         await window.AySync.deleteAccount();
+        leave(uid);
         try { if (isNative && configured) { await initialize(); await SocialLogin.logout({ provider: 'google' }); } } catch {}
-        cloud.user = null; writeAccount(null); setGuest(false);
         location.reload();
-      } catch (error) { toast('Hesap silinemedi. İnternet bağlantını kontrol edip tekrar dene.'); del.disabled = false; }
+      } catch (error) { toast('Hesap silinemedi. İnternet bağlantını kontrol edip tekrar dene.'); document.body.inert = false; del.disabled = false; }
       return;
     }
     // Uygulamada tarayıcı indirmesi (a.download) çalışmaz. Yedek dosyasını önce

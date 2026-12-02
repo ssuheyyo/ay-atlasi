@@ -20,10 +20,11 @@
  */
 (() => {
   const CFG = window.AY_AUTH_CONFIG || {};
+  const AUTH_KEY = 'sb-ay-atlasi-auth';
   const configured = !!(CFG.supabaseUrl && CFG.supabaseKey && window.supabase?.createClient);
   const sb = configured
     ? window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey, {
-        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: 'sb-ay-atlasi-auth' }
+        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: AUTH_KEY }
       })
     : null;
 
@@ -33,6 +34,7 @@
 
   const state = { status: configured ? 'idle' : 'unconfigured', error: '', lastSync: Number(localStorage.getItem(LAST_KEY)) || 0 };
   let userId = null;          // Supabase kullanıcı kimliği (uuid)
+  let wanted = null;          // Bağlanması gereken hesap; oturum henüz okunamadıysa userId boş kalır.
   let running = null;
   let again = false;
 
@@ -54,7 +56,8 @@
   }
 
   async function syncNow() {
-    if (!sb || !userId) return;
+    if (!sb) return;
+    if (!userId && !(wanted && await reattach())) return;
     if (running) { again = true; return running; }
     running = (async () => {
       // Bu tur baştan sona tek hesaba aittir: kutu, satırlar ve sorgular uid'ye sabitlenir.
@@ -163,22 +166,36 @@
   }
 
   // Oturum açılınca: bu kullanıcıya ait yerel kutuya geç (storage.js) ve eşitle.
+  // Açılışta: oturum okunur okunmaz bağlan. İnternet yoksa ağ dönünce, uygulama öne gelince ve
+  // dakikada bir syncNow aynı yoldan yeniden dener.
+  async function resume(id) { wanted = id; window.setAyStorageUser?.(id); await syncNow(); }
+  async function reattach() {
+    const id = wanted;
+    let session = null, failed = null;
+    try { const r = await sb.auth.getSession(); session = r.data?.session; failed = r.error; } catch (error) { failed = error; }
+    if (wanted !== id) return false;
+    if (userId) return true;
+    if (session?.user?.id === id) { userId = id; window.setAyStorageUser?.(id); return true; }
+    if (!session && failed) set('offline', 'Bağlantı bekleniyor; kayıtların bu cihazda duruyor.');
+    else set('error', message('session'));
+    return false;
+  }
+
   async function attach(id) {
-    userId = id || null;
+    wanted = userId = id || null;
     window.setAyStorageUser?.(userId);
     if (userId) { if (running) await running; await syncNow(); } else set(configured ? 'idle' : 'unconfigured');
   }
 
-  async function currentUser() {
-    if (!sb) return null;
-    const { data } = await sb.auth.getSession();
-    return data.session?.user || null;
-  }
-
   async function signOut() {
-    userId = null;
+    const uid = wanted;
+    wanted = userId = null;
     window.setAyStorageUser?.(null);
-    try { await sb?.auth.signOut(); } catch {}
+    // Saklı oturum hâlâ bu hesabınsa (başka sekmede başkası girmediyse) beklemeden kaldır;
+    // sunucudaki iptal isteği de o hesabın kendi anahtarıyla gider. Diğer cihazlar açık kalır.
+    let mine = null;
+    try { const s = JSON.parse(localStorage.getItem(AUTH_KEY) || 'null'); if (s && (!uid || s.user?.id === uid)) { mine = s.access_token; localStorage.removeItem(AUTH_KEY); } } catch {}
+    try { if (mine) await sb.auth.admin.signOut(mine, 'local'); } catch {}
     set(configured ? 'idle' : 'unconfigured');
   }
 
@@ -187,7 +204,11 @@
   async function deleteAccount() {
     if (!sb || !userId) throw Error('Önce giriş yap.');
     const uid = userId;
-    const { error } = await sb.rpc('delete_my_account');
+    // İstek, ekranda görünen hesabın kendi anahtarıyla gider. Başka sekmede başka hesaba
+    // girilmişse silme yapılmaz; yoksa sunucu o hesabı silerdi.
+    const { data } = await sb.auth.getSession();
+    if (data?.session?.user?.id !== uid || userId !== uid) throw Error('Oturum değişti. Yeniden giriş yap.');
+    const { error } = await sb.rpc('delete_my_account').setHeader('Authorization', `Bearer ${data.session.access_token}`);
     if (error) throw error;
     if (userId === uid) userId = null; // süren eşitleme silinen kutuyu yeniden yazmasın
     const key = `ay-atlasi-v1-user-${uid}`;
@@ -195,5 +216,5 @@
     await signOut();
   }
 
-  window.AySync = { configured, state, get userId() { return userId; }, makeNonce, signInWithGoogleToken, attach, currentUser, syncNow, signOut, deleteAccount };
+  window.AySync = { configured, state, get userId() { return userId; }, makeNonce, signInWithGoogleToken, attach, resume, syncNow, signOut, deleteAccount };
 })();
