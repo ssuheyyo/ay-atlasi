@@ -31,11 +31,16 @@
     season: ['✺', 'Mevsim', '#a9c9a4'], retro: ['℞', 'Retro', '#c3a8e6'], direct: ['↻', 'İleri', '#9fc3d8'], ingress: ['➝', 'Burç geçişi', '#e5c486']
   };
 
+  // İki tarih arasındaki yerel takvim günü farkı ("yarın" = takvimde ertesi gün).
+  const dayDiff = (a, b) => Math.round((new Date(a).setHours(0, 0, 0, 0) - new Date(b).setHours(0, 0, 0, 0)) / DAY);
   let cache = null;
   function compute() {
-    const key = today();
-    if (cache?.key === key) return cache.list;
-    const A = window.Astronomy, start = new Date(), end = new Date(start.getTime() + 365 * DAY), list = [];
+    // Geniş aralık UTC gününe ve zodyağa göre önbelleklenir; gösterilecek kısım her çağrıda süzülür.
+    const now = Date.now(), base = Math.floor(now / DAY) * DAY, key = `${base}:${!!window.AyZodiac?.sidereal()}`;
+    const from = new Date(now).setHours(0, 0, 0, 0), to = now + 365 * DAY;
+    const visible = all => all.filter(x => x.date >= from && x.date < to);
+    if (cache?.key === key) return visible(cache.list);
+    const A = window.Astronomy, start = new Date(base - DAY), end = new Date(base + 367 * DAY), list = [];
     const moonSign = d => signIndex(astronomyPosition('Moon', d));
     const sunSign = d => signIndex(astronomyPosition('Sun', d));
     // Yeni ay / dolunay
@@ -65,43 +70,53 @@
     } catch (_) {}
     // Mevsimler
     try {
-      for (const y of [start.getFullYear(), start.getFullYear() + 1]) {
+      for (const y of [start.getUTCFullYear(), start.getUTCFullYear() + 1]) {
         const s = A.Seasons(y);
         [[s.mar_equinox, 'İlkbahar ekinoksu', 'Gece ile gündüz eşitleniyor; Güneş Koç burcuna geçiyor. Astrolojik yılın başlangıcı.'],
          [s.jun_solstice, 'Yaz gündönümü', 'Yılın en uzun günü; Güneş Yengeç burcuna geçiyor.'],
          [s.sep_equinox, 'Sonbahar ekinoksu', 'Gece ile gündüz yeniden eşit; Güneş Terazi burcuna geçiyor. Denge zamanı.'],
          [s.dec_solstice, 'Kış gündönümü', 'Yılın en uzun gecesi; Güneş Oğlak burcuna geçiyor. Işık yeniden büyümeye başlıyor.']]
-          .forEach(([t, title, text]) => { if (window.AyZodiac?.sidereal()) text = text.replace(/;? ?Güneş \S+ burcuna geçiyor\.?/, '.').replace('..', '.'); if (t.date >= start && t.date < end) list.push({ type: 'season', date: t.date, sign: sunSign(t.date), title, text }); });
+          .forEach(([t, title, text], q) => { const season = q * 3; if (window.AyZodiac?.sidereal()) text = text.replace(/;? ?Güneş \S+ burcuna geçiyor\.?/, '.').replace('..', '.'); if (t.date >= start && t.date < end) list.push({ type: 'season', date: t.date, sign: window.AyZodiac?.sidereal() ? sunSign(t.date) : season, title, text }); });
       }
     } catch (_) {}
-    // Retrolar ve burç geçişleri (günlük tarama)
-    const bodies = ['Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto'];
-    const prev = {}, prevSign = {};
-    for (let d = 0; d <= 366; d++) {
-      const date = new Date(start.getTime() + d * DAY);
-      for (const b of [...bodies, 'Sun']) {
-        const lon = astronomyPosition(b, date);
-        if (b !== 'Sun' && prev[b] !== undefined) {
-          const sp = ((lon - prev[b].lon + 540) % 360) - 180;
-          if (prev[b].sp !== undefined && Math.sign(sp) !== Math.sign(prev[b].sp) && d > 1) {
-            const retro = sp < 0;
-            list.push({ type: retro ? 'retro' : 'direct', date, sign: signIndex(lon), body: b,
-              title: `${PN[b]} ${retro ? 'retroya başlıyor' : 'ileri dönüyor'} · ${signs[signIndex(lon)][0]}`,
-              text: retro ? `${PN[b]} geri hareket ediyor gibi görünüyor: ${RETRO_TXT[b]}` : `${PN[b]} yeniden ileri gidiyor; geri dönüş döneminde düşündüklerin artık harekete geçebilir.` });
-          }
-          prev[b] = { lon, sp };
-        } else prev[b] = { lon };
-        if (['Sun', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto'].includes(b)) {
-          const si = signIndex(lon);
-          if (prevSign[b] !== undefined && si !== prevSign[b] && !(b === 'Sun' && [0, 3, 6, 9].includes(si)))
-            list.push({ type: 'ingress', date, sign: si, body: b, title: `${PN[b]} ${DAT[si]} geçiyor`, text: `${PN[b]} ${LOC()[si]}: ${signs[si][4]} temaları ${b === 'Sun' ? 'önümüzdeki bir ay boyunca' : ['Mercury', 'Venus'].includes(b) ? 'birkaç hafta boyunca' : b === 'Mars' ? 'yaklaşık bir buçuk ay' : 'uzun bir süre'} öne çıkıyor.` });
-          prevSign[b] = si;
+    // Retrolar ve burç geçişleri: UTC gününe sabit tarama kaba aralığı bulur, ikiye bölme
+    // (bisection) kesin anı. Böylece sonuç hesabın yapıldığı saate göre değişmez.
+    const sid = !!window.AyZodiac?.sidereal();
+    const wrap = x => ((x + 540) % 360 + 360) % 360 - 180; // işaretli açı farkı (359° → 0° güvenli)
+    const bisect = (f, a, b) => { const sa = Math.sign(f(a)); for (let i = 0; i < 24; i++) { const m = (a + b) / 2; if (Math.sign(f(m)) === sa) a = m; else b = m; } return b; };
+    // Adım gezegenin hızına göre: bir adımda 30°'den az yol alır ve en çok bir kez yön değiştirir.
+    const STEP = { Mercury: 2, Venus: 3, Mars: 4 }, SPAN = 372;
+    for (const b of ['Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto', 'Sun']) {
+      const step = (STEP[b] || (b === 'Sun' ? 8 : 6)) * DAY, N = Math.ceil(SPAN * DAY / step), t0 = start.getTime() - step;
+      const at = t => astronomyPosition(b, new Date(t)), speed = t => wrap(at(t + 36e5) - at(t - 36e5));
+      const L = Array.from({ length: N + 1 }, (_, i) => at(t0 + i * step)), stations = [];
+      if (b !== 'Sun') for (let i = 1; i < N; i++) {
+        const before = wrap(L[i] - L[i - 1]), after = wrap(L[i + 1] - L[i]);
+        if (Math.sign(before) === Math.sign(after)) continue;
+        const p = t0 + (i - 1) * step, q = t0 + (i + 1) * step;
+        if (Math.sign(speed(p)) === Math.sign(speed(q))) continue;
+        const t = bisect(speed, p, q), retro = after < 0, si = signIndex(at(t));
+        stations.push(t);
+        list.push({ type: retro ? 'retro' : 'direct', date: new Date(t), sign: si, body: b,
+          title: `${PN[b]} ${retro ? 'retroya başlıyor' : 'ileri dönüyor'} · ${signs[si][0]}`,
+          text: retro ? `${PN[b]} geri hareket ediyor gibi görünüyor: ${RETRO_TXT[b]}` : `${PN[b]} yeniden ileri gidiyor; geri dönüş döneminde düşündüklerin artık harekete geçebilir.` });
+      }
+      for (let i = 0; i < N; i++) {
+        // Aynı aralıkta burca girip geri çıkabilir: aralığı durağanlık anından böl, her parça tek yönlüdür.
+        const cuts = [t0 + i * step, ...stations.filter(t => t > t0 + i * step && t < t0 + (i + 1) * step), t0 + (i + 1) * step];
+        for (let k = 0; k + 1 < cuts.length; k++) {
+          const p = cuts[k], q = cuts[k + 1], lp = k ? at(p) : L[i], move = wrap((k + 2 < cuts.length ? at(q) : L[i + 1]) - lp), lq = lp + move;
+          const edge = move > 0 ? (Math.floor(lp / 30) + 1) * 30 : (Math.ceil(lp / 30) - 1) * 30;
+          if (move > 0 ? lq < edge : lq >= edge) continue;
+          const si = signIndex((((move > 0 ? edge : edge - 30) + 15) % 360 + 360) % 360);
+          if (b === 'Sun' && !sid && [0, 3, 6, 9].includes(si)) continue; // mevsim olayı olarak zaten var
+          list.push({ type: 'ingress', date: new Date(bisect(t => wrap(at(t) - edge) || 1e-9, p, q)), sign: si, body: b, title: `${PN[b]} ${DAT[si]} geçiyor`, text: `${PN[b]} ${LOC()[si]}: ${signs[si][4]} temaları ${b === 'Sun' ? 'önümüzdeki bir ay boyunca' : ['Mercury', 'Venus'].includes(b) ? 'birkaç hafta boyunca' : b === 'Mars' ? 'yaklaşık bir buçuk ay' : 'uzun bir süre'} öne çıkıyor.` });
         }
       }
     }
     list.sort((a, b) => a.date - b.date);
     cache = { key, list };
-    return list;
+    return visible(list);
   }
 
   function houseOf(si) {
@@ -119,7 +134,7 @@
       const mo = x.date.toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' });
       const head = mo !== lastMonth ? `<h3 class="ev-month">${e(mo)}</h3>` : ''; lastMonth = mo;
       const t = TYPES[x.type], h = houseOf(x.sign);
-      const days = Math.round((x.date - new Date()) / DAY);
+      const days = dayDiff(x.date, new Date());
       return `${head}<div class="ev-item" style="--ec:${t[2]}"><div class="ev-date"><b>${x.date.getDate()}</b><small>${e(x.date.toLocaleDateString('tr-TR', { weekday: 'short' }))}</small></div>
 <div class="ev-glyph">${t[0]}</div><div class="ev-text"><b>${e(x.title)}</b><p>${e(x.text)}</p>${h !== null ? `<p class="ev-house">Haritanda ${h + 1}. ev · ${e(houseTopics[h])}</p>` : ''}<small>${days <= 0 ? 'Bugün' : days === 1 ? 'Yarın' : `${days} gün sonra`} · ${e(x.date.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }))}</small></div></div>`;
     }).join('');
@@ -171,5 +186,5 @@ ${native ? `<label class="motion-setting"><input id="evRemind" type="checkbox" $
     const i = navItems.findIndex(x => x[0] === 'lunar');
     navItems.splice(i + 1, 0, ['events', '✺', 'Gök olayları']);
   }
-  window.AyEvents = { compute };
+  window.AyEvents = { compute, dayDiff };
 })();

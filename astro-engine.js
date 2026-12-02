@@ -190,15 +190,6 @@ ${mids.length ? `<div class="card pad"><h2 class="card-title">◎ Orta noktalar<
     const t = document.getElementById('birthForm')?.elements.time;
     if (t && ev.target.checked) t.value = '12:00';
   });
-  // Form kaydedilince unknownTime bayrağını profile yaz
-  document.addEventListener('submit', () => {
-    const flag = document.getElementById('unknownTime')?.checked;
-    setTimeout(async () => {
-      const p = profileItem();
-      if (p && !!p.data.unknownTime !== !!flag) await save('birth_profile', { ...p.data, unknownTime: !!flag }, p.id);
-    }, 400);
-  }, true);
-
   if (typeof render === 'function') {
     const base = render;
     render = function () { const out = base.apply(this, arguments); enhance(); addUnknownToggle(); return out; };

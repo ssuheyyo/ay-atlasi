@@ -9,7 +9,7 @@
  * Döngü boyunca çekilen günün kartları ve notlar, okumalar sayfada toplanır; sonunda
  * bir "Ay Yolculuğu Özeti" çıkar. Evre zamanları Astronomy Engine ile gerçekten hesaplanır.
  *
- * Kayıtlar 'moon_cycle' türünde, kimliği moon-<yeni ay tarihi> olan tek bir öğede tutulur;
+ * Kayıtlar 'moon_cycle' türünde, kimliği moon-<yeni ayın UTC tarihi> olan tek bir öğede tutulur;
  * bu yüzden eşitleme ve yedekleme ile otomatik taşınır.
  * Yeni sayfa ('moonbook') app.js'teki AY_VIEWS kancasıyla eklenir; menüde ve
  * Günlük sekmesinde görünür.
@@ -55,9 +55,22 @@
     const end = A.SearchMoonPhase(0, new Date(start.getTime() + DAY), 40).date;
     let current = 0;
     times.forEach((tm, i) => { if (tm <= date) current = i; });
-    return { id: `moon-${iso(start)}`, start, end, times, current, progress: Math.min(1, (date - start) / (end - start)) };
+    // Kimlik, yeni ayın UTC tarihidir: her saat diliminde aynı döngü aynı kimliği alır.
+    return { id: `moon-${start.toISOString().slice(0, 10)}`, start, end, times, current, progress: Math.min(1, (date - start) / (end - start)) };
   }
 
+  // Eski sürüm kimliği yerel tarihten alıyordu; kimlikteki güne en yakın (±36 saat) yeni ay o döngüdür.
+  const noon = id => { const t = Date.parse(String(id).slice(5) + 'T12:00:00Z'); return Number.isNaN(t) ? null : t; };
+  function cycleOf(id) {
+    const t = noon(id); if (t === null) return null;
+    const m = window.Astronomy.SearchMoonPhase(0, new Date(t - 1.5 * DAY), 3);
+    return cycleAt(new Date(m ? m.date.getTime() + 1000 : t + 2 * DAY));
+  }
+  // Bu döngünün kaydı: önce yeni kimlik, yoksa eski kimlikli olan. Kayıtlar yeniden adlandırılmaz.
+  function entryOf(cycle) {
+    const same = (typeof state !== 'undefined' ? state.items : []).filter(x => x.kind === 'moon_cycle' && !x.deleted && noon(x.id) !== null && Math.abs(noon(x.id) - cycle.start) <= 1.5 * DAY);
+    return same.find(x => x.id === cycle.id) || same.sort((a, b) => a.id.localeCompare(b.id))[0] || null;
+  }
   const entryFor = id => (typeof state !== 'undefined' ? state.items.find(x => x.id === id && !x.deleted) : null);
 
   /* ---------- Sayfa ---------- */
@@ -67,9 +80,13 @@
   function renderMoonbook() {
     const now = new Date();
     const cur = cycleAt(now);
-    const cycle = viewCycle ? (() => { const d = new Date(viewCycle.slice(5) + 'T12:00:00'); const c = cycleAt(new Date(d.getTime() + 2 * DAY)); c.current = 3; c.progress = 1; return c; })() : cur;
-    const isPast = !!viewCycle;
-    const entry = entryFor(cycle.id);
+    const seen = viewCycle ? cycleOf(viewCycle) : null;
+    if (!seen) viewCycle = null;
+    const cycle = !seen ? cur : Math.abs(seen.start - cur.start) < DAY ? cur : Object.assign(seen, { current: 3, progress: 1 });
+    const isPast = cycle !== cur, inArchive = !!viewCycle;
+    const curEntry = entryOf(cur), curId = curEntry?.id || cur.id;
+    const entry = inArchive ? entryFor(viewCycle) : curEntry;
+    const entryId = inArchive ? viewCycle : curId;
     const data = entry?.data || {};
     const active = openPhase ?? cycle.current;
 
@@ -85,13 +102,13 @@
 <div class="eyebrow">${p.name.toLocaleUpperCase('tr-TR')} · ${p.title.toLocaleUpperCase('tr-TR')}</div>
 <h2 class="card-title">${p.glyph} ${p.title}</h2>
 <p class="mb-lead"><em>${p.lead}</em> <span class="hint">${niceTime(cycle.times[active])}</span></p>
-<form id="mbForm" data-mb-key="${p.key}">
+<form id="mbForm" data-mb-key="${p.key}" data-mb-id="${e(entryId)}">
 ${p.qs.map(([k, q]) => `<div class="form-field"><label for="mb-${k}">${e(q)}</label><textarea id="mb-${k}" name="${k}" rows="3" maxlength="1500">${e(answers[k] || '')}</textarea></div>`).join('')}
 <button class="primary-btn" type="submit">▣ ${p.name} sayfasını kaydet</button>
 </form></div>`;
 
     // Döngü içindeki günün kartları ve okumalar
-    const inCycle = x => { const d = x.data?.date ? new Date(x.data.date + 'T12:00:00') : new Date(x.updated * 1000); return d >= cycle.start && d < cycle.end; };
+    const inCycle = x => { if (x.data?.date) return x.data.date >= iso(cycle.start) && x.data.date < iso(cycle.end); const d = new Date(x.updated * 1000); return d >= cycle.start && d < cycle.end; };
     const dailies = live('daily_card').filter(inCycle).sort((a, b) => a.data.date.localeCompare(b.data.date));
     const readings = live('tarot_reading').filter(inCycle);
     const notes = dailies.filter(x => x.data.note).length;
@@ -108,11 +125,11 @@ ${['full', 'last'].map(k => { const ph = PHASES.find(x => x.key === k); const v 
 </div>`;
 
     // Arşiv
-    const past = (typeof state !== 'undefined' ? state.items : []).filter(x => x.kind === 'moon_cycle' && !x.deleted && x.id !== cur.id).sort((a, b) => b.id.localeCompare(a.id));
-    const archive = past.length || isPast ? `<div class="card pad mb-archive"><div class="eyebrow">GEÇMİŞ DÖNGÜLER</div>
-<div class="atlas-filters">${isPast ? '<button class="soft-btn" data-mb-cycle="">← Bu döngüye dön</button>' : ''}${past.map(x => `<button class="soft-btn ${x.id === viewCycle ? 'active' : ''}" data-mb-cycle="${e(x.id)}">${e(nice(new Date(x.id.slice(5) + 'T12:00:00')))}${x.data?.new?.niyet ? ' · ' + e(x.data.new.niyet.slice(0, 24)) : ''}</button>`).join('')}</div></div>` : '';
+    const past = (typeof state !== 'undefined' ? state.items : []).filter(x => x.kind === 'moon_cycle' && !x.deleted && x.id !== curId && noon(x.id) !== null).sort((a, b) => b.id.localeCompare(a.id));
+    const archive = past.length || inArchive ? `<div class="card pad mb-archive"><div class="eyebrow">GEÇMİŞ DÖNGÜLER</div>
+<div class="atlas-filters">${inArchive ? '<button class="soft-btn" data-mb-cycle="">← Bu döngüye dön</button>' : ''}${past.map(x => `<button class="soft-btn ${x.id === viewCycle ? 'active' : ''}" data-mb-cycle="${e(x.id)}">${e(nice(new Date(x.id.slice(5) + 'T12:00:00')))}${x.data?.new?.niyet ? ' · ' + e(x.data.new.niyet.slice(0, 24)) : ''}</button>`).join('')}</div></div>` : '';
 
-    const days = Math.max(0, Math.ceil((cycle.end - now) / DAY));
+    const days = Math.max(0, Math.round((new Date(cycle.end).setHours(0, 0, 0, 0) - new Date(now).setHours(0, 0, 0, 0)) / DAY));
     return `${header('29,5 GÜNLÜK YOLCULUK', 'Ay Defteri ☾', 'Ay değişirken, senin hikâyen de şekillenir. Evre zamanları gerçek gökyüzüne göre hesaplanır; kaçırdığın evreyi sonradan da yazabilirsin.')}
 <div class="card pad mb-cycle">
 <div class="mb-head"><div><div class="eyebrow">${isPast ? 'GEÇMİŞ DÖNGÜ' : 'ŞU ANKİ DÖNGÜ'}</div><h2>${nice(cycle.start)} – ${nice(cycle.end)}</h2>${isPast ? '' : `<p class="hint">Bir sonraki yeni aya ${days} gün</p>`}</div>
@@ -135,12 +152,13 @@ ${isPast ? '' : '<label class="motion-setting mb-remind"><input id="mbRemind" ty
     if (event.target.id !== 'mbForm') return;
     event.preventDefault();
     const form = event.target, key = form.dataset.mbKey;
-    const cycle = viewCycle ? { id: viewCycle } : cycleAt(new Date());
-    const entry = entryFor(cycle.id);
+    // Kimlik formun çizildiği andaki döngüdendir; yazarken yeni ay geçse de yanlış sayfaya gitmez.
+    const id = form.dataset.mbId;
+    const entry = entryFor(id);
     const values = Object.fromEntries(new FormData(form));
     Object.keys(values).forEach(k => { values[k] = String(values[k]).trim(); });
-    const data = { ...(entry?.data || {}), cycle: cycle.id.slice(5), [key]: values };
-    await save('moon_cycle', data, cycle.id);
+    const data = { ...(entry?.data || {}), cycle: id.slice(5), [key]: values };
+    await save('moon_cycle', data, id);
     toast('Ay Defteri\'ne kaydedildi ☾');
   });
 
@@ -190,5 +208,5 @@ ${isPast ? '' : '<label class="motion-setting mb-remind"><input id="mbRemind" ty
     const baseNav = navigate;
     navigate = function (view) { if (view !== 'moonbook') { viewCycle = null; openPhase = null; } return baseNav.apply(this, arguments); };
   }
-  window.AyMoonbook = { cycleAt, PHASES };
+  window.AyMoonbook = { cycleAt, cycleOf, PHASES };
 })();

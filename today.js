@@ -41,7 +41,7 @@
       const c = window.AyMoonbook.cycleAt(now), P = window.AyMoonbook.PHASES;
       const i = c.times.findIndex(t => t > now);
       const t = i < 0 ? c.end : c.times[i], nm = i < 0 ? 'Yeni Ay' : P[i].name;
-      const d = Math.ceil((t - now) / DAY);
+      const d = Math.round((new Date(t).setHours(0, 0, 0, 0) - new Date(now).setHours(0, 0, 0, 0)) / DAY);
       next = `${nm} ${d <= 0 ? 'bugün' : d === 1 ? 'yarın' : `${d} gün sonra`}`;
     } catch (_) {}
     const daily = live('daily_card').find(x => x.data.date === today());

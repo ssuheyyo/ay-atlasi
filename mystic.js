@@ -60,7 +60,14 @@ function timezoneOffsetMs(date,zone){
   const p=Object.fromEntries(parts.map(x=>[x.type,x.value]));
   return Date.UTC(+p.year,+p.month-1,+p.day,+p.hour,+p.minute,+p.second)-date.getTime();
 }
-function localBirthToUTC(day,time,zone){
+/* Bu yerel saate karşılık gelen gerçek anlar: normalde 1, saatler geri alınırken 2, ileri alınırken 0. */
+function birthMoments(day,time,zone){
+  const [y,m,d]=day.split('-').map(Number),[h,mi]=time.split(':').map(Number),desired=Date.UTC(y,m-1,d,h,mi);
+  const offsets=new Set();for(let k=-24;k<=24;k+=6)offsets.add(timezoneOffsetMs(new Date(desired+k*36e5),zone));
+  return [...offsets].map(o=>new Date(desired-o)).filter(t=>timezoneOffsetMs(t,zone)===desired-t.getTime()).sort((a,b)=>a-b);
+}
+function localBirthToUTC(day,time,zone,fold){
+  if(fold===0||fold===1){const both=birthMoments(day,time,zone);if(both.length)return both[Math.min(fold,both.length-1)]}
   const [y,m,d]=day.split('-').map(Number),[h,mi]=time.split(':').map(Number);
   const desired=Date.UTC(y,m-1,d,h,mi);let guess=new Date(desired);
   for(let i=0;i<4;i++)guess=new Date(desired-timezoneOffsetMs(guess,zone));
@@ -70,7 +77,7 @@ function localBirthToUTC(day,time,zone){
   return guess;
 }
 function profileItem(){return live('birth_profile').sort((a,b)=>b.updated-a.updated)[0]}
-function buildChart(profile){const date=localBirthToUTC(profile.date,profile.time,profile.timezone),points=skyAt(date),asc=ascendant(date,profile.latitude,profile.longitude),mc=midheaven(date,profile.longitude),first=signIndex(asc);return {date,points,asc,mc,first,houses:Array.from({length:12},(_,i)=>((first+i)%12)*30),profile}}
+function buildChart(profile){const date=localBirthToUTC(profile.date,profile.time,profile.timezone,profile.fold),points=skyAt(date),asc=ascendant(date,profile.latitude,profile.longitude),mc=midheaven(date,profile.longitude),first=signIndex(asc);return {date,points,asc,mc,first,houses:Array.from({length:12},(_,i)=>((first+i)%12)*30),profile}}
 const aspectTypes = [
   ['Kavuşum',0,7,'iki konuyu bir araya getirir; yoğunlaşan enerjinin nasıl kullanıldığını izle'],
   ['Altmışlık',60,5,'işbirliği için bir fırsat açar; bilinçli bir adım bekler'],
@@ -197,7 +204,7 @@ function renderReadings(){const readings=live('tarot_reading').sort((a,b)=>b.upd
 function bindMysticView(){
   $('#tarotQuestion')?.addEventListener('input',e=>{mystic.question=e.target.value});
   $('#skyDate')?.addEventListener('change',e=>{mystic.transitDate=e.target.value;render()});
-  $('#birthForm')?.addEventListener('submit',async e=>{e.preventDefault();try{const v=Object.fromEntries(new FormData(e.target));v.latitude=Number(v.latitude);v.longitude=Number(v.longitude);if(!Number.isFinite(v.latitude)||!Number.isFinite(v.longitude))throw Error('Enlem ve boylam geçerli olmalı');buildChart(v);const old=profileItem();await save('birth_profile',v,old?.id);mystic.location=v;toast('Doğum haritan kaydedildi ✷')}catch(error){toast(error.message)}});
+  $('#birthForm')?.addEventListener('submit',async e=>{e.preventDefault();try{const v=Object.fromEntries(new FormData(e.target));v.latitude=Number(v.latitude);v.longitude=Number(v.longitude);if(!Number.isFinite(v.latitude)||!Number.isFinite(v.longitude))throw Error('Enlem ve boylam geçerli olmalı');v.unknownTime=!!v.unknownTime;buildChart(v);const old=profileItem(),picked=window.AyFold?await AyFold.ask(v,old?.data):v;if(!picked)return;await save('birth_profile',picked,old?.id);mystic.location=v;toast('Doğum haritan kaydedildi ✷')}catch(error){toast(error.message)}});
   $('#citySearch')?.addEventListener('click',searchCity);
   $('#deleteProfile')?.addEventListener('click',async()=>{const old=profileItem();if(old&&confirm('Kaydedilmiş doğum haritasını silmek istiyor musun?')){await remove(old.id);mystic.location=null;mystic.chart=null;toast('Doğum haritası silindi')}});
   $('#birthCity')?.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();searchCity()}});

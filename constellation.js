@@ -46,8 +46,8 @@
       } else if (x.kind === 'tarot_reading') {
         out.push({ id: x.id, kind: 'reading', date: dateOf(x), item: x });
       } else if (x.kind === 'moon_cycle' && window.AyMoonbook) {
-        const start = new Date(x.id.slice(5) + 'T12:00:00');
-        let cyc; try { cyc = window.AyMoonbook.cycleAt(new Date(start.getTime() + 2 * DAY)); } catch { continue; }
+        let cyc; try { cyc = window.AyMoonbook.cycleOf(x.id); } catch { continue; }
+        if (!cyc) continue;
         const P = window.AyMoonbook.PHASES;
         let filled = 0;
         P.forEach((p, i) => {
