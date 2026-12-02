@@ -8,14 +8,37 @@
  */
 (() => {
   const e = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const norm = s => String(s ?? '').toLocaleLowerCase('tr-TR').replace(/[ıi̇]/g, 'i').replace(/ş/g, 's').replace(/ğ/g, 'g').replace(/ü/g, 'u').replace(/ö/g, 'o').replace(/ç/g, 'c').replace(/â/g, 'a').normalize('NFD').replace(/[̀-ͯ]/g, '');
+  // Önce ayrışık harfleri birleştir, küçült; sonra işaretleri at (ş→s, ü→u, İ/ı→i).
+  const norm = s => String(s ?? '').normalize('NFC').toLocaleLowerCase('tr-TR').replace(/ı/g, 'i').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const EN = { M0: 'fool', M1: 'magician', M2: 'high priestess', M3: 'empress', M4: 'emperor', M5: 'hierophant', M6: 'lovers', M7: 'chariot', M8: 'strength', M9: 'hermit', M10: 'wheel of fortune', M11: 'justice', M12: 'hanged man', M13: 'death', M14: 'temperance', M15: 'devil', M16: 'tower', M17: 'star', M18: 'moon', M19: 'sun', M20: 'judgement', M21: 'world' };
   const SUIT_EN = ['wands', 'cups', 'swords', 'pentacles'];
+  const RANK_EN = ['ace', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'page', 'knight', 'queen', 'king'];
+  const ALIAS = { M20: 'judgment', M5: 'pope', M2: 'papess' };
+  // Kartın İngilizce adı: S2-2 → "three of swords"
+  const cardEn = c => { const p = /^S(\d)-(\d+)$/.exec(c.id); return p ? `${RANK_EN[p[2]]} of ${SUIT_EN[p[1]]}` : EN[c.id] || ''; };
+  const cardKey = c => { const p = /^S(\d)-(\d+)$/.exec(c.id); return norm(`${c.name} ${c.group} ${c.meaning} ${window.AY_MEANINGS?.[c.id]?.anahtar.join(' ') || ''} ${cardEn(c)} ${ALIAS[c.id] || ''} ${p && +p[2] < 10 ? +p[2] + 1 : ''}`); };
+  // Sorgu: "The Moon" → "moon", "ten of coins" → "ten of pentacles", "3 of swords" → "three of swords"
+  const query = q => norm(q).trim().replace(/\s+/g, ' ').replace(/^the /, '').replace(/ of coins$/, ' of pentacles').replace(/^(\d+) of /, (m, n) => RANK_EN[n - 1] && n <= 10 ? `${RANK_EN[n - 1]} of ` : m);
+  // Rakam tam sayı olarak aranır ("1", "10"un içinde bulunmaz).
+  const hit = (key, w) => /^\d+$/.test(w) ? new RegExp(`(^|\\D)${w}(\\D|$)`).test(key) : key.includes(w);
+  // 0: eşleşmiyor; büyük olan önce. Tam ad > ad başı > ad içi > anahtar kelime ve anlam.
+  function score(q, key, label, en = '') {
+    const lab = norm(label);
+    if (lab === q || (en && en === q)) return 6;
+    if (!q.split(' ').every(w => hit(key, w) || hit(lab, w))) return 0;
+    return lab.startsWith(q) ? 4 : lab.includes(q) ? 3 : en.includes(q) ? 2 : 1;
+  }
+  // Kart Atlası: İngilizce tam ad yazıldıysa yalnızca o kart.
+  function cards(q, list) {
+    const nq = query(q); if (!nq) return list;
+    const r = list.map(c => ({ c, s: score(nq, cardKey(c), c.name, cardEn(c)) })).filter(x => x.s).sort((a, b) => b.s - a.s);
+    const only = r.find(x => cardEn(x.c) === nq); return only ? [only.c] : r.map(x => x.c);
+  }
 
   function index() {
     const out = [];
     navItems.forEach(([id, icon, label]) => out.push({ t: 'Sayfa', icon, label, sub: '', key: norm(label), go: { nav: id } }));
-    deck.forEach(c => { const m = window.AY_MEANINGS?.[c.id]; const s = c.id.startsWith('S') ? SUIT_EN[+c.id[1]] : ''; out.push({ t: 'Kart', icon: c.symbol || '✦', label: c.name, sub: m ? m.anahtar.slice(0, 3).join(', ') : c.group, key: norm(`${c.name} ${c.group} ${m?.anahtar.join(' ') || ''} ${EN[c.id] || ''} ${s}`), go: { card: c.id } }); });
+    deck.forEach(c => { const m = window.AY_MEANINGS?.[c.id]; out.push({ t: 'Kart', icon: c.symbol || '✦', label: c.name, sub: m ? m.anahtar.slice(0, 3).join(', ') : c.group, en: cardEn(c), key: cardKey(c), go: { card: c.id } }); });
     signs.forEach((s, i) => out.push({ t: 'Burç', icon: s[1] + '︎', label: s[0], sub: `${s[2]} · ${s[3]} · ${s[4]}`, key: norm(`${s[0]} burc ${s[2]} ${s[3]} ${s[4]}`), go: { nav: 'horoscope' } }));
     (typeof planets !== 'undefined' ? planets : []).forEach(p => out.push({ t: 'Gezegen', icon: p[2], label: p[1], sub: p[3], key: norm(`${p[1]} ${p[0]} gezegen ${p[3]}`), go: { nav: 'academy' } }));
     houseTopics.forEach((h, i) => out.push({ t: 'Ev', icon: '⌂', label: `${i + 1}. ev`, sub: h, key: norm(`${i + 1}. ev ${i + 1} ev ${h}`), go: { nav: 'academy' } }));
@@ -35,9 +58,8 @@
 
   let items = [], sel = 0;
   function results(q) {
-    const nq = norm(q).trim(); if (!nq) return [];
-    const words = nq.split(/\s+/);
-    return items.map(x => { const lab = norm(x.label); let s = words.every(w => x.key.includes(w) || lab.includes(w)) ? 1 : 0; if (!s) return null; if (lab.startsWith(nq)) s += 3; else if (lab.includes(nq)) s += 2; return { x, s }; }).filter(Boolean).sort((a, b) => b.s - a.s).slice(0, 30).map(r => r.x);
+    const nq = query(q); if (!nq) return [];
+    return items.map(x => ({ x, s: score(nq, x.key, x.label, x.en) })).filter(r => r.s).sort((a, b) => b.s - a.s).slice(0, 30).map(r => r.x);
   }
   function paint(q) {
     const box = document.querySelector('#searchModal .sr-list'); if (!box) return;
@@ -81,5 +103,5 @@
     tools.prepend(b);
   }
   document.addEventListener('keydown', ev => { if (ev.key === '/' && !/input|textarea|select/i.test(document.activeElement?.tagName || '')) { ev.preventDefault(); open(); } });
-  window.AySearch = { open, norm };
+  window.AySearch = { open, norm, cards, cardEn, find: q => { items = index(); return results(q); } };
 })();
