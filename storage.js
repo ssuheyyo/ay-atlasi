@@ -9,8 +9,7 @@
    * daralınca sistem tarafından silinebiliyor. Bu yüzden Ay Atlası'na ait her anahtar
    * telefonun kendi kalıcı ayar deposuna (Capacitor Preferences: Android'de
    * SharedPreferences, iOS'ta UserDefaults) da kopyalanır. Açılışta localStorage boş
-   * bulunursa oradan geri yüklenir. Android'in otomatik yedeği de bu depoyu Google
-   * hesabına yedekler; telefon değişince kayıtlar geri gelir. */
+   * bulunursa oradan geri yüklenir. Android'in otomatik yedeği kapalıdır. */
   const cap = window.Capacitor;
   const Prefs = cap?.isNativePlatform?.() ? cap.registerPlugin('Preferences') : null;
   const MIRROR = /^(ay-atlasi|sb-)/;

@@ -1,0 +1,22 @@
+#aySplash{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;overflow:hidden;background:radial-gradient(circle at 50% 42%,#3b2350 0,#241331 38%,#1b0e1e 75%);transition:opacity .5s}
+.sp-sky{position:absolute;inset:0}
+#aySplash.sp-out{opacity:0;pointer-events:none}
+.sp-sky i{position:absolute;border-radius:50%;background:#f7e5b9;animation:spTw 2s ease-in-out infinite alternate}
+.sp-mid{position:relative;display:flex;flex-direction:column;align-items:center;width:100%;padding:0 24px;box-sizing:border-box}
+.sp-emblem{width:min(58vw,34vh,260px);aspect-ratio:1;filter:drop-shadow(0 0 22px rgba(236,212,158,.28))}
+.sp-ring{transform-origin:100px 100px;animation:spRot 40s linear infinite}
+.sp-star{transform-box:fill-box;transform-origin:center;animation:spTw 1.2s ease-in-out infinite alternate}
+.sp-name{margin-top:22px;font:400 clamp(30px,10.4vw,54px)/1.15 'Cinzel Decorative',Georgia,serif;letter-spacing:.08em;white-space:nowrap;color:#ecd49e;background:linear-gradient(100deg,#b98f4e,#fff2cf 45%,#ecd49e 60%,#b98f4e);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.sp-rule{width:min(64vw,260px);margin:8px 0 6px}
+.sp-slogan{font:italic 400 clamp(15px,4.4vw,20px)/1.4 Georgia,'Noto Serif',serif;letter-spacing:.06em;color:#e6d3ee;text-align:center}
+.sp-name,.sp-rule,.sp-slogan{opacity:0;transition:opacity .6s,transform .6s;transform:translateY(8px)}
+.sp-on .sp-name,.sp-on .sp-rule,.sp-on .sp-slogan{opacity:1;transform:none}
+.sp-on .sp-rule{transition-delay:.2s}.sp-on .sp-slogan{transition-delay:.35s}
+.sp-corner{position:absolute;width:min(21vw,110px);opacity:.75}
+.sp-corner.tl{left:16px;top:calc(16px + env(safe-area-inset-top))}
+.sp-corner.tr{right:16px;top:calc(16px + env(safe-area-inset-top));transform:scaleX(-1)}
+.sp-corner.bl{left:16px;bottom:calc(16px + env(safe-area-inset-bottom));transform:scaleY(-1)}
+.sp-corner.br{right:16px;bottom:calc(16px + env(safe-area-inset-bottom));transform:scale(-1)}
+@keyframes spTw{from{opacity:.25}to{opacity:1}}
+@keyframes spRot{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){#aySplash *{animation:none!important;transition:none!important}}
