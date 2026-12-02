@@ -3,6 +3,7 @@
   const KEY = 'ay-atlasi-v1';
   const OLD_KEY = 'lunara-defter-v1';
   let activeKey = KEY;
+  const keyOf = uid => uid ? `${KEY}-user-${uid}` : KEY;
 
   /* Kalıcı saklama (yalnız uygulamada). Tarayıcı belleği (localStorage) iOS'ta yer
    * daralınca sistem tarafından silinebiliyor. Bu yüzden Ay Atlası'na ait her anahtar
@@ -35,20 +36,25 @@
     } catch (_) {}
   })();
   window.ayStorageReady = restored;
-  window.setAyStorageUser = uid => { activeKey = uid ? `${KEY}-user-${uid}` : KEY; };
+  window.setAyStorageUser = uid => { const next = keyOf(uid); if (next === activeKey) return; activeKey = next; window.dispatchEvent(new CustomEvent('ay-account-change')); };
+  window.ayStorageUser = () => activeKey === KEY ? null : activeKey.slice(KEY.length + 6);
   window.peekAyGuestData = () => { try { return JSON.parse(localStorage.getItem(KEY) || localStorage.getItem(OLD_KEY) || 'null'); } catch (_) { return null; } };
-  function read() {
+  function read(activeKey) {
     try { const data = JSON.parse(localStorage.getItem(activeKey) || (activeKey === KEY ? localStorage.getItem(OLD_KEY) : null) || 'null'); if (data && Array.isArray(data.items) && data.settings) return data; } catch (_) {}
     return { items: [], settings: { theme: 'red', motion: true }, settingsUpdated: 0 };
   }
-  function write(data) {
+  function writeBox(activeKey, data) {
     try { localStorage.setItem(activeKey, JSON.stringify(data)); }
     catch (_) { throw Error('Tarayıcı depolama alanı dolu veya kapalı. Ayarlardan yedek alıp yer aç.'); }
   }
-  function changed(detail) { window.dispatchEvent(new CustomEvent('ay-data-change', { detail })); }
-  window.localApi = async (path, body) => {
+  function emit(detail) { window.dispatchEvent(new CustomEvent('ay-data-change', { detail })); }
+  /* Her işlem, çağrıldığı andaki kutuya sabitlenir: araya bekleme girip hesap değişse bile
+   * kayıt başka kutuya yazılmaz. silent: eşitlemenin kendi yazdıkları yeniden buluta gitmesin. */
+  async function run(activeKey, silent, path, body) {
     await restored;
-    const db = read();
+    const db = read(activeKey);
+    const write = data => writeBox(activeKey, data);
+    const changed = detail => { if (!silent) emit({ ...detail, user: activeKey === KEY ? null : activeKey.slice(KEY.length + 6) }); };
     if (path === 'items') return { items: db.items.filter(x => !x.deleted) };
     if (path === 'settings') {
       if (body) { Object.assign(db.settings, body); db.settingsUpdated = Date.now(); write(db); changed({ type: 'settings', settings: { ...db.settings }, updated: db.settingsUpdated }); }
@@ -86,5 +92,7 @@
       write(db); changed({ type: 'import' }); return { merged };
     }
     throw Error('Bilinmeyen işlem: ' + path);
-  };
+  }
+  window.localApi = (path, body) => run(activeKey, false, path, body);
+  window.ayStorageFor = (uid, silent = false) => (path, body) => run(keyOf(uid), silent, path, body);
 })();

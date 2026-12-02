@@ -33,7 +33,6 @@
 
   const state = { status: configured ? 'idle' : 'unconfigured', error: '', lastSync: Number(localStorage.getItem(LAST_KEY)) || 0 };
   let userId = null;          // Supabase kullanıcı kimliği (uuid)
-  let muted = false;          // Eşitleme kendi yazdıklarını tekrar buluta göndermesin.
   let running = null;
   let again = false;
 
@@ -41,13 +40,13 @@
     state.status = status; state.error = error;
     window.dispatchEvent(new CustomEvent('ay-sync-status', { detail: { ...state } }));
   }
-  const toRow = item => ({ user_id: userId, id: item.id, kind: item.kind, data: item.data, updated: item.updated || 0, deleted: !!item.deleted });
+  const toRow = (item, uid) => ({ user_id: uid, id: item.id, kind: item.kind, data: item.data, updated: item.updated || 0, deleted: !!item.deleted });
   const fromRow = row => ({ id: row.id, kind: row.kind, data: row.data, updated: row.updated, deleted: row.deleted });
 
-  async function allRemoteVersions() {
+  async function allRemoteVersions(uid) {
     const out = [];
     for (let from = 0; ; from += PAGE) {
-      const { data, error } = await sb.from('items').select('id,updated').order('id').range(from, from + PAGE - 1);
+      const { data, error } = await sb.from('items').select('id,updated').eq('user_id', uid).order('id').range(from, from + PAGE - 1);
       if (error) throw error;
       out.push(...data);
       if (data.length < PAGE) return out;
@@ -58,41 +57,46 @@
     if (!sb || !userId) return;
     if (running) { again = true; return running; }
     running = (async () => {
+      // Bu tur baştan sona tek hesaba aittir: kutu, satırlar ve sorgular uid'ye sabitlenir.
+      // Arada hesap değişirse tur durur; yeni hesap kendi turunu başlatır.
+      const uid = userId, box = window.ayStorageFor(uid, true);
+      const stop = () => uid !== userId;
       set('syncing');
-      muted = true;
       try {
-        const uid = userId;
-        const local = await window.localApi('export');
-        const remote = await allRemoteVersions();
-        if (uid !== userId) return;
+        const local = await box('export');
+        const remote = await allRemoteVersions(uid);
+        if (stop()) return;
         const localMap = new Map(local.items.map(i => [i.id, i]));
         const remoteMap = new Map(remote.map(r => [r.id, r.updated || 0]));
         const upload = local.items.filter(i => !remoteMap.has(i.id) || (i.updated || 0) > remoteMap.get(i.id));
         const downloadIds = remote.filter(r => !localMap.has(r.id) || (r.updated || 0) > (localMap.get(r.id).updated || 0)).map(r => r.id);
 
         for (let i = 0; i < upload.length; i += CHUNK) {
-          const { error } = await sb.from('items').upsert(upload.slice(i, i + CHUNK).map(toRow));
+          const { error } = await sb.from('items').upsert(upload.slice(i, i + CHUNK).map(x => toRow(x, uid)));
+          if (stop()) return;
           if (error) throw error;
         }
         const downloaded = [];
         for (let i = 0; i < downloadIds.length; i += CHUNK) {
-          const { data, error } = await sb.from('items').select('id,kind,data,updated,deleted').in('id', downloadIds.slice(i, i + CHUNK));
+          const { data, error } = await sb.from('items').select('id,kind,data,updated,deleted').eq('user_id', uid).in('id', downloadIds.slice(i, i + CHUNK));
+          if (stop()) return;
           if (error) throw error;
           downloaded.push(...data.map(fromRow));
         }
-        if (uid !== userId) return;
-        if (downloaded.length) await window.localApi('import', { format: 'ay-atlasi-1', items: downloaded });
+        if (downloaded.length) await box('import', { format: 'ay-atlasi-1', items: downloaded });
 
         // Ayarlar (tema, yıldız yoğunluğu, ad ...): tek satır, yine yeni olan kazanır.
-        const { data: rs, error: se } = await sb.from('user_settings').select('settings,updated').maybeSingle();
+        const { data: rs, error: se } = await sb.from('user_settings').select('settings,updated').eq('user_id', uid).maybeSingle();
+        if (stop()) return;
         if (se) throw se;
         const localUpdated = local.settingsUpdated || 0;
         let settingsChanged = false;
         if (!rs || localUpdated > (rs.updated || 0)) {
           const { error } = await sb.from('user_settings').upsert({ user_id: uid, settings: local.settings, updated: localUpdated || Date.now() });
+          if (stop()) return;
           if (error) throw error;
         } else if ((rs.updated || 0) > localUpdated) {
-          await window.localApi('replace_settings', rs);
+          await box('replace_settings', rs);
           settingsChanged = true;
         }
 
@@ -102,9 +106,7 @@
         // Buluttan yeni bir şey geldiyse ekranı yeniden çiz (açık sayfa güncellensin).
         if (downloaded.length || settingsChanged) window.refreshAyState?.();
       } catch (error) {
-        set(navigator.onLine === false ? 'offline' : 'error', message(error));
-      } finally {
-        muted = false;
+        if (!stop()) set(navigator.onLine === false ? 'offline' : 'error', message(error));
       }
     })().finally(() => {
       running = null;
@@ -123,18 +125,20 @@
   // Tek bir kayıt değişince (okuma kaydet, sil, ayar değiştir) hemen buluta gönder.
   // Başarısız olursa sorun değil: bir sonraki tam eşitleme farkı yakalar.
   window.addEventListener('ay-data-change', async event => {
-    if (muted || !sb || !userId) return;
-    const d = event.detail || {};
+    const d = event.detail || {}, uid = userId;
+    if (!sb || !uid || d.user !== uid) return;
+    if (running) { again = true; return; } // süren tur eski hâli gönderebilir; bitince yeniden bak
     try {
       if (d.type === 'item') {
-        const { error } = await sb.from('items').upsert(toRow(d.item)); if (error) throw error;
+        const { error } = await sb.from('items').upsert(toRow(d.item, uid)); if (error) throw error;
       } else if (d.type === 'settings') {
-        const { error } = await sb.from('user_settings').upsert({ user_id: userId, settings: d.settings, updated: d.updated }); if (error) throw error;
+        const { error } = await sb.from('user_settings').upsert({ user_id: uid, settings: d.settings, updated: d.updated }); if (error) throw error;
       } else if (d.type === 'import') { syncNow(); return; }
+      if (uid !== userId) return;
       state.lastSync = Date.now();
       try { localStorage.setItem(LAST_KEY, String(state.lastSync)); } catch {}
       set('ok');
-    } catch (error) { set(navigator.onLine === false ? 'offline' : 'error', message(error)); }
+    } catch (error) { if (uid === userId) set(navigator.onLine === false ? 'offline' : 'error', message(error)); }
   });
 
   // Uygulama öne gelince, internet geri gelince ve açıkken dakikada bir: buluttan çek.
@@ -162,7 +166,7 @@
   async function attach(id) {
     userId = id || null;
     window.setAyStorageUser?.(userId);
-    if (userId) await syncNow(); else set(configured ? 'idle' : 'unconfigured');
+    if (userId) { if (running) await running; await syncNow(); } else set(configured ? 'idle' : 'unconfigured');
   }
 
   async function currentUser() {
@@ -182,12 +186,14 @@
   // Sunucudaki delete_my_account() fonksiyonu yalnızca isteği yapanın hesabını siler.
   async function deleteAccount() {
     if (!sb || !userId) throw Error('Önce giriş yap.');
+    const uid = userId;
     const { error } = await sb.rpc('delete_my_account');
     if (error) throw error;
-    const key = `ay-atlasi-v1-user-${userId}`;
-    try { localStorage.removeItem(key); localStorage.removeItem(LAST_KEY); } catch {}
+    if (userId === uid) userId = null; // süren eşitleme silinen kutuyu yeniden yazmasın
+    const key = `ay-atlasi-v1-user-${uid}`;
+    try { localStorage.removeItem(key); localStorage.removeItem(LAST_KEY); localStorage.removeItem(`ay_tarot_resume-${uid}`); } catch {}
     await signOut();
   }
 
-  window.AySync = { configured, state, makeNonce, signInWithGoogleToken, attach, currentUser, syncNow, signOut, deleteAccount };
+  window.AySync = { configured, state, get userId() { return userId; }, makeNonce, signInWithGoogleToken, attach, currentUser, syncNow, signOut, deleteAccount };
 })();

@@ -20,7 +20,7 @@
  * Kayıtlar (doğum haritası, okumalar) önce storage.js ile bu cihaza yazılır. Google ile
  * giriş yapılınca Google'ın verdiği kimlik belgesi (ID token) Supabase'e gösterilir,
  * Supabase hesabı açar/tanır ve sync.js kayıtları cihazlar arasında eşitler.
- * İlk girişte bu cihazdaki misafir kayıtları da hesaba otomatik aktarılır.
+ * Misafir kayıtları hesaba yalnızca kişi onaylarsa eklenir (guest-claim.js).
  */
 (() => {
   const CFG = window.AY_AUTH_CONFIG || {};
@@ -141,6 +141,7 @@
     writeAccount(cloud.user);
     await openAccountBox(sbUser.id);
     window.refreshAyState?.();
+    offerGuest(sbUser.id);
   }
 
   async function loginWithGoogle() {
@@ -174,28 +175,44 @@
     writeAccount(cloud.user);
     if (sbId) await openAccountBox(sbId);
     window.refreshAyState?.();
+    if (sbId) offerGuest(sbId);
   }
 
-  /* Hesabın yerel kutusuna geç. İlk girişte bu cihazdaki misafir kayıtlarını hesaba
-   * kopyala (misafir kopyaları da yerinde kalır), sonra bulutla eşitle. */
+  /* Hesabın yerel kutusuna geç ve bulutla eşitle. Misafir kayıtları ya da bu cihazdaki başka
+   * hesapların kutuları buraya KATILMAZ; misafir kayıtları için kişiye sorulur (offerGuest). */
   async function openAccountBox(sbId) {
     window.setAyStorageUser?.(sbId);
-    const flag = `ay-atlasi-guest-merged-${sbId}`;
-    try {
-      if (!localStorage.getItem(flag)) {
-        // Misafir kayıtları + sitenin eski (Firebase) hesaplarından bu tarayıcıda kalan
-        // yerel kayıtlar: hepsi yeni hesaba katılır, hiçbir şey kaybolmaz.
-        const items = (window.peekAyGuestData?.()?.items || []).filter(x => !x.deleted);
-        for (let i = 0; i < localStorage.length; i++) {
-          const key = localStorage.key(i);
-          if (!key?.startsWith('ay-atlasi-v1-user-') || key === `ay-atlasi-v1-user-${sbId}`) continue;
-          try { items.push(...(JSON.parse(localStorage.getItem(key))?.items || []).filter(x => !x.deleted)); } catch {}
-        }
-        if (items.length) await window.localApi('import', { format: 'ay-atlasi-1', items });
-        localStorage.setItem(flag, '1');
-      }
-    } catch {}
+    // Önceki kutunun kayıtları bellekte kalmasın. Çizim eşitlemeden sonra yapılır; yoksa uygulama
+    // buluttaki günlük mektubu görmeden yenisini üretip üstüne yazardı.
+    if (typeof state !== 'undefined') state.items = [];
     await window.AySync?.attach(sbId);
+  }
+
+  // Misafir kayıtlarını hesaba katma işi (guest-claim.js) + sonucun söylenmesi.
+  async function claimGuest(uid) {
+    if (!uid || cloud.user?.sbId !== uid) return;
+    try {
+      const { added, skipped } = await window.AyGuest.claim(uid);
+      window.refreshAyState?.();
+      toast(`${added} kayıt hesabına eklendi ✦${skipped ? ` ${skipped} kayıt hesabındakiyle çakıştığı için bu cihazda bırakıldı.` : ''}`);
+    } catch (error) { toast(error.message || 'Kayıtlar şu an eklenemedi. Misafir kayıtların bu cihazda duruyor.'); }
+  }
+  // İlk girişte bir kez sorulur; "cihazda kalsın" denirse Hesabım sayfasından sonra da eklenebilir.
+  function offerGuest(uid) {
+    const count = window.AyGuest?.claimable().length;
+    if (!count || cloud.user?.sbId !== uid || window.AyGuest.declined(uid) || window.AySync?.state.status !== 'ok' || document.getElementById('guestModal')) return;
+    const modal = document.createElement('div');
+    modal.id = 'guestModal';
+    modal.className = 'atlas-overlay';
+    modal.innerHTML = `<div class="card pad gis-card" role="dialog" aria-modal="true" aria-labelledby="guestTitle"><div class="eyebrow">BU CİHAZDAKİ MİSAFİR KAYITLARI</div><h2 class="card-title" id="guestTitle">Bu kayıtlar senin mi?</h2><p>Bu cihazda giriş yapmadan tutulmuş ${count} kayıt var. Seninse hesabına ekleyebilirsin; değilse cihazda kalır.</p><div class="account-actions" style="justify-content:center"><button class="soft-btn" data-guest="no">Cihazda kalsın</button><button class="primary-btn" data-guest="yes">Benim, hesabıma ekle</button></div></div>`;
+    modal.addEventListener('click', event => {
+      const answer = event.target.closest('[data-guest]')?.dataset.guest;
+      if (!answer) return;
+      modal.remove();
+      if (answer === 'yes') claimGuest(uid); else window.AyGuest.decline(uid);
+    });
+    document.body.appendChild(modal);
+    modal.querySelector('[data-guest="no"]').focus();
   }
 
   async function syncNow() {
@@ -212,8 +229,9 @@
     cloud.user = null;
     writeAccount(null);
     setGuest(false);
-    window.refreshAyState?.();
-    showGate();
+    // Sayfayı yeniden yüklemek bellekteki her şeyi (açık kayıt, yarım açılım, form) boşaltır;
+    // sıradaki kişi önceki hesabın ekranda kalan bilgisini göremez.
+    location.reload();
   }
 
   const cloud = { status: 'ready', user: readAccount(), error: '', emailDeliveryMaintenance: true, message, loginWithGoogle, signOut, syncNow };
@@ -227,7 +245,7 @@
     if (!cloud.user && restoredUser) { cloud.user = restoredUser; if (restoredUser.sbId) window.setAyStorageUser?.(restoredUser.sbId); hideGate(); window.refreshAyState?.(); }
     if (!cloud.user?.sbId || !window.AySync?.configured) return;
     const sbUser = await window.AySync.currentUser();
-    if (sbUser?.id === cloud.user.sbId) await window.AySync.attach(sbUser.id);
+    if (sbUser?.id === cloud.user.sbId) { await window.AySync.attach(sbUser.id); offerGuest(sbUser.id); }
     else window.dispatchEvent(new CustomEvent('ay-sync-status'));
   })();
   // Eşitleme durumu değişince Hesabım sayfası açıksa yeniden çiz.
@@ -252,7 +270,7 @@
       : st.status === 'error' || st.status === 'offline' ? `Eşitleme bekliyor: ${esc(st.error)}`
       : `✦ Kayıtların hesabınla eşitleniyor${time ? ' · son eşitleme ' + esc(time) : ''}`;
     const body = user
-      ? `<div class="card pad account-panel"><div class="eyebrow">GOOGLE HESABI</div><h2>Merhaba, ${esc(name)} ✧</h2><p>${esc(user.email || '')} · Google ile giriş yapıldı</p><p class="account-sync">${syncLine}</p><div class="account-actions">${synced ? '<button class="primary-btn" data-account-action="sync">↻ Şimdi eşitle</button>' : ''}<button class="soft-btn" data-account-action="signout">Çıkış yap</button></div></div>${synced ? `<div class="card pad account-transfer"><h2 class="card-title">Hesabı sil</h2><p>Hesabın ve buluttaki tüm kayıtların kalıcı olarak silinir. Bu işlem geri alınamaz.</p><button class="soft-btn" data-native-action="delete-account">Hesabımı ve verilerimi sil</button></div>` : ''}`
+      ? `<div class="card pad account-panel"><div class="eyebrow">GOOGLE HESABI</div><h2>Merhaba, ${esc(name)} ✧</h2><p>${esc(user.email || '')} · Google ile giriş yapıldı</p><p class="account-sync">${syncLine}</p><div class="account-actions">${synced ? '<button class="primary-btn" data-account-action="sync">↻ Şimdi eşitle</button>' : ''}<button class="soft-btn" data-account-action="signout">Çıkış yap</button></div></div>${synced ? `<div class="card pad account-transfer"><h2 class="card-title">Hesabı sil</h2><p>Hesabın ve buluttaki tüm kayıtların kalıcı olarak silinir. Bu işlem geri alınamaz.</p><button class="soft-btn" data-native-action="delete-account">Hesabımı ve verilerimi sil</button></div>` : ''}${synced && window.AyGuest?.claimable().length ? `<div class="card pad account-transfer"><h2 class="card-title">Bu cihazdaki misafir kayıtları</h2><p>Giriş yapmadan tutulmuş ${window.AyGuest.claimable().length} kayıt var. Yalnızca seninse hesabına ekle.</p><button class="soft-btn" data-native-action="claim-guest">Benim, hesabıma ekle</button></div>` : ''}`
       : `<div class="account-columns"><div class="card pad account-panel"><div class="eyebrow">HESABINLA DEVAM ET</div><h2>Google ile giriş yap ☽</h2><p>Google hesabınla giriş yaparsan doğum haritan ve okumaların telefonun ile bilgisayarın arasında eşitlenir. Giriş yapmadan da her şey bu cihazda saklanır.</p><button class="primary-btn account-google-primary" data-account-action="google-login">✦ Google ile devam et</button></div></div>`;
     return `${header('KİŞİSEL GÖKYÜZÜ', 'Hesabım ♙', 'Google hesabınla giriş yap; haritan ve tarot okumaların tüm cihazlarında seninle kalsın.')}${body}<p class="source-note">Giriş Google tarafından yapılır. Şifren Ay Atlası'na hiç gelmez. Eşitleme için adın, e-posta adresin ve kayıtların yalnızca sana açık, şifreli bağlantıyla erişilen bir veritabanında tutulur.</p><p class="legal-links"><a href="./yardim.html">Yardım</a><a href="./gizlilik.html">Gizlilik Politikası</a><a href="./kosullar.html">Kullanım Koşulları</a><a href="./hesap-silme.html">Hesap silme</a></p>`;
   };
@@ -323,6 +341,7 @@
    * ekleyebiliyoruz.
    */
   document.addEventListener('click', async event => {
+    if (event.target.closest('[data-native-action="claim-guest"]')) { claimGuest(cloud.user?.sbId); return; }
     const del = event.target.closest('[data-native-action="delete-account"]');
     if (del) {
       if (!confirm('Hesabın ve buluttaki tüm kayıtların kalıcı olarak silinecek. Bu işlem geri alınamaz. Devam edilsin mi?')) return;
@@ -331,8 +350,7 @@
         await window.AySync.deleteAccount();
         try { if (isNative && configured) { await initialize(); await SocialLogin.logout({ provider: 'google' }); } } catch {}
         cloud.user = null; writeAccount(null); setGuest(false);
-        window.refreshAyState?.(); showGate();
-        toast('Hesabın ve verilerin silindi.');
+        location.reload();
       } catch (error) { toast('Hesap silinemedi. İnternet bağlantını kontrol edip tekrar dene.'); del.disabled = false; }
       return;
     }

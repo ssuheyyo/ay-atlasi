@@ -6,12 +6,23 @@
  * okumayı kaydetmek onu temizler. Yalnızca bu cihazda tutulur (eşitlenmez).
  */
 (() => {
-  const KEY = 'ay_tarot_resume', TTL = 24 * 3600e3;
+  // Taslak hesaba özeldir: her hesabın ve misafirin anahtarı ayrı.
+  const key = () => { const u = window.ayStorageUser?.(); return 'ay_tarot_resume' + (u ? '-' + u : ''); };
+  const TTL = 24 * 3600e3;
   const FIELDS = ['mode', 'spreadType', 'optA', 'optB', 'stage', 'question', 'note', 'spread', 'selected', 'revealed', 'orient'];
-  const get = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (_) { return null; } };
-  const put = v => { try { v ? localStorage.setItem(KEY, JSON.stringify(v)) : localStorage.removeItem(KEY); } catch (_) {} };
+  const get = () => { try { return JSON.parse(localStorage.getItem(key()) || 'null'); } catch (_) { return null; } };
+  const put = v => { try { v ? localStorage.setItem(key(), JSON.stringify(v)) : localStorage.removeItem(key()); } catch (_) {} };
   let restored = false, last = '', savedSig = '';
   const sig = () => { const m = {}; FIELDS.forEach(k => { m[k] = mystic[k]; }); return { m, str: JSON.stringify(m) }; };
+
+  // Hesap değişince bellekteki açılım temizlenir; yeni hesabın (varsa) kendi taslağı yüklenir.
+  const blank = {};
+  if (typeof mystic !== 'undefined') FIELDS.forEach(k => { blank[k] = structuredClone(mystic[k]); });
+  window.addEventListener('ay-account-change', () => {
+    if (typeof mystic === 'undefined') return;
+    FIELDS.forEach(k => { mystic[k] = structuredClone(blank[k]); });
+    restored = false; last = ''; savedSig = '';
+  });
 
   function restore() {
     if (restored || typeof mystic === 'undefined') return;
