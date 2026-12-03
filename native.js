@@ -228,14 +228,17 @@
     document.body.inert = true;
     if (typeof state !== 'undefined') state.items = [];
     document.getElementById('content')?.replaceChildren();
+    const swept = window.AyTransitNotes?.clear();
     if (readAccount()?.uid === uid) { writeAccount(null); setGuest(false); }
     cloud.user = null;
+    return swept; // yeniden yüklemeden önce beklenir
   }
   async function signOut() {
-    leave(cloud.user?.uid);
+    const swept = leave(cloud.user?.uid);
     try { if (isNative && configured) { await initialize(); await SocialLogin.logout({ provider: 'google' }); } } catch {}
     try { if (!isNative) window.google?.accounts?.id?.disableAutoSelect(); } catch {}
     await window.AySync?.signOut();
+    await swept;
     // Sayfayı yeniden yüklemek bellekteki her şeyi (açık kayıt, yarım açılım, form) boşaltır;
     // sıradaki kişi önceki hesabın ekranda kalan bilgisini göremez.
     location.reload();
@@ -357,8 +360,9 @@
         const uid = cloud.user?.uid;
         document.body.inert = true;
         await window.AySync.deleteAccount();
-        leave(uid);
+        const swept = leave(uid);
         try { if (isNative && configured) { await initialize(); await SocialLogin.logout({ provider: 'google' }); } } catch {}
+        await swept;
         location.reload();
       } catch (error) { toast('Hesap silinemedi. İnternet bağlantını kontrol edip tekrar dene.'); document.body.inert = false; del.disabled = false; }
       return;

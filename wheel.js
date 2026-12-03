@@ -72,24 +72,24 @@
     pts.forEach((p, i) => {
       const [tx, ty] = P(rZod, p.lon), [lx, ly] = P(rZod - 10, p.lon), [sx, sy] = P(rPl, disp[i]), [dx, dy] = P(rPl - 22, disp[i]);
       svg += `<line x1="${f(tx)}" y1="${f(ty)}" x2="${f(lx)}" y2="${f(ly)}" class="wh-ptick"/><line x1="${f(lx)}" y1="${f(ly)}" x2="${f(sx)}" y2="${f(sy)}" class="wh-plead"/>`;
-      svg += `<g class="wh-planet ${sel === i ? 'sel' : ''}" data-wp="${i}" tabindex="0" role="button" aria-label="${e(p.name)} ${e(signText(p.lon))}"><circle cx="${f(sx)}" cy="${f(sy)}" r="13" class="wh-pbg"/><text x="${f(sx)}" y="${f(sy)}" class="wh-psym">${p.symbol}</text><text x="${f(dx)}" y="${f(dy)}" class="wh-pdeg">${Math.floor(p.lon % 30)}°</text></g>`;
+      svg += `<g class="wh-planet ${sel === i ? 'sel' : ''}" data-wp="${i}" tabindex="0" role="button" aria-label="${e(p.name)} ${e(posText(p))}"><circle cx="${f(sx)}" cy="${f(sy)}" r="13" class="wh-pbg"/><text x="${f(sx)}" y="${f(sy)}" class="wh-psym">${p.symbol}</text><text x="${f(dx)}" y="${f(dy)}" class="wh-pdeg">${p.text ? '≈' : `${Math.floor(p.lon % 30)}°`}</text></g>`;
     });
     // Dış halka: bugünün gökyüzü (transit çift çark)
     if (showTransit || outer) {
       const tr = outer || skyAt(new Date()), tdisp = spread(tr.map(p => p.lon), 6.5);
-      tr.forEach((p, i) => { const [x, y] = P(rOut + 34, tdisp[i]), [a, b] = P(rOut, p.lon), [a2, b2] = P(rOut + 20, tdisp[i]); svg += `<line x1="${f(a)}" y1="${f(b)}" x2="${f(a2)}" y2="${f(b2)}" class="wh-tlead"/><text x="${f(x)}" y="${f(y)}" class="wh-tsym"><title>${outer ? e(outerLabel) : 'Bugün'} ${e(p.name)} ${e(signText(p.lon))}</title>${p.symbol}</text>`; });
+      tr.forEach((p, i) => { const [x, y] = P(rOut + 34, tdisp[i]), [a, b] = P(rOut, p.lon), [a2, b2] = P(rOut + 20, tdisp[i]); svg += `<line x1="${f(a)}" y1="${f(b)}" x2="${f(a2)}" y2="${f(b2)}" class="wh-tlead"/><text x="${f(x)}" y="${f(y)}" class="wh-tsym"><title>${outer ? e(outerLabel) : 'Bugün'} ${e(p.name)} ${e(posText(p))}</title>${p.symbol}</text>`; });
     }
     const pad = showTransit || outer ? 60 : 30;
     const view = `${-pad} ${-pad} ${S + 2 * pad} ${S + 2 * pad}`;
     // Ayrıntı paneli
-    let detail = '<p class="hint wh-hint">Bir gezegene dokun: burcu, evi, açıları ve anlamı burada açılsın.</p>';
+    let detail = '<p class="hint wh-hint">Bir gezegene dokun: burcu, ' + (unknown ? '' : 'evi, ') + 'açıları ve anlamı burada açılsın.</p>';
     if (sel !== null && pts[sel]) {
       const p = pts[sel];
       const later = astronomyPosition(p.key, new Date(c.date.getTime() + 3600e3)), retro = ((later - p.lon + 540) % 360) - 180 < 0;
       let house = '';
       if (!unknown && window.AyAstroEngine) { let cs; try { cs = window.AyAstroEngine.cuspsFor(c, state.settings.house_system || 'whole'); } catch { cs = window.AyAstroEngine.cuspsFor(c, 'whole'); } house = window.AyAstroEngine.houseIn(p.lon, cs); }
-      const asps = pts.map((q, j) => { if (j === sel) return null; const d = angleDiff(p.lon, q.lon); const a = ASP.find(([, ex, orb]) => Math.abs(d - ex) <= orb); return a ? `${q.symbol} ${e(q.name)} · ${e(a[0])} (${Math.abs(d - a[1]).toFixed(1)}°)` : null; }).filter(Boolean);
-      detail = `<div class="wh-detail"><b>${p.symbol} ${e(p.name)} · ${e(signText(p.lon))}${house ? ` · ${house}. ev` : ''}${retro ? ' · ℞ retro' : ''}</b>
+      const asps = pts.map((q, j) => { if (j === sel) return null; const d = angleDiff(p.lon, q.lon); const a = ASP.find(([, ex, orb]) => Math.abs(d - ex) <= orb); return a ? `${q.symbol} ${e(q.name)} · ${e(a[0])} (${p.text || q.text ? 'yaklaşık' : Math.abs(d - a[1]).toFixed(1) + '°'})` : null; }).filter(Boolean);
+      detail = `<div class="wh-detail"><b>${p.symbol} ${e(p.name)} · ${e(posText(p))}${house ? ` · ${house}. ev` : ''}${retro ? ' · ℞ retro' : ''}</b>
 <p>${typeof pointMeaning === 'function' ? e(pointMeaning(p)) : ''}</p>${house ? `<p class="ap-dig">${house}. ev: ${e(houseTopics[house - 1])}</p>` : ''}
 ${asps.length ? `<div class="ta-sky">${asps.map(a => `<span>${a}</span>`).join('')}</div>` : '<p class="hint">Ana açısı yok.</p>'}</div>`;
     }

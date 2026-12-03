@@ -59,7 +59,7 @@
       try {
         const chart = buildChart(prof.data);
         let best = null;
-        for (const t of pts.filter(p => SLOW.includes(p.key))) for (const n of chart.points.filter(p => NATAL.includes(p.key))) {
+        for (const t of pts.filter(p => SLOW.includes(p.key))) for (const n of chart.points.filter(p => NATAL.includes(p.key) && !(p.key === 'Moon' && prof.data.unknownTime))) {
           const d = angleDiff(t.lon, n.lon);
           for (const [name, exact, orb, meaning] of aspectTypes) {
             const o = Math.abs(d - exact);
@@ -124,6 +124,8 @@ ${card ? `<li>Günün kartı: ${e(card.name)}</li>` : ''}
     const id = `letter-${day}`;
     const saved = state.items.find(x => x.id === id && !x.deleted);
     let L = saved?.data;
+    // Saat sonradan "bilinmiyor" yapıldıysa kayıtlı mektuptaki natal Ay satırı gösterilmez (kayıt değişmez).
+    if (L?.personal && L.transit?.b === 'Ay' && profileItem()?.data.unknownTime) L = { ...L, transit: null, personal: false };
     if (!L) {
       try { L = compute(day); } catch (_) { return; }
       if (!saving) { saving = true; save('sky_letter', L, id).catch(() => {}).finally(() => { saving = false; }); }

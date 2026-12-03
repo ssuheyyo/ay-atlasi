@@ -35,7 +35,7 @@
   function chart() {
     const prof = typeof profileItem === 'function' ? profileItem() : null;
     if (!prof) return null;
-    const k = JSON.stringify(prof.data);
+    const k = JSON.stringify(prof.data) + (window.AyZodiac?.sidereal?.() ? 's' : '');
     if (!chartMemo.has(k)) { try { chartMemo.set(k, buildChart(prof.data)); } catch (_) { return null; } }
     return chartMemo.get(k);
   }
@@ -61,7 +61,7 @@
     let act = []; try { act = window.AyTimeAtlas.transits(c, now - 3 * DAY, 6).filter(x => x.start <= now && (!x.end || x.end >= now)); } catch (_) {}
     const fast = act.filter(x => !x.slow), top = (fast.length ? fast : act).sort((a, b) => strength(b, now) - strength(a, now))[0];
     const items = [
-      `<p class="hs-line"><span class="hs-k">Ay ${mh}. evinde</span>${e(tx('Moon', mh, 0))} ${e(tx('Moon', mh, 1))}</p>`,
+      `<p class="hs-line"><span class="hs-k">Ay ${mh}. ${hf.solar ? 'güneş evinde' : 'evinde'}</span>${e(tx('Moon', mh, 0))} ${e(tx('Moon', mh, 1))}</p>`,
       ...masp.slice(0, 2).map(m => `<p class="hs-line"><span class="hs-k">Ay ${low(m.an)} doğumdaki ${e(m.np.name)}</span>${e(cap(m.np.domain))}: ${e(MOONASP[cat(m.an)])}.</p>`),
       ...(top ? [`<p class="hs-line"><span class="hs-k">Etkin transit</span>${e(transitText(top))}</p>`] : [])
     ];
@@ -75,23 +75,23 @@
     const inPeriod = list.filter(x => x.start <= end && (!x.end || x.end >= now));
     const main = [...inPeriod].sort((a, b) => strength(b, now) - strength(a, now))[0];
     const sky = skyAt(new Date(now));
-    const planets = HP.map(([k, g, n]) => { const p = sky.find(x => x.key === k); const h = hf.of(p.lon); return `<details class="rul-row"><summary class="hs-dayrow"><b>${g}︎ ${e(n)}<small>${h}. evinde</small></b><p>${e(tx(k, h, 0))}</p></summary><p class="ap-dig"><span class="hs-k">Aşk</span>${e(tx(k, h, 1))}<br><span class="hs-k">İş ve para</span>${e(tx(k, h, 2))}<br><span class="hs-k">Dikkat</span>${e(tx(k, h, 3))}</p></details>`; }).join('');
+    const planets = HP.map(([k, g, n]) => { const p = sky.find(x => x.key === k); const h = hf.of(p.lon); return `<details class="rul-row"><summary class="hs-dayrow"><b>${g}︎ ${e(n)}<small>${h}. ${hf.solar ? 'güneş evinde' : 'evinde'}</small></b><p>${e(tx(k, h, 0))}</p></summary><p class="ap-dig"><span class="hs-k">Aşk</span>${e(tx(k, h, 1))}<br><span class="hs-k">İş ve para</span>${e(tx(k, h, 2))}<br><span class="hs-k">Dikkat</span>${e(tx(k, h, 3))}</p></details>`; }).join('');
     const trRows = inPeriod.sort((a, b) => (a.exacts.find(t => t >= now) || a.start) - (b.exacts.find(t => t >= now) || b.start)).slice(0, period === 'week' ? 12 : 24).map(x => {
       const ex = x.exacts.filter(t => t >= now - DAY && t <= end);
-      return `<div class="ev-item" style="--ec:var(--gold)"><div class="ev-date"><b>${ex.length ? new Date(ex[0]).getDate() : '·'}</b><small>${ex.length ? e(new Date(ex[0]).toLocaleDateString('tr-TR', { month: 'short' })) : 'etkin'}</small></div><div class="ev-glyph">${x.ts}︎</div><div class="ev-text"><b>${e(x.tn)} ${e(low(x.an))} ${e(x.np.name)}${x.slow ? ' · uzun dönem' : ''}</b><p>${e(transitText(x))}</p><small class="hint">${x.startedBefore ? 'Önceden başladı' : 'Başlangıç ' + fmt(x.start)}${ex.length ? ' · kesinleşme ' + ex.map(fmt).join(', ') : ''}${x.end ? ' · bitiş ' + fmt(x.end) : ''}</small></div></div>`;
+      return `<div class="ev-item" style="--ec:var(--gold)"><div class="ev-date"><b>${ex.length ? new Date(ex[0]).getDate() : '·'}</b><small>${ex.length ? e(new Date(ex[0]).toLocaleDateString('tr-TR', { month: 'short' })) : 'etkin'}</small></div><div class="ev-glyph">${x.ts}︎</div><div class="ev-text"><b>${e(x.tn)} ${e(low(x.an))} ${e(x.np.name)}${x.slow ? ' · uzun dönem' : ''}</b><p>${e(transitText(x))}</p><small class="hint">${x.startedBefore ? 'Önceden başladı' : 'Başlangıç ' + fmt(x.start)}${ex.length ? (hf.solar ? ' · yaklaşık kesinleşme ' : ' · kesinleşme ') + ex.map(fmt).join(', ') : ''}${x.end ? ' · bitiş ' + fmt(x.end) : ''}</small></div></div>`;
     }).join('');
     let extra = '';
     if (period === 'week') {
       const ds = [...Array(7)].map((_, i) => { const t = new Date(now); t.setHours(12, 0, 0, 0); t.setDate(t.getDate() + i); return { t, h: hf.of(astronomyPosition('Moon', t)) }; });
-      const rows = ds.map(({ t, h }, i) => { let run = 0; for (let j = i - 1; j >= 0 && ds[j].h === h; j--) run++; const body = run === 0 ? cap(tx('Moon', h, 0).replace(/^Ay [^:]*: ?/, '')) : run === 1 ? tx('Moon', h, 2) : 'Dikkat: ' + tx('Moon', h, 3); return `<div class="hs-dayrow"><b>${e(t.toLocaleDateString('tr-TR', { weekday: 'long' }))}<small>${t.getDate()} ${e(t.toLocaleDateString('tr-TR', { month: 'short' }))}</small></b><p><span class="hs-tag">${h}. ev</span> ${e(body)}</p></div>`; }).join('');
-      extra = sec('☽ Ay senin evlerinde, gün gün', `<div class="hs-daylist">${rows}</div>`);
+      const rows = ds.map(({ t, h }, i) => { let run = 0; for (let j = i - 1; j >= 0 && ds[j].h === h; j--) run++; const body = run === 0 ? cap(tx('Moon', h, 0).replace(/^Ay [^:]*: ?/, '')) : run === 1 ? tx('Moon', h, 2) : 'Dikkat: ' + tx('Moon', h, 3); return `<div class="hs-dayrow"><b>${e(t.toLocaleDateString('tr-TR', { weekday: 'long' }))}<small>${t.getDate()} ${e(t.toLocaleDateString('tr-TR', { month: 'short' }))}</small></b><p><span class="hs-tag">${h}. ${hf.solar ? 'güneş evi' : 'ev'}</span> ${e(body)}</p></div>`; }).join('');
+      extra = sec(hf.solar ? '☽ Ay güneş evlerinde, gün gün' : '☽ Ay senin evlerinde, gün gün', `<div class="hs-daylist">${rows}</div>`);
     } else {
       let ev = []; try { ev = window.AyEvents.compute().filter(x => ['new', 'full', 'lunar', 'solar'].includes(x.type) && x.date.getTime() >= now - DAY / 2 && x.date.getTime() <= end); } catch (_) {}
-      extra = ev.length ? sec('● Yeni Ay ve Dolunay senin evlerinde', ev.map(x => { const h = hf.of(astronomyPosition('Moon', x.date)); return `<div class="ev-item" style="--ec:var(--gold)"><div class="ev-date"><b>${x.date.getDate()}</b><small>${e(x.date.toLocaleDateString('tr-TR', { month: 'short' }))}</small></div><div class="ev-glyph">${['new', 'solar'].includes(x.type) ? '●' : '○'}</div><div class="ev-text"><b>${e(x.title)}</b><p>${h}. evinde, ${e(low(houseTopics[h - 1]))} ${e(['new', 'solar'].includes(x.type) ? H().newMoon : H().fullMoon)}</p></div></div>`; }).join('')) : '';
+      extra = ev.length ? sec(hf.solar ? '● Yeni Ay ve Dolunay güneş evlerinde' : '● Yeni Ay ve Dolunay senin evlerinde', ev.map(x => { const h = hf.of(astronomyPosition('Moon', x.date)); return `<div class="ev-item" style="--ec:var(--gold)"><div class="ev-date"><b>${x.date.getDate()}</b><small>${e(x.date.toLocaleDateString('tr-TR', { month: 'short' }))}</small></div><div class="ev-glyph">${['new', 'solar'].includes(x.type) ? '●' : '○'}</div><div class="ev-text"><b>${e(x.title)}</b><p>${h}. ${hf.solar ? 'güneş evinde' : 'evinde'}, ${e(low(houseTopics[h - 1]))} ${e(['new', 'solar'].includes(x.type) ? H().newMoon : H().fullMoon)}</p></div></div>`; }).join('')) : '';
     }
     return `<div class="atlas-filters hs-tabs pr-period"><button class="mini-btn ${period === 'week' ? 'active' : ''}" data-pr-period="week">Bu hafta</button><button class="mini-btn ${period === 'month' ? 'active' : ''}" data-pr-period="month">Önümüzdeki 30 gün</button></div>
 ${main ? sec(`✺ Dönemin ana teması`, `<p><b>${e(main.tn)} ${e(low(main.an))} doğumdaki ${e(main.np.name)}.</b> ${e(transitBody(main))}</p><p class="hint">${main.startedBefore ? 'Bu etki önceden başladı' : 'Başlangıç ' + fmt(main.start)}${main.exacts.length ? ' · en güçlü an ' + main.exacts.map(fmt).join(', ') : ''}${main.end ? ' · bitiş ' + fmt(main.end) : ''}.</p>`) : ''}
-${sec('✧ Gezegenler doğum haritanın evlerinde', `<div class="hs-planets">${planets}</div><p class="hint">Satıra dokununca aşk, iş ve dikkat notları açılır.</p>`)}
+${sec(hf.solar ? '✧ Gezegenler güneş evlerinde' : '✧ Gezegenler doğum haritanın evlerinde', `<div class="hs-planets">${planets}</div><p class="hint">Satıra dokununca aşk, iş ve dikkat notları açılır.</p>`)}
 ${extra}
 ${sec(`⧗ ${period === 'week' ? 'Haftanın' : 'Dönemin'} transitleri`, trRows || '<p class="hint">Bu dönemde belirgin bir transit yok.</p>')}`;
   }
@@ -101,8 +101,8 @@ ${sec(`⧗ ${period === 'week' ? 'Haftanın' : 'Dönemin'} transitleri`, trRows 
     if (!c) return `<p class="hs-lead"><em>Sana özel rapor doğum haritana göre hesaplanır.</em></p><p>Doğum tarihini, saatini ve yerini girdiğinde burada haftalık ve aylık kişisel raporun, gezegenlerin senin evlerindeki yeri ve sana özel transitler görünür.</p><button class="primary-btn" data-nav="natal">✷ Doğum haritamı oluştur</button>`;
     if (!window.AyTimeAtlas || !window.AY_HORO) return '<p class="hint">Rapor hazırlanıyor…</p>';
     const hf = houseFn(c), now = Date.now();
-    return `<p class="hs-lead"><em>${e(c.profile?.name || 'Doğum haritan')} için, ${new Date(now).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })} itibarıyla. Genel burç yorumundan farklı olarak senin doğum anına göre hesaplanır.</em></p>
-${hf.solar ? '<p class="hint">Doğum saatin bilinmediği için evler Güneş burcundan başlatıldı (güneş evleri); yükselen ve MC transitleri gösterilmiyor.</p>' : ''}
+    return `<p class="hs-lead"><em>${e(c.profile?.name || 'Doğum haritan')} için, ${new Date(now).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })} itibarıyla. Genel burç yorumundan farklı olarak senin doğum ${hf.solar ? 'gününe' : 'anına'} göre hesaplanır.</em></p>
+${hf.solar ? '<p class="hint">Doğum saatin bilinmediği için evler Güneş burcundan başlatıldı (güneş evleri); yükselen, MC ve doğum Ay\'ı transitleri gösterilmiyor. Transit tarihleri yaklaşıktır.' + (daySigns(c.profile, 'Sun').length > 1 ? ' Doğduğun gün Güneş burç değiştirmiş; evler öğlen saatindeki burca göre sayıldı.' : '') + '</p>' : ''}
 ${today(c, hf, now)}
 ${report(c, hf, now)}`;
   };

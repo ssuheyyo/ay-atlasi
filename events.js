@@ -120,7 +120,7 @@
   }
 
   function houseOf(si) {
-    try { const p = profileItem(); if (!p) return null; const ch = buildChart(p.data); return (si - ch.first + 12) % 12; } catch { return null; }
+    try { const p = profileItem(); if (!p || p.data.unknownTime) return null; const ch = buildChart(p.data); return (si - ch.first + 12) % 12; } catch { return null; }
   }
 
   let filter = 'all';

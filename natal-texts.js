@@ -168,7 +168,7 @@
       const si = signIndex(p.lon), h = house(p.lon), st = SIGN[p.key]?.[si], ht = HOUSE[p.key]?.[h - 1];
       if (!st) return '';
       const gen = ['Uranus', 'Neptune', 'Pluto'].includes(p.key);
-      return `<details${i < 3 ? ' open' : ''}><summary>${p.symbol}︎ ${e(p.name)} · ${e(signText(p.lon))}${unknown ? '' : ` · ${h}. ev`}</summary>
+      return `<details${i < 3 ? ' open' : ''}><summary>${p.symbol}︎ ${e(p.name)} · ${e(posText(p))}${unknown ? '' : ` · ${h}. ev`}</summary>
 <p><b>${e(signs[si][0])} burcunda${gen ? ' (kuşak etkisi)' : ''}:</b> ${e(st)}</p>
 ${unknown || !ht ? '' : `<p><b>${h}. evde · ${e(houseTopics[h - 1].toLocaleLowerCase('tr-TR'))}:</b> ${e(ht)}</p>`}
 <p class="hint">${e(p.name)} haritada ${e(p.domain)} alanını anlatır.</p></details>`;

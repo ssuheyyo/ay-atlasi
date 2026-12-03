@@ -105,7 +105,7 @@ ${voc}
     const group = list => { const g = []; list.forEach(d => { const last = g[g.length - 1]; if (last && d - last[last.length - 1] < 400 * DAY) last.push(d); else g.push([d]); }); return g; };
     const row = (gs, label) => gs.slice(0, 7).map((g, i) => { const past = g[g.length - 1] < now; return `<p class="ap-dig ${past ? 'past' : ''}"><b>${i + 1}. ${label}</b> · ${g.map(fmtD).join(' / ')} <small>(${Math.round((g[0] - birth) / (365.2425 * DAY))} yaş)</small>${past ? '' : ' <em>yaklaşıyor</em>'}</p>`; }).join('');
     return `<div class="card pad astro-cycles"><h2 class="card-title">⟳ Kişisel döngüler</h2>
-<div class="mt-stats">${sr ? `<div><b>${fmt(sr)}</b><small>Güneş dönüşün (solar return)</small></div>` : ''}${unknown ? '' : `<div><b>${profHouse}. ev · ${e(signs[profSign][0])}</b><small>${ageYears} yaş profeksiyonu · yıl yöneticisi ${RUL[profSign]}</small></div>`}</div>
+<div class="mt-stats">${sr ? `<div><b>${unknown ? sr.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }) + ' civarı' : fmt(sr)}</b><small>Güneş dönüşün (solar return)</small></div>` : ''}${unknown ? '' : `<div><b>${profHouse}. ev · ${e(signs[profSign][0])}</b><small>${ageYears} yaş profeksiyonu · yıl yöneticisi ${RUL[profSign]}</small></div>`}</div>
 <p class="hint">Güneş dönüşü, Güneş'in doğumundaki dereceye döndüğü andır; yeni kişisel yılının haritası bu andan çıkarılır. ${unknown ? '' : `Profeksiyonda her yaş bir ev ilerlenir: bu yıl ${houseTopics[profHouse - 1].toLocaleLowerCase('tr-TR')} temaları öne çıkar.`}</p>
 <h3 class="ap-sub">♄ Satürn dönüşleri</h3>${row(group(satP), 'Satürn dönüşü')}
 <p class="hint">Satürn yaklaşık 29,5 yılda doğum haritandaki yerine döner: olgunlaşma, sorumluluk ve hayatı yeniden yapılandırma dönemi. Retro nedeniyle bir dönüş birkaç kez kesinleşebilir.</p>
@@ -125,7 +125,8 @@ ${voc}
     }
     if (state.view === 'natal' && mystic.chart && !inner.querySelector('.astro-cycles, .astro-cycles-slot')) {
       inner.insertAdjacentHTML('beforeend', '<div class="astro-cycles-slot"></div>');
-      setTimeout(() => { const slot = document.querySelector('.astro-cycles-slot'); if (!slot) return; try { const html = cached('cyc:' + mystic.chart.date.getTime() + ':' + (state.settings.house_system || '') + ':' + !!mystic.chart.profile?.unknownTime, () => cyclesCard(mystic.chart)); slot.outerHTML = html; } catch (_) { slot.remove(); } }, 30);
+      const c = mystic.chart, slot = inner.lastElementChild, key = 'cyc:' + chartKey(c) + ':' + (state.settings.house_system || '') + ':' + new Date().toDateString();
+      setTimeout(() => { if (!slot.isConnected) return; try { const html = cached(key, () => cyclesCard(c)); slot.outerHTML = html; } catch (_) { slot.remove(); } }, 30);
     }
   }
   if (typeof render === 'function') {

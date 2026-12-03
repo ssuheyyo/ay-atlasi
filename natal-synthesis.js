@@ -81,13 +81,13 @@
 <div class="hs-keys"><div><small>BASKIN ELEMENT</small><b>${e(dEl[0].toLocaleUpperCase('tr-TR') + dEl.slice(1))}</b><span>${dN}/${a.total} puan</span></div><div><small>NİTELİK</small><b>${e(dMod)}</b><span>${e(MOD[dMod][0].split(':')[0])}</span></div><div><small>BASKIN GEZEGEN</small><b>${a.dom.symbol} ${e(a.dom.name)}</b><span>${e(STRONG[a.dom.key] || '')}</span></div><div><small>RETRO DOĞAN</small><b>${a.retro.length}</b><span>${a.retro.length ? a.retro.map(p => e(p.name)).join(', ') : 'yok'}</span></div></div>
 ${lines.map(l => `<p>${l}</p>`).join('')}
 <div class="hs-duo"><section class="hs-sec"><h3 class="ap-sub">✦ En güçlü yanın</h3><p>${e(cap(STRONG[a.dom.key] || ''))}. Buna ${e(dEl)} elementinin ${e(ELNOUN[dEl])} eşlik ediyor.</p></section><section class="hs-sec"><h3 class="ap-sub">◐ Gelişim alanın</h3><p>${lack ? e(ELEM[wEl][1]) : `${e(dMod)} niteliğin gölgesi: ${e(MOD[dMod][1])} senin için bilinçli bir çalışma alanı.`}</p></section></div>
-<p class="hint">Puanlama açıktır: Güneş, Ay ve yükselen 2, diğer gezegenler 1 puan. Baskın gezegen kendi burcunda olma, harita yöneticiliği, köşe evler, Güneş/Ay/yükselenle kavuşum ve açı sayısıyla bulunur. Tek bir evrensel yöntem yoktur; bu bir yorum aracıdır.</p></div>`;
+<p class="hint">Puanlama açıktır: Güneş${c.profile?.unknownTime ? ' ve Ay' : ', Ay ve yükselen'} 2, diğer gezegenler 1 puan. Baskın gezegen kendi burcunda olma, ${c.profile?.unknownTime ? 'Güneş/Ay ile' : 'harita yöneticiliği, köşe evler, Güneş/Ay/yükselenle'} kavuşum ve açı sayısıyla bulunur. Tek bir evrensel yöntem yoktur; bu bir yorum aracıdır.</p></div>`;
   }
   function enhance() {
     if (typeof state === 'undefined' || state.view !== 'natal' || !mystic.chart) return;
     const inner = document.querySelector('#content .content-inner');
     if (!inner || inner.querySelector('.syn-card')) return;
-    const c = mystic.chart, key = c.date.getTime() + ':' + (state.settings.house_system || '') + (state.settings.rulership || '');
+    const c = mystic.chart, key = chartKey(c) + ':' + (state.settings.house_system || '') + (state.settings.rulership || '');
     let html; try { html = memo.get(key) || card(c); memo.set(key, html); } catch (err) { console.warn('Harita sentezi:', err); return; }
     const anchor = inner.querySelector('.natal-overview');
     if (anchor) anchor.insertAdjacentHTML('afterend', html);

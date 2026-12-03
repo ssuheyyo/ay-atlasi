@@ -54,7 +54,7 @@ ${finals.length ? `<p><b>Son yönetici:</b> ${finals.map(k => `${sym(k)} ${e(by(
 <div class="rul-chains">${chains.map(x => `<span>${x.path.map(sym).join(' → ')}${x.type === 'loop' ? ' ↺' : ''}</span>`).join('')}</div>
 <h3 class="ap-sub">Baskın gezegenler</h3>${top.map(([k, s], i) => `<p class="ap-dig"><b>${i + 1}. ${sym(k)} ${e(by(k).name)}</b> · ${s} puan — ${e(by(k).domain)}</p>`).join('')}
 ${topSign ? `<p class="ap-dig"><b>Baskın burç:</b> ${signs[+topSign[0]][1]}︎ ${e(signs[+topSign[0]][0])} — ${e(signs[+topSign[0]][4])}</p>` : ''}
-<p class="hint">Puanlama: kendi burcunda +3, harita yöneticisi +3, köşe evde +2, Güneş/Ay/yükselenle kavuşum +2, her ana açı +0,5. Tek bir evrensel yöntem yoktur; bu bir yorum aracıdır.</p></div></div>`;
+<p class="hint">Puanlama: kendi burcunda +3, ${unknown ? 'Güneş/Ay ile' : 'harita yöneticisi +3, köşe evde +2, Güneş/Ay/yükselenle'} kavuşum +2, her ana açı +0,5. Tek bir evrensel yöntem yoktur; bu bir yorum aracıdır.</p></div></div>`;
     const anchor = inner.querySelector('.astro-structure');
     if (anchor) anchor.insertAdjacentHTML('afterend', html); else inner.insertAdjacentHTML('beforeend', html);
   }

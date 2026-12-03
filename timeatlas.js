@@ -23,19 +23,21 @@
 
   // Günlük gezegen konumları önbelleği
   const posCache = new Map();
-  const pos = (k, t) => { const key = k + Math.round(t / 36e5); if (!posCache.has(key)) posCache.set(key, astronomyPosition(k, new Date(t))); return posCache.get(key); };
+  const pos = (k, t) => { const key = k + Math.round(t / 36e5) + (window.AyZodiac?.sidereal?.() ? 's' : ''); if (!posCache.has(key)) posCache.set(key, astronomyPosition(k, new Date(t))); return posCache.get(key); };
   function root(f, a, b) { let fa = f(a); for (let i = 0; i < 30; i++) { const m = (a + b) / 2, fm = f(m); if (Math.sign(fm) === Math.sign(fa)) { a = m; fa = fm; } else b = m; } return (a + b) / 2; }
 
   function natalPoints(c) {
     const pts = c.points.map(p => ({ key: p.key, name: p.name, symbol: p.symbol, lon: p.lon, domain: p.domain }));
-    if (!c.profile?.unknownTime) pts.push({ key: 'ASC', name: 'Yükselen', symbol: 'ASC', lon: c.asc, domain: 'kendini ifade ediş ve beden' }, { key: 'MC', name: 'MC', symbol: 'MC', lon: c.mc, domain: 'kariyer ve görünürlük' });
+    // Saat bilinmiyorsa Ay'ın yeri gün içinde 6-7° kayar; "kesinleşme" günü söylenemez.
+    if (c.profile?.unknownTime) return pts.filter(p => p.key !== 'Moon');
+    pts.push({ key: 'ASC', name: 'Yükselen', symbol: 'ASC', lon: c.asc, domain: 'kendini ifade ediş ve beden' }, { key: 'MC', name: 'MC', symbol: 'MC', lon: c.mc, domain: 'kariyer ve görünürlük' });
     return pts;
   }
 
   // Bir dönemdeki bütün transitler
   const tCache = new Map();
   function transits(c, fromMs, days) {
-    const ck = `${c.date.getTime()}:${Math.floor(fromMs / DAY)}:${days}`;
+    const ck = `${chartKey(c)}:${Math.floor(fromMs / DAY)}:${days}`;
     if (tCache.has(ck)) return tCache.get(ck);
     const NP = natalPoints(c), out = [];
     const step = DAY;
@@ -89,7 +91,7 @@
       const prog = x.end ? Math.round(Math.max(0, Math.min(1, (now - x.start) / (x.end - x.start))) * 100) : null;
       return `<div class="ta-item ${x.slow ? 'slow' : ''}"><div class="ta-ring" style="--p:${prog ?? 0}"><span>${x.ts}</span></div><div><b>${e(x.tn)} ${x.ag} ${e(x.np.name)}</b> <small class="ta-kind">${x.slow ? 'uzun dönem' : 'kısa dönem'} · ${dur} gün</small>
 <p>${e(sentence(x))}</p>
-<small class="ta-dates">${x.startedBefore ? 'Başladı' : 'Başlangıç'}: ${fmtD(new Date(x.start))} · ${x.exacts.length ? `Kesinleşme: ${x.exacts.map(t => fmtD(new Date(t))).join(', ')}` : 'Bu dönemde tam kesinleşmiyor'} · ${x.end ? `Bitiş: ${fmtD(new Date(x.end))}` : 'Dönem sonrasında sürüyor'}</small></div></div>`;
+<small class="ta-dates">${x.startedBefore ? 'Başladı' : 'Başlangıç'}: ${fmtD(new Date(x.start))} · ${x.exacts.length ? `${c.profile?.unknownTime ? 'Yaklaşık kesinleşme' : 'Kesinleşme'}: ${x.exacts.map(t => fmtD(new Date(t))).join(', ')}` : 'Bu dönemde tam kesinleşmiyor'} · ${x.end ? `Bitiş: ${fmtD(new Date(x.end))}` : 'Dönem sonrasında sürüyor'}</small></div></div>`;
     };
 
     // Zaman yolculuğu
@@ -107,6 +109,7 @@ ${memories.length ? `<h3 class="ap-sub">O günden anıların</h3>${memories.map(
 </div>`;
 
     return `${header('KİŞİSEL ZAMAN', 'Zaman Atlası ⧗', 'Gezegenlerin doğum haritana yaptığı açılar: ne zaman başlıyor, ne zaman tam hâle geliyor, ne zaman bitiyor.')}
+${c.profile?.unknownTime ? '<p class="hint">Doğum saatin bilinmediği için tarihler öğlen saatine göre yaklaşıktır; yavaş gezegenlerde haftalarca kayabilir. Yükselen, MC ve doğum Ay\'ı listeye alınmadı.</p>' : ''}
 <div class="card pad ta-tools"><div class="atlas-filters">${[30, 90, 365].map(d => `<button class="mini-btn ${range === d ? 'active' : ''}" data-ta-range="${d}">${d} gün</button>`).join('')}<span class="ta-sep"></span><button class="mini-btn ${mode === 'list' ? 'active' : ''}" data-ta-mode="list">Liste</button><button class="mini-btn ${mode === 'chart' ? 'active' : ''}" data-ta-mode="chart">Çizelge</button></div>
 <label class="motion-setting"><input type="checkbox" id="taSlow" ${onlySlow ? 'checked' : ''}> Yalnızca uzun dönem transitler (Jüpiter–Plüton)</label></div>
 ${mode === 'chart' ? `<div class="card pad ta-chart"><div class="ta-axis"><span>${fmtD(new Date(from))}</span><span>${fmtD(new Date(from + span))}</span></div><div class="ta-rows" style="--today:${pct(now)}%">${(range > 90 ? all.filter(x => x.slow) : all).slice(0, 80).map(row).join('') || '<p class="hint">Bu dönemde transit yok.</p>'}</div><p class="hint">Çubuk: transitin etkin olduğu aralık (orb içi). ◆ kesinleşme anı. Dikey çizgi bugün.${range > 90 ? ' Uzun aralıkta okunaklı kalsın diye yalnızca Jüpiter–Plüton transitleri gösteriliyor.' : ''}</p></div>`
@@ -141,29 +144,52 @@ ${travelHtml}
   const cap = window.Capacitor; if (!cap?.isNativePlatform?.()) return;
   const Notes = cap.registerPlugin('LocalNotifications');
   const IDS = Array.from({ length: 10 }, (_, i) => 5001 + i);
-  async function schedule(on) {
+  // Bildirimler hangi doğum bilgisine göre kuruldu? Bilgi, hesap ya da ayar değişince kuyruk yenilenir;
+  // izin yalnızca kullanıcı kutuya dokununca istenir.
+  const sig = () => { const d = profileItem()?.data; return d ? [d.date, d.time, d.fold, !!d.unknownTime, d.latitude, d.longitude, d.timezone, window.AyZodiac?.sidereal?.()].join('|') : ''; };
+  let done, planned = '', ready = false, busy = false, gen = 0, queue = Promise.resolve();
+  const schedule = (on, ask = false) => { const g = ++gen; return queue = queue.then(() => plan(on, ask, g)); };
+  function check() {
+    if (busy) return;
+    const on = !!state.settings.transit_reminders, want = on ? sig() : 'off';
+    if (want === done || (on && !ready)) return;
+    done = want; schedule(on).then(ok => { if (on && !ok && done === want && sig()) done = null; });
+  }
+  async function plan(on, ask, g) {
     try {
       await Notes.cancel({ notifications: IDS.map(id => ({ id })) });
       if (!on) return true;
-      let perm = await Notes.checkPermissions(); if (perm.display !== 'granted') perm = await Notes.requestPermissions(); if (perm.display !== 'granted') return false;
+      let perm = await Notes.checkPermissions(); if (perm.display !== 'granted' && ask) perm = await Notes.requestPermissions(); if (perm.display !== 'granted') return false;
       const p = profileItem(); if (!p) return false;
+      planned = sig();
       const c = buildChart(p.data), now = Date.now();
       const list = window.AyTimeAtlas.transits(c, now, 365).filter(x => x.slow).flatMap(x => x.exacts.filter(t => t > now).map(t => ({ x, t }))).sort((a, b) => a.t - b.t).slice(0, 10);
-      await Notes.schedule({ notifications: list.map(({ x, t }, i) => { const at = new Date(t); at.setHours(9, 0, 0, 0); if (at.getTime() < now) at.setTime(now + 60000); return { id: IDS[i], title: `${x.ts} ${x.tn} ${x.ag} natal ${x.np.name}`, body: `Bugün ${x.tn} doğum haritandaki ${x.np.name} ile tam ${x.an.toLocaleLowerCase('tr-TR')} yapıyor. Zaman Atlası'nda ayrıntıya bak.`, schedule: { at, allowWhileIdle: true } }; }) });
+      if (g !== gen) return false;
+      await Notes.schedule({ notifications: list.map(({ x, t }, i) => { const at = new Date(t); at.setHours(9, 0, 0, 0); if (at.getTime() < now) at.setTime(now + 60000); return { id: IDS[i], title: `${x.ts} ${x.tn} ${x.ag} natal ${x.np.name}`, body: `${c.profile?.unknownTime ? 'Bu sıralar' : 'Bugün'} ${x.tn} doğum haritandaki ${x.np.name} ile ${c.profile?.unknownTime ? '' : 'tam '}${x.an.toLocaleLowerCase('tr-TR')} yapıyor. Zaman Atlası'nda ayrıntıya bak.`, schedule: { at, allowWhileIdle: true } }; }) });
       return true;
     } catch { return false; }
   }
   function enhance() {
-    if (typeof state === 'undefined' || state.view !== 'timeatlas') return;
+    if (typeof state === 'undefined') return;
+    check();
+    if (state.view !== 'timeatlas') return;
     const tools = document.querySelector('.ta-tools'); if (!tools || tools.querySelector('#taNotify')) return;
     tools.insertAdjacentHTML('beforeend', `<label class="motion-setting"><input type="checkbox" id="taNotify" ${state.settings.transit_reminders ? 'checked' : ''}> Uzun dönem transitler kesinleşirken bana hatırlat</label>`);
   }
   document.addEventListener('change', async ev => {
     if (ev.target.id !== 'taNotify') return;
-    const on = ev.target.checked, ok = await schedule(on);
+    const on = ev.target.checked, owner = () => `${window.AyCloud?.user?.uid}|${window.ayStorageUser?.()}`, uid = owner();
+    busy = true;
+    const ok = await schedule(on, true);
+    busy = false;
+    if (owner() !== uid) return; // beklerken hesap değişti: ayar yeni hesaba yazılmaz
+    done = on && ok ? planned : 'off';
     const { settings } = await window.localApi('settings', { transit_reminders: on && ok }); state.settings = settings; render();
     if (on && ok) toast('Önemli transitlerin sabahı hatırlatacağım ⧗');
   });
-  setTimeout(() => { try { if (state.settings.transit_reminders) schedule(true); } catch {} }, 5000);
+  setTimeout(() => { ready = true; try { check(); } catch {} }, 5000);
+  // Hesaptan çıkarken kişisel bildirimler (bekleyen ve ekranda duranlar) kaldırılır; çıkış en çok 2 sn bekler.
+  async function sweep() { try { const { notifications } = await Notes.getDeliveredNotifications(), mine = notifications.filter(x => IDS.includes(+x.id)); if (mine.length) await Notes.removeDeliveredNotifications({ notifications: mine }); } catch {} }
+  window.AyTransitNotes = { clear() { done = 'off'; return Promise.race([schedule(false).then(sweep), new Promise(r => setTimeout(r, 2000))]); } };
   if (typeof render === 'function') { const base = render; render = function () { const out = base.apply(this, arguments); enhance(); return out; }; }
 })();

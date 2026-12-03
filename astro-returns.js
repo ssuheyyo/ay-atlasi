@@ -30,7 +30,7 @@
     if (now - t > 200 * DAY) t = A.SearchSunLongitude(sun, new Date(t.getTime() + 300 * DAY), 100).date;
     const p = c.profile, pts = skyAt(t);
     let asc = null, mc = null;
-    try { asc = ascendant(t, +p.latitude, +p.longitude); mc = midheaven(t, +p.longitude); } catch (_) {}
+    if (!p.unknownTime) try { asc = ascendant(t, +p.latitude, +p.longitude); mc = midheaven(t, +p.longitude); } catch (_) {}
     return { t, pts, asc, mc };
   }
   function lunarReturn(c) {
@@ -55,22 +55,23 @@
 
   function card(c) {
     const unknown = !!c.profile?.unknownTime;
-    const sr = srChart(c), lr = lunarReturn(c), pr = progressed(c);
+    const when = d => unknown ? `${d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })} civarı` : fmt(d);
+    const sr = srChart(c), lr = unknown ? null : lunarReturn(c), pr = progressed(c);
     const nh = lon => (signIndex(lon) - c.first + 12) % 12 + 1;
     const srHouse = lon => sr.asc === null ? null : (signIndex(lon) - signIndex(sr.asc) + 12) % 12 + 1;
     const srSunH = srHouse(sr.pts[0].lon), srMoonH = srHouse(sr.pts[1].lon);
     return `<div class="card pad astro-returns"><h2 class="card-title">☉ Dönüşler ve progresyonlar</h2>
 <div class="two-col">
-<div><h3 class="ap-sub">Güneş dönüşü · ${e(fmt(sr.t))}</h3>
+<div><h3 class="ap-sub">Güneş dönüşü · ${e(when(sr.t))}</h3>
 ${sr.asc !== null ? `<p class="ap-dig">${e(SRASC[signIndex(sr.asc)])}</p><p class="ap-dig"><b>SR yükselen ${e(signText(sr.asc))}</b>${unknown ? '' : ` — doğum haritanın ${nh(sr.asc)}. evine düşüyor: bu yıl ${e(houseTopics[nh(sr.asc) - 1].toLocaleLowerCase('tr-TR'))} temaları kişisel yılının çerçevesi.`}</p>
 <p class="ap-dig"><b>SR Güneş ${srSunH}. evde.</b> ${e(SRSUN[srSunH - 1])}</p><p class="ap-dig"><b>SR Ay ${srMoonH}. evde.</b> Yılın duygusal ihtiyacı: ${e(SRMOON[srMoonH - 1])}.</p>` : ''}
-<div class="ta-sky">${sr.pts.map(p => `<span>${p.symbol} ${e(signs[signIndex(p.lon)][0])} ${Math.floor(p.lon % 30)}°${sr.asc !== null ? ` · ${srHouse(p.lon)}` : ''}</span>`).join('')}</div>
-<p class="hint">Konum olarak doğum yerin kullanıldı. Güneş dönüşü haritası, o andan bir sonraki doğum gününe kadar geçerli kabul edilir.</p>
+<div class="ta-sky">${(unknown ? sr.pts.filter(p => p.key !== 'Moon') : sr.pts).map(p => `<span>${p.symbol} ${e(signs[signIndex(p.lon)][0])}${unknown ? '' : ` ${Math.floor(p.lon % 30)}°`}${sr.asc !== null ? ` · ${srHouse(p.lon)}` : ''}</span>`).join('')}</div>
+<p class="hint">${unknown ? 'Doğum saatin bilinmediği için dönüşün yükseleni, evleri, Ay\'ı ve Ay dönüşü gösterilmiyor; tarih öğlen saatine göre yaklaşıktır.' : 'Konum olarak doğum yerin kullanıldı.'} Güneş dönüşü haritası, o andan bir sonraki doğum gününe kadar geçerli kabul edilir.</p>
 ${lr ? `<h3 class="ap-sub">Ay dönüşü · ${e(fmt(lr))}</h3><p class="ap-dig">Ay doğumdaki yerine her ~27,3 günde döner; bu an, önümüzdeki bir aylık duygusal döngünün başlangıcıdır. O sırada Ay ${e(signs[signIndex(c.points[1].lon)][0])} burcunda olacak.</p>` : ''}</div>
 <div><h3 class="ap-sub">İkincil progresyonlar · ${pr.age.toFixed(1)} yaş</h3>
 <p class="hint">Gün = yıl: doğumundan sonraki her gün, hayatının bir yılına karşılık gelir.</p>
-${pr.pts.map(p => `<div class="placement-row"><span>${p.symbol} Progres ${e(p.name)}</span><b>${e(signText(p.lon))}${unknown ? '' : ` · ${nh(p.lon)}. ev`}</b></div>`).join('')}
-<p class="ap-dig"><b>Progres Ay ${e(signs[signIndex(pr.pts[1].lon)][0])}.</b> ${e(PMOON[signIndex(pr.pts[1].lon)])} Yaklaşık 2,5 yıl sürer.${pr.when ? ` ${e(signs[pr.nextSign][0])} burcuna geçişi: ${e(pr.when.toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' }))}.` : ''}</p>
+${pr.pts.map(p => `<div class="placement-row"><span>${p.symbol} Progres ${e(p.name)}</span><b>${e(unknown ? signs[signIndex(p.lon)][0] : signText(p.lon))}${unknown ? '' : ` · ${nh(p.lon)}. ev`}</b></div>`).join('')}
+<p class="ap-dig"><b>Progres Ay ${e(signs[signIndex(pr.pts[1].lon)][0])}.</b> ${e(PMOON[signIndex(pr.pts[1].lon)])} Yaklaşık 2,5 yıl sürer.${pr.when && !unknown ? ` ${e(signs[pr.nextSign][0])} burcuna geçişi: ${e(pr.when.toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' }))}.` : ''}</p>${unknown ? '<p class="hint">Doğum saatin bilinmediği için progres Ay ve evresi öğlen saatine göre yaklaşıktır; geçiş tarihi gösterilmiyor.</p>' : ''}
 <p class="ap-dig"><b>Progres Güneş ${e(signs[signIndex(pr.pts[0].lon)][0])}:</b> yaklaşık 30 yıllık kimlik döneminde ${e(signs[signIndex(pr.pts[0].lon)][4])} temaları öne çıkıyor${signIndex(pr.pts[0].lon) !== signIndex(c.points[0].lon) ? `; doğum Güneş'in ${e(signs[signIndex(c.points[0].lon)][0])} burcundan bu burca ilerledi` : ''}.</p>
 <p class="ap-dig"><b>Progres Ay evresi · ${PH[pr.phase]}:</b> 30 yıllık progres döngüsünde ${PH_TXT[pr.phase]}.</p></div>
 </div></div>`;
@@ -79,10 +80,12 @@ ${pr.pts.map(p => `<div class="placement-row"><span>${p.symbol} Progres ${e(p.na
     if (typeof state === 'undefined' || state.view !== 'natal' || !mystic.chart) return;
     const inner = document.querySelector('#content .content-inner');
     if (!inner || inner.querySelector('.astro-returns, .astro-returns-slot')) return;
-    const key = mystic.chart.date.getTime() + ':' + Math.floor(Date.now() / 36e5);
+    const c = mystic.chart, key = chartKey(c) + ':' + Math.floor(Date.now() / 36e5);
     // Ağır hesap: sayfa önce görünsün, kart hemen ardından eklensin.
+    // Harita, anahtar ve yer birlikte tutulur: araya başka çizim girerse eski iş yeni sayfaya yazmaz.
     inner.insertAdjacentHTML('beforeend', '<div class="astro-returns-slot"></div>');
-    const run = () => { const slot = document.querySelector('.astro-returns-slot'); if (!slot || inner.querySelector('.astro-returns')) return; try { if (!memo.has(key)) memo.set(key, card(mystic.chart)); slot.outerHTML = memo.get(key); } catch (err) { slot.remove(); } };
+    const slot = inner.lastElementChild;
+    const run = () => { if (!slot.isConnected) return; try { if (!memo.has(key)) memo.set(key, card(c)); slot.outerHTML = memo.get(key); } catch (err) { slot.remove(); } };
     memo.has(key) ? run() : setTimeout(run, 60);
   }
   if (typeof render === 'function') { const base = render; render = function () { const out = base.apply(this, arguments); enhance(); return out; }; }
