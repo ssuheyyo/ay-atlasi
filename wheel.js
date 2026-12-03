@@ -58,8 +58,7 @@
     // Açı çizgileri
     const pts = c.points;
     for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) {
-      const d = angleDiff(pts[i].lon, pts[j].lon);
-      for (const [name, ex, orb, cls] of ASP) if (Math.abs(d - ex) <= orb) {
+      for (const [name, ex, orb, cls] of ASP) if (holds(pts[i], pts[j], ex, orb)) {
         if (ex === 0) break;
         const [x1, y1] = P(rAsp, pts[i].lon), [x2, y2] = P(rAsp, pts[j].lon);
         const on = sel !== null && (sel === i || sel === j);
@@ -88,7 +87,7 @@
       const later = astronomyPosition(p.key, new Date(c.date.getTime() + 3600e3)), retro = ((later - p.lon + 540) % 360) - 180 < 0;
       let house = '';
       if (!unknown && window.AyAstroEngine) { let cs; try { cs = window.AyAstroEngine.cuspsFor(c, state.settings.house_system || 'whole'); } catch { cs = window.AyAstroEngine.cuspsFor(c, 'whole'); } house = window.AyAstroEngine.houseIn(p.lon, cs); }
-      const asps = pts.map((q, j) => { if (j === sel) return null; const d = angleDiff(p.lon, q.lon); const a = ASP.find(([, ex, orb]) => Math.abs(d - ex) <= orb); return a ? `${q.symbol} ${e(q.name)} · ${e(a[0])} (${p.text || q.text ? 'yaklaşık' : Math.abs(d - a[1]).toFixed(1) + '°'})` : null; }).filter(Boolean);
+      const asps = pts.map((q, j) => { if (j === sel) return null; const d = angleDiff(p.lon, q.lon); const a = ASP.find(([, ex, orb]) => holds(p, q, ex, orb)); return a ? `${q.symbol} ${e(q.name)} · ${e(a[0])} (${p.text || q.text ? 'yaklaşık' : Math.abs(d - a[1]).toFixed(1) + '°'})` : null; }).filter(Boolean);
       detail = `<div class="wh-detail"><b>${p.symbol} ${e(p.name)} · ${e(posText(p))}${house ? ` · ${house}. ev` : ''}${retro ? ' · ℞ retro' : ''}</b>
 <p>${typeof pointMeaning === 'function' ? e(pointMeaning(p)) : ''}</p>${house ? `<p class="ap-dig">${house}. ev: ${e(houseTopics[house - 1])}</p>` : ''}
 ${asps.length ? `<div class="ta-sky">${asps.map(a => `<span>${a}</span>`).join('')}</div>` : '<p class="hint">Ana açısı yok.</p>'}</div>`;

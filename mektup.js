@@ -53,17 +53,17 @@
     const date = new Date(day + 'T09:00:00');
     const pts = skyAt(date), ph = moonPhase(pts), moon = pts.find(p => p.key === 'Moon');
     const si = signIndex(moon.lon);
-    let transit = null, personal = false;
+    let transit = null, personal = false, chartOk = false;
     const prof = typeof profileItem === 'function' ? profileItem() : null;
     if (prof) {
       try {
-        const chart = buildChart(prof.data);
+        const chart = buildChart(prof.data); chartOk = true;
         let best = null;
-        for (const t of pts.filter(p => SLOW.includes(p.key))) for (const n of chart.points.filter(p => NATAL.includes(p.key) && !(p.key === 'Moon' && prof.data.unknownTime))) {
+        for (const t of pts.filter(p => SLOW.includes(p.key))) for (const n of chart.points.filter(p => NATAL.includes(p.key) && !loose(p))) {
           const d = angleDiff(t.lon, n.lon);
           for (const [name, exact, orb, meaning] of aspectTypes) {
             const o = Math.abs(d - exact);
-            if (o <= Math.min(orb, 3) && (!best || o < best.orb)) best = { a: t, b: n, name, orb: o, meaning };
+            if (holds(t, n, exact, Math.min(orb, 3)) && (!best || o < best.orb)) best = { a: t, b: n, name, orb: o, meaning };
           }
         }
         if (best) { transit = best; personal = true; }
@@ -76,7 +76,7 @@
     return {
       day, phase: ph.name, illum: ph.illumination, moonSign: si, moonDeg: Math.floor(moon.lon % 30),
       transit: transit ? { a: transit.a.name, aSym: transit.a.symbol, aDom: transit.a.domain, b: transit.b.name, bSym: transit.b.symbol, bDom: transit.b.domain, name: transit.name, orb: +transit.orb.toFixed(1), meaning: transit.meaning } : null,
-      personal
+      personal, chart: !prof ? 'yok' : chartOk ? 'var' : 'bozuk' // mektubun kişisel satırı için
     };
   }
 
@@ -99,7 +99,7 @@
 <p class="letter-salute">Sevgili ${e(name || 'yıldız yolcusu')},</p>
 <p>${GREET[v % GREET.length] === 'Günaydın,' ? 'Günaydın. ' : ''}${e(P[0])} ${e(P[1])}</p>
 <p>Ay bugün ${LOC[L.moonSign]}. ${e(MOON_SIGN[L.moonSign])}</p>
-${s3 ? `<p>${e(s3)}${L.personal ? '' : ' <span class="hint">(Doğum haritanı eklersen bu satır sana özel olur.)</span>'}</p>` : ''}
+${s3 ? `<p>${e(s3)}${L.personal ? '' : L.chart === 'yok' ? ' <span class="hint">(Doğum haritanı eklersen bu satır sana özel olur.)</span>' : L.chart === 'var' ? ' <span class="hint">(Bugün haritana yakın belirgin bir açı yok; bu satır herkesin göğünden.)</span>' : ''}</p>` : ''}
 ${card ? `<p>${e(s4)}</p>` : `<p class="letter-wait">Günün kartını henüz çekmedin; mektubunun son satırı onu bekliyor. <button class="link-btn" data-daily-card="1">✦ Kartımı çek</button></p>`}
 <p class="letter-question">${e(q)}</p>
 <p class="letter-sign">Gökyüzünden sevgiyle,<br>Ay Atlası ☾</p>
@@ -115,7 +115,7 @@ ${card ? `<li>Günün kartı: ${e(card.name)}</li>` : ''}
 </div>`;
   }
 
-  let saving = false;
+  let saving = false, memo = null, memoKey = '';
   function enhance() {
     if (typeof state === 'undefined' || state.view !== 'home') return;
     const anchor = document.querySelector('#content .personal-grid');
@@ -124,10 +124,13 @@ ${card ? `<li>Günün kartı: ${e(card.name)}</li>` : ''}
     const id = `letter-${day}`;
     const saved = state.items.find(x => x.id === id && !x.deleted);
     let L = saved?.data;
-    // Saat sonradan "bilinmiyor" yapıldıysa kayıtlı mektuptaki natal Ay satırı gösterilmez (kayıt değişmez).
-    if (L?.personal && L.transit?.b === 'Ay' && profileItem()?.data.unknownTime) L = { ...L, transit: null, personal: false };
+    // Genel satırlar gün boyunca aynı kalır; kişisel satır doğum haritası eklenir, değişir ya da silinirse hemen ona uyar.
+    const prof = typeof profileItem === 'function' ? profileItem()?.data : null, key = [day, window.AyZodiac?.sidereal?.(), JSON.stringify(prof || null)].join('|');
+    if (memoKey !== key) { try { memo = compute(day); memoKey = key; } catch (_) { memo = null; memoKey = ''; } }
+    if (L && memo) L = { ...L, transit: memo.transit, personal: memo.personal, chart: memo.chart };
     if (!L) {
-      try { L = compute(day); } catch (_) { return; }
+      if (!memo) return;
+      L = memo;
       if (!saving) { saving = true; save('sky_letter', L, id).catch(() => {}).finally(() => { saving = false; }); }
     }
     const daily = live('daily_card').find(x => x.data.date === day);

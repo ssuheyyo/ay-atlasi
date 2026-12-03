@@ -19,7 +19,7 @@
     inner.querySelectorAll('.saved-reading').forEach(card => {
       const id = card.querySelector('[data-delete-reading]')?.dataset.deleteReading; if (!id) return;
       const r = reads.find(x => x.id === id); if (!r) return;
-      const cur = reviews()[id], old = Date.now() - r.updated * 1000 > 3 * DAY;
+      const cur = reviews()[id], old = Date.now() - fromIso(readingDay(r)) > 3 * DAY;
       card.insertAdjacentHTML('beforeend', `<div class="rv-row"><small>${cur ? 'Değerlendirmen:' : old ? 'Aradan zaman geçti; bu okuma nasıl çıktı?' : 'Bu okuma nasıl çıktı?'}</small>${R.map(([k, g, l]) => `<button class="mini-btn rv-btn ${cur === k ? 'active' : ''}" data-rv="${e(id)}" data-rv-val="${k}" aria-pressed="${cur === k}">${g} ${l}</button>`).join('')}</div>`);
     });
     const RV = reviews(), done = reads.filter(x => RV[x.id]);

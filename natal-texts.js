@@ -165,11 +165,11 @@
     const house = lon => cs ? window.AyAstroEngine.houseIn(lon, cs) : (signIndex(lon) - c.first + 12) % 12 + 1;
     box.dataset.rich = '1';
     box.innerHTML = c.points.slice(0, 10).map((p, i) => {
-      const si = signIndex(p.lon), h = house(p.lon), st = SIGN[p.key]?.[si], ht = HOUSE[p.key]?.[h - 1];
+      const list = signsOf(p), h = house(p.lon), st = SIGN[p.key]?.[list[0]], ht = HOUSE[p.key]?.[h - 1];
       if (!st) return '';
       const gen = ['Uranus', 'Neptune', 'Pluto'].includes(p.key);
       return `<details${i < 3 ? ' open' : ''}><summary>${p.symbol}︎ ${e(p.name)} · ${e(posText(p))}${unknown ? '' : ` · ${h}. ev`}</summary>
-<p><b>${e(signs[si][0])} burcunda${gen ? ' (kuşak etkisi)' : ''}:</b> ${e(st)}</p>
+${list.map(si => `<p><b>${list.length > 1 ? `${e(p.name)} ${SIGN_IF[si]}` : `${e(signs[si][0])} burcunda`}${gen ? ' (kuşak etkisi)' : ''}:</b> ${e(SIGN[p.key][si])}</p>`).join('')}
 ${unknown || !ht ? '' : `<p><b>${h}. evde · ${e(houseTopics[h - 1].toLocaleLowerCase('tr-TR'))}:</b> ${e(ht)}</p>`}
 <p class="hint">${e(p.name)} haritada ${e(p.domain)} alanını anlatır.</p></details>`;
     }).join('') + (unknown ? '<p class="hint">Doğum saatin bilinmediği için ev yorumları gösterilmiyor.</p>' : '');

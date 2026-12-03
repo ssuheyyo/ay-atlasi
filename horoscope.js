@@ -218,15 +218,15 @@ ${!Y.retro ? '<h3 class="ap-sub">℞ Merkür retroları</h3><p class="hint">Retr
   let active = null, tab = 'day';
   function renderHoroscope() {
     const prof = typeof profileItem === 'function' ? profileItem() : null;
-    let mine = null;
+    let mine = null, mines = []; // saati bilinmeyen doğumda Güneş o gün burç değiştirdiyse iki rozet
     let myAsc = null;
-    if (prof) { try { const ch = buildChart(prof.data); mine = signIndex(ch.points[0].lon); if (!prof.data.unknownTime) myAsc = signIndex(ch.asc); } catch (_) {} }
+    if (prof) { try { const ch = buildChart(prof.data); mines = signsOf(ch.points[0]); mine = mines[0]; if (!prof.data.unknownTime) myAsc = signIndex(ch.asc); } catch (_) {} }
     if (active === null) active = mine ?? signIndex(skyAt(new Date())[0].lon);
     const s = signs[active];
     const TABS = [['day', 'Bugün'], ['personal', '✦ Sana özel'], ['week', 'Bu hafta'], ['month', 'Bu ay'], ['year', `${hYear()} yılı`], ['profile', 'Burç profili']];
     const body = tab === 'week' ? weekView(active, s) : tab === 'month' ? monthView(active, s) : tab === 'profile' ? profileView(active, s) : tab === 'year' ? yearView(active, s) : tab === 'personal' ? (window.AyPersonalReport ? window.AyPersonalReport() : '') : dayView(active, s);
     return `${header('GÖKYÜZÜNDEN BURÇLARA', `Burç yorumları ${G('♈')}`, 'On iki burç için günlük, haftalık ve aylık yorum, burç profili ve uyum. Genel burç yorumudur; kişisel doğum haritan için Atlasım sekmesine bak.')}
-<div class="card pad hs-picker"><div class="hs-signs">${signs.map((x, i) => `<button class="hs-sign ${i === active ? 'active' : ''}" data-hs-sign="${i}"><span>${G(x[1])}</span><small>${e(x[0])}</small>${i === mine ? '<i>Güneş</i>' : i === myAsc ? '<i>yükselen</i>' : ''}</button>`).join('')}</div></div>
+<div class="card pad hs-picker"><div class="hs-signs">${signs.map((x, i) => `<button class="hs-sign ${i === active ? 'active' : ''}" data-hs-sign="${i}"><span>${G(x[1])}</span><small>${e(x[0])}</small>${mines.includes(i) ? `<i>${mines.length > 1 ? 'Güneş?' : 'Güneş'}</i>` : i === myAsc ? '<i>yükselen</i>' : ''}</button>`).join('')}</div></div>
 <div class="card pad hs-card letter-card">
 <div class="eyebrow">${e(s[0].toLocaleUpperCase('tr-TR'))} · ${window.AyZodiac?.sidereal() ? (window.AyZodiac.dates()[active] || DATES[active]) : DATES[active]} · ${e(s[2])} · ${e(s[3])}</div>
 <h2 class="card-title">${G(s[1])} ${e(s[0])}</h2>

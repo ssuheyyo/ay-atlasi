@@ -84,7 +84,7 @@
       if (!['ay-atlasi-1', 'lunara-defter-1', 'piksel-defter-1'].includes(body?.format) || !Array.isArray(body.items)) throw Error('Desteklenmeyen yedek dosyası');
       let merged = 0;
       for (let item of body.items) {
-        if (!item || typeof item.id !== 'string' || typeof item.kind !== 'string' || typeof item.data !== 'object') continue;
+        if (!item || typeof item.id !== 'string' || typeof item.kind !== 'string' || typeof item.data !== 'object' || (!item.data && !item.deleted)) continue;
         if (item.deleted) item = { ...item, data: {} }; // eski yedekteki silinmiş metin geri gelmesin
         const index = db.items.findIndex(x => x.id === item.id);
         if (index < 0) { db.items.push(item); merged++; }

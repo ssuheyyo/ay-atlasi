@@ -30,12 +30,12 @@
   const memo = new Map();
 
   function analyse(c) {
-    const unknown = !!c.profile?.unknownTime, P = c.points.slice(0, 10);
+    const unknown = !!c.profile?.unknownTime, all = c.points.slice(0, 10), P = all.filter(p => !loose(p)); // saati bilinmeyen Ay açı ve baskınlık puanına girmez
     const RUL = state.settings.rulership === 'traditional' ? TRAD : MODR;
     // Element ve nitelik
     const el = { ateş: 0, toprak: 0, hava: 0, su: 0 }, md = { Öncü: 0, Sabit: 0, Değişken: 0 };
     const add = (lon, w) => { const s = signs[signIndex(lon)]; el[s[2]] += w; md[s[3]] += w; };
-    P.forEach(p => add(p.lon, p.key === 'Sun' || p.key === 'Moon' ? 2 : 1));
+    all.filter(sure).forEach(p => add(p.lon, p.key === 'Sun' || p.key === 'Moon' ? 2 : 1));
     if (!unknown) add(c.asc, 2);
     const elS = Object.entries(el).sort((a, b) => b[1] - a[1]), mdS = Object.entries(md).sort((a, b) => b[1] - a[1]);
     const total = Object.values(el).reduce((a, b) => a + b, 0);
@@ -46,10 +46,10 @@
     const score = {};
     P.forEach(p => {
       let s = 0;
-      if (RUL[signIndex(p.lon)] === p.key) s += 3;
+      if (sure(p) && RUL[signIndex(p.lon)] === p.key) s += 3;
       if (p.key === ascRuler) s += 3;
       if (!unknown && [1, 4, 7, 10].includes(house(p.lon))) s += 2;
-      [P[0].lon, P[1].lon, ...(unknown ? [] : [c.asc])].forEach(l => { if (p.lon !== l && angleDiff(p.lon, l) <= 8) s += 2; });
+      [all[0].lon, ...(unknown ? [] : [all[1].lon, c.asc])].forEach(l => { if (p.lon !== l && angleDiff(p.lon, l) <= 8) s += 2; });
       P.forEach(q => { if (q !== p) { const d = angleDiff(p.lon, q.lon); if ([0, 60, 90, 120, 180].some(x => Math.abs(d - x) <= 6)) s += 0.5; } });
       score[p.key] = s;
     });
@@ -61,7 +61,7 @@
     const retro = P.filter(p => !['Sun', 'Moon'].includes(p.key)).filter(p => { const l = later.find(x => x.key === p.key)?.lon; return l !== undefined && ((l - p.lon + 540) % 360) - 180 < 0; });
     // Yarımküre (saat biliniyorsa)
     let above = 0; if (!unknown) P.forEach(p => { if (house(p.lon) >= 7) above++; });
-    return { unknown, el, elS, mdS, total, dom, pats, retro, above, n: P.length };
+    return { unknown, unsure: all.filter(p => !sure(p)), el, elS, mdS, total, dom, pats, retro, above, n: P.length };
   }
 
   function card(c) {
@@ -81,7 +81,7 @@
 <div class="hs-keys"><div><small>BASKIN ELEMENT</small><b>${e(dEl[0].toLocaleUpperCase('tr-TR') + dEl.slice(1))}</b><span>${dN}/${a.total} puan</span></div><div><small>NİTELİK</small><b>${e(dMod)}</b><span>${e(MOD[dMod][0].split(':')[0])}</span></div><div><small>BASKIN GEZEGEN</small><b>${a.dom.symbol} ${e(a.dom.name)}</b><span>${e(STRONG[a.dom.key] || '')}</span></div><div><small>RETRO DOĞAN</small><b>${a.retro.length}</b><span>${a.retro.length ? a.retro.map(p => e(p.name)).join(', ') : 'yok'}</span></div></div>
 ${lines.map(l => `<p>${l}</p>`).join('')}
 <div class="hs-duo"><section class="hs-sec"><h3 class="ap-sub">✦ En güçlü yanın</h3><p>${e(cap(STRONG[a.dom.key] || ''))}. Buna ${e(dEl)} elementinin ${e(ELNOUN[dEl])} eşlik ediyor.</p></section><section class="hs-sec"><h3 class="ap-sub">◐ Gelişim alanın</h3><p>${lack ? e(ELEM[wEl][1]) : `${e(dMod)} niteliğin gölgesi: ${e(MOD[dMod][1])} senin için bilinçli bir çalışma alanı.`}</p></section></div>
-<p class="hint">Puanlama açıktır: Güneş${c.profile?.unknownTime ? ' ve Ay' : ', Ay ve yükselen'} 2, diğer gezegenler 1 puan. Baskın gezegen kendi burcunda olma, ${c.profile?.unknownTime ? 'Güneş/Ay ile' : 'harita yöneticiliği, köşe evler, Güneş/Ay/yükselenle'} kavuşum ve açı sayısıyla bulunur. Tek bir evrensel yöntem yoktur; bu bir yorum aracıdır.</p></div>`;
+<p class="hint">Puanlama açıktır: Güneş${c.profile?.unknownTime ? ' ve Ay' : ', Ay ve yükselen'} 2, diğer gezegenler 1 puan. Baskın gezegen kendi burcunda olma, ${c.profile?.unknownTime ? 'Güneş\'le' : 'harita yöneticiliği, köşe evler, Güneş/Ay/yükselenle'} kavuşum ve açı sayısıyla bulunur${c.profile?.unknownTime ? ' (doğum saatin bilinmediği için Ay bu hesaba katılmaz)' : ''}.${a.unsure.length ? ` Burcu o gün değişen ${a.unsure.map(p => e(p.name)).join(', ')} element puanına katılmadı.` : ''} Tek bir evrensel yöntem yoktur; bu bir yorum aracıdır.</p></div>`;
   }
   function enhance() {
     if (typeof state === 'undefined' || state.view !== 'natal' || !mystic.chart) return;

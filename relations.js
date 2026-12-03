@@ -34,16 +34,21 @@
     const out = [];
     for (const a of A.points) for (const b of B.points) {
       const d = angleDiff(a.lon, b.lon);
-      for (const [name, ex, orb, g, verb] of ASP) { const o = Math.abs(d - ex); if (o <= orb) { out.push({ a, b, name, g, verb, o }); break; } }
+      for (const [name, ex, orb, g, verb] of ASP) { const o = Math.abs(d - ex); if (holds(a, b, ex, orb)) { out.push({ a, b, name, g, verb, o }); break; } }
     }
     return out.sort((x, y) => x.o - y.o);
   }
-  const moonGlyph = c => (c.profile?.unknownTime ? moonSpan(c) : [signIndex(c.points[1].lon)]).map(i => signs[i][1]).join('/');
+  const glyphs = p => signsOf(p).map(i => signs[i][1]).join('/');
   const houseOf = (lon, c) => (signIndex(lon) - c.first + 12) % 12 + 1;
 
   function composite(A, B) {
     const mid = (x, y) => { let m = n360((x + y) / 2); if (Math.abs(x - y) > 180) m = n360(m + 180); return m; };
-    const pts = A.points.map((p, i) => ({ ...p, lon: mid(p.lon, B.points[i].lon), text: p.text || B.points[i].text ? `${signs[signIndex(mid(p.lon, B.points[i].lon))][0]} (yaklaşık)` : undefined }));
+    const pts = A.points.map((p, i) => {
+      const q = B.points[i], lon = mid(p.lon, q.lon), { span, signs: _, text, ...rest } = p;
+      if (!p.span && !q.span) return { ...rest, lon };
+      const list = [...new Set((p.span || [p.lon]).flatMap(x => (q.span || [q.lon]).map(y => signIndex(mid(x, y)))))];
+      return { ...rest, lon, signs: list, text: p.key === 'Moon' || list.length > 1 ? list.map(k => signs[k][0]).join(' ya da ') : undefined };
+    });
     const asc = A.profile?.unknownTime || B.profile?.unknownTime ? null : mid(A.asc, B.asc);
     return { pts, asc };
   }
@@ -73,14 +78,18 @@
 <p class="letter-question">Bu ilişkide benden farklı olanın bana öğrettiği şey ne?</p></div>`;
   }
 
-  let picked = null, adding = false, pairA = 0, pairB = 6, cityResults = [], cityPick = null;
+  let picked = null, adding = false, editing = null, pairA = 0, pairB = 6, cityResults = [], cityPick = null, draft = null;
+  // Eskiden şehir seçilmeyince sessizce yazılan İstanbul; Open-Meteo'nun İstanbul'u başka koordinat taşır, karışmaz.
+  const guessed = d => d.latitude === 41.0082 && d.longitude === 28.9784 && d.city === 'İstanbul' && !d.placeOk;
+  const close = () => { adding = false; editing = null; cityResults = []; cityPick = null; draft = null; };
   function form() {
-    return `<div class="card pad rl-form"><h2 class="card-title">✧ Kişi ekle</h2><form id="personForm">
-<div class="form-row"><div class="form-field"><label>Ad</label><input name="name" required maxlength="40" placeholder="Örn. Deniz"></div>
-<div class="form-field"><label>İlişki</label><select name="rel">${Object.entries(TYPES).map(([k, v]) => `<option value="${k}">${v[0]} ${v[1]}</option>`).join('')}</select></div></div>
-<div class="form-row"><div class="form-field"><label>Doğum tarihi</label><input name="date" type="date" required></div>
-<div class="form-field"><label>Doğum saati</label><input name="time" type="time" value="12:00"><label class="ae-unknown"><input type="checkbox" name="unknownTime"> Saati bilinmiyor</label></div></div>
-<div class="form-field"><label>Doğum yeri</label><div class="rl-city"><input id="rlCity" placeholder="Şehir yaz" value="${e(cityPick ? cityPick.name : '')}"><button type="button" class="soft-btn" data-rl-city>Ara</button></div><div class="rl-results">${cityResults.map((x, i) => `<button type="button" class="city-option" data-rl-pick="${i}">${e(x.name)}, ${e(x.admin1 || x.country || '')}</button>`).join('')}</div>${cityPick ? `<p class="hint">Seçildi: ${e(cityPick.name)} · ${cityPick.latitude.toFixed(2)}, ${cityPick.longitude.toFixed(2)} · ${e(cityPick.timezone)}</p>` : '<p class="hint">Şehir seçmezsen İstanbul varsayılır.</p>'}</div>
+    const place = cityPick ? `<p class="hint">Seçildi: ${e(cityPick.name)} · ${cityPick.latitude.toFixed(2)}, ${cityPick.longitude.toFixed(2)} · ${e(cityPick.timezone || 'UTC')}</p>` : '';
+    return `<div class="card pad rl-form"><h2 class="card-title">✧ ${editing ? 'Kişiyi düzenle' : 'Kişi ekle'}</h2><form id="personForm">
+<div class="form-row"><div class="form-field"><label for="rlName">Ad</label><input name="name" id="rlName" required maxlength="40" placeholder="Örn. Deniz"></div>
+<div class="form-field"><label for="rlRel">İlişki</label><select name="rel" id="rlRel">${Object.entries(TYPES).map(([k, v]) => `<option value="${k}">${v[0]} ${v[1]}</option>`).join('')}</select></div></div>
+<div class="form-row"><div class="form-field"><label for="rlDate">Doğum tarihi</label><input name="date" id="rlDate" type="date" required></div>
+<div class="form-field"><label for="rlTime">Doğum saati</label><input name="time" id="rlTime" type="time"><label class="ae-unknown"><input type="checkbox" name="unknownTime"> Saati bilinmiyor</label></div></div>
+<div class="form-field"><label for="rlCity">Doğum yeri</label><div class="rl-city"><input id="rlCity" name="cityText" autocomplete="off" placeholder="Şehir yaz" value="${e(cityPick ? cityPick.name : '')}"><button type="button" class="soft-btn" data-rl-city>Ara</button></div><div class="rl-results" aria-live="polite">${cityResults.map((x, i) => `<button type="button" class="city-option" data-rl-pick="${i}">${e(x.name)}, ${e(x.admin1 || x.country || '')}</button>`).join('')}</div>${place}<label class="ae-unknown"><input type="checkbox" name="unknownPlace"> Yeri bilinmiyor</label><p class="hint">Şehri yazıp Ara'ya bas ve listeden seç. Yazdığın şehir adı, konumunu bulmak için Open-Meteo'ya gönderilir.</p></div>
 <p class="hint">Bu bilgiler yalnızca sana açıktır. Başkasının doğum bilgisini eklerken onun da haberdar olmasına özen göster.</p>
 <div class="ob-choice"><button class="primary-btn" type="submit">Kaydet</button><button class="soft-btn" type="button" data-rl-cancel>Vazgeç</button></div></form></div>`;
   }
@@ -94,26 +103,27 @@
     const themes = THEMES.map(([k, label, keys, desc]) => {
       const list = syn.filter(x => keys.includes(x.a.key) || keys.includes(x.b.key));
       const h = list.filter(x => HARM.has(x.name)).length, d = list.filter(x => HARD.has(x.name)).length, c = list.filter(x => x.name === 'Kavuşum').length;
-      const word = !list.length ? 'sessiz' : h > d ? 'akıcı' : d > h ? 'öğretici' : 'dengeli';
-      const text = { sessiz: 'Bu alanda belirgin bir açı yok; burada ilişkiyi siz bilinçli olarak inşa edersiniz.', akıcı: 'Bu alanda doğal bir kolaylık var; birbirinizi zahmetsizce anlarsınız.', öğretici: 'Bu alanda sürtünme olabilir; ama tam da burada birbirinizi büyütürsünüz.', dengeli: 'Bu alanda hem kolaylık hem gerilim var; farkındalıkla güçlü bir denge kurulabilir.' }[word];
+      const word = !list.length ? (keys.includes('Moon') && (loose(A.points[1]) || loose(B.points[1])) ? 'belirsiz' : 'sessiz') : h > d ? 'akıcı' : d > h ? 'öğretici' : 'dengeli';
+      const text = { belirsiz: 'Bu alan Ay\'ın yerine bağlı; doğum saati bilinmeden bir şey söylenemez.', sessiz: 'Bu alanda belirgin bir açı yok; burada ilişkiyi siz bilinçli olarak inşa edersiniz.', akıcı: 'Bu alanda doğal bir kolaylık var; birbirinizi zahmetsizce anlarsınız.', öğretici: 'Bu alanda sürtünme olabilir; ama tam da burada birbirinizi büyütürsünüz.', dengeli: 'Bu alanda hem kolaylık hem gerilim var; farkındalıkla güçlü bir denge kurulabilir.' }[word];
       return { label, desc, word, text, n: list.length, c };
     });
-    const houses = (from, to, toName) => to.profile?.unknownTime ? '' : from.points.slice(0, 10).filter(pt => !(pt.key === 'Moon' && from.profile?.unknownTime)).map(pt => `<span>${pt.symbol} ${e(pt.name)} → ${houseOf(pt.lon, to)}. ev</span>`).join('');
+    const houses = (from, to, toName) => to.profile?.unknownTime ? '' : from.points.slice(0, 10).filter(pt => !loose(pt)).map(pt => `<span>${pt.symbol} ${e(pt.name)} → ${houseOf(pt.lon, to)}. ev</span>`).join('');
     const comp = composite(A, B);
     const twoWay = x => `<div class="rl-asp"><b>Senin ${x.a.symbol} ${e(x.a.name)} ${x.g} ${e(name)} ${x.b.symbol} ${e(x.b.name)}</b> <small>${e(x.name)} · ${x.a.text || x.b.text ? 'yaklaşık' : x.o.toFixed(1) + '°'}</small>
 ${window.AySynText && window.AySynText(x.a.key, x.b.key, x.name) ? `<p class="rl-pair">${e(window.AySynText(x.a.key, x.b.key, x.name))}</p>` : ''}
 <p><b>Senin için:</b> Onun ${ROLE[x.b.key] || ''}, senin ${ROLE2[x.a.key] || ''} ile ${x.verb}.${romantic && ['Venus', 'Mars'].includes(x.a.key) ? ' Çekim ve yakınlık dilinde belirgin bir iz.' : ''}</p>
 <p><b>${e(name)} için:</b> Senin ${ROLE2[x.a.key] || ''}, onun ${ROLE[x.b.key] || ''} ile ${x.verb}; o bunu ${['Venus', 'Moon', 'Neptune'].includes(x.a.key) ? 'bir şefkat' : ['Mars', 'Sun', 'Jupiter'].includes(x.a.key) ? 'bir canlılık' : ['Saturn', 'Pluto'].includes(x.a.key) ? 'bir derinlik' : 'bir merak'} olarak hissedebilir.</p></div>`;
     const grid = `<table class="aspect-grid rl-grid"><thead><tr><th></th>${B.points.map(p2 => `<th title="${e(p2.name)}">${p2.symbol}</th>`).join('')}</tr></thead><tbody>${A.points.map(a => `<tr><th title="Senin ${e(a.name)}">${a.symbol}</th>${B.points.map(b => { const x = syn.find(s => s.a === a && s.b === b); return x ? `<td class="ag-on ag-${low(x.name)}" title="${e(x.name)} ${a.text || b.text ? 'yaklaşık' : x.o.toFixed(1) + '°'}">${x.g}</td>` : '<td></td>'; }).join('')}</tr>`).join('')}</tbody></table>`;
-    return `${window.AyFold ? AyFold.banner(p) : ''}<div class="card pad rl-head letter-card"><div class="eyebrow">${rel[0]} ${e(rel[1].toLocaleUpperCase('tr-TR'))} · İLİŞKİ RAPORU</div><h2 class="card-title">Sen ✦ ${e(name)}</h2>
-<p class="hint">${signs[signIndex(A.points[0].lon)][1]} Güneş / ${moonGlyph(A)} Ay · ${signs[signIndex(B.points[0].lon)][1]} Güneş / ${moonGlyph(B)} Ay</p>
-${A.profile?.unknownTime || B.profile?.unknownTime ? '<p class="hint">Doğum saati bilinmeyen kişinin Ay\'ı yaklaşıktır: doğum günü içinde burcu ve açıları değişebilir. Ay\'la ilgili temaları ve bağları öyle oku.</p>' : ''}<div class="rl-themes">${themes.map(t => `<div class="rl-theme rl-${t.word}"><b>${t.label}</b><span>${t.word}</span><p>${e(t.text)}</p></div>`).join('')}</div>
+    const place = guessed(p.data) ? `<div class="card pad ae-warn"><b>${e(name)} için doğum yeri seçilmemiş.</b> Kişi eklenirken İstanbul varsayılmıştı; yükselen ve evler buna göre. <button class="link-btn" data-rl-edit="${e(p.id)}">Yeri seç</button> <button class="link-btn" data-rl-placeok="${e(p.id)}">İstanbul doğru</button></div>` : '';
+    return `${window.AyFold ? AyFold.banner(p) : ''}${place}<div class="card pad rl-head letter-card"><div class="eyebrow">${rel[0]} ${e(rel[1].toLocaleUpperCase('tr-TR'))} · İLİŞKİ RAPORU</div><h2 class="card-title">Sen ✦ ${e(name)}</h2>
+<p class="hint">${glyphs(A.points[0])} Güneş / ${glyphs(A.points[1])} Ay · ${glyphs(B.points[0])} Güneş / ${glyphs(B.points[1])} Ay</p>
+${A.profile?.unknownTime || B.profile?.unknownTime ? '<p class="hint">Doğum saati bilinmeyen kişinin Ay\'ı gün içinde yaklaşık 13° yol alır; saate göre değişen açıları temalara ve bağlara katılmadı.</p>' : ''}${p.data.unknownPlace ? '<p class="hint">Doğum yeri bilinmediği için konumlar o tarihin tamamına göre hesaplandı; evler ve yükselen gösterilmiyor.</p>' : ''}<div class="rl-themes">${themes.map(t => `<div class="rl-theme rl-${t.word}"><b>${t.label}</b><span>${t.word}</span><p>${e(t.text)}</p></div>`).join('')}</div>
 <p class="hint">Yüzde ya da puan yok: astroloji iki insanın "uyumlu" ya da "uyumsuz" olduğunu söyleyemez; yalnızca ilişkinin temalarını düşünmeye davet eder.</p>
-<button class="link-btn" data-rl-delete="${e(p.id)}">Bu kişiyi sil</button></div>
+<button class="link-btn" data-rl-edit="${e(p.id)}">Düzenle</button> <button class="link-btn" data-rl-delete="${e(p.id)}">Bu kişiyi sil</button></div>
 <div class="card pad"><h2 class="card-title">✶ En belirgin bağlar</h2>${syn.slice(0, 10).map(twoWay).join('') || '<p class="hint">Yakın bir açı yok.</p>'}</div>
 <div class="two-col"><div class="card pad"><h2 class="card-title">⌂ Ev yerleşimleri</h2>${A.profile?.unknownTime && B.profile?.unknownTime ? '<p class="hint">Ev yerleşimleri için en az bir kişinin doğum saati gerekir.</p>' : `${!A.profile?.unknownTime ? `<h3 class="ap-sub">${e(name)} → senin evlerin</h3><div class="ta-sky">${houses(B, A)}</div>` : ''}${!B.profile?.unknownTime ? `<h3 class="ap-sub">Sen → ${e(name)} adlı kişinin evleri</h3><div class="ta-sky">${houses(A, B)}</div>` : ''}<p class="hint">Bir gezegenin karşı tarafın hangi evine düştüğü, o kişinin hayatının hangi alanını harekete geçirdiğini anlatır.</p>`}</div>
 <div class="card pad"><h2 class="card-title">◎ Kompozit harita</h2><p class="hint">İlişkinin kendi haritası: iki haritadaki her gezegenin orta noktası.</p>${comp.pts.map(pt => `<div class="placement-row"><span>${pt.symbol} ${e(pt.name)}</span><b>${posText(pt)}</b></div>`).join('')}${comp.asc !== null ? `<div class="placement-row"><span>↗ Kompozit yükselen</span><b>${signText(comp.asc)}</b></div>` : ''}
-<p class="ap-dig">Kompozit Güneş ${e(signs[signIndex(comp.pts[0].lon)][0])}: bu ilişkinin özü ${e(signs[signIndex(comp.pts[0].lon)][4])} etrafında döner.</p></div></div>
+<p class="ap-dig">Kompozit Güneş ${e(signNames(comp.pts[0]))}: bu ilişkinin özü ${e(signsOf(comp.pts[0]).map(i => signs[i][4]).join(' ya da '))} etrafında döner.</p></div></div>
 ${window.AyWheel ? `<div class="card pad"><h2 class="card-title">◎ Çift çark</h2>${window.AyWheel.wheel(A, B.points, name)}</div>` : ''}<div class="card pad"><h2 class="card-title">▦ Açı matrisi</h2><div class="ag-wrap">${grid}</div><p class="hint">Satırlar senin, sütunlar ${e(name)} adlı kişinin gezegenleri.</p></div>
 <div class="card pad"><h2 class="card-title">? Birlikte düşünmek için</h2><p class="letter-question">Bu ilişkide en kolay paylaştığımız şey ne?</p><p class="letter-question">Hangi konuda birbirimizi en çok büyütüyoruz?</p><p class="letter-question">Birbirimize daha çok alan açmak için ne yapabiliriz?</p></div>`;
   }
@@ -129,14 +139,24 @@ ${!me ? '<p class="hint">Karşılaştırma için önce kendi doğum haritanı ek
 ${adding ? form() : ''}
 ${sel && me ? report(me, sel) : ''}
 <div class="card pad rl-pair"><h2 class="card-title">☉ Burç uyumu</h2><p class="hint">Doğum bilgisi olmadan, iki Güneş burcu arasındaki ilişki.</p>
-<div class="rl-pair-ctl"><select id="rlA">${signs.map((s, i) => `<option value="${i}" ${i === pairA ? 'selected' : ''}>${s[1]} ${e(s[0])}</option>`).join('')}</select><span>✦</span><select id="rlB">${signs.map((s, i) => `<option value="${i}" ${i === pairB ? 'selected' : ''}>${s[1]} ${e(s[0])}</option>`).join('')}</select></div></div>
+<div class="rl-pair-ctl"><select id="rlA" aria-label="Birinci burç">${signs.map((s, i) => `<option value="${i}" ${i === pairA ? 'selected' : ''}>${s[1]} ${e(s[0])}</option>`).join('')}</select><span>✦</span><select id="rlB" aria-label="İkinci burç">${signs.map((s, i) => `<option value="${i}" ${i === pairB ? 'selected' : ''}>${s[1]} ${e(s[0])}</option>`).join('')}</select></div></div>
 ${signPair(pairA, pairB)}`;
   }
 
   document.addEventListener('click', async ev => {
-    const p = ev.target.closest('[data-rl-person]'); if (p) { picked = picked === p.dataset.rlPerson ? null : p.dataset.rlPerson; adding = false; render(); return; }
-    if (ev.target.closest('[data-rl-add]')) { adding = true; picked = null; render(); return; }
-    if (ev.target.closest('[data-rl-cancel]')) { adding = false; cityResults = []; cityPick = null; render(); return; }
+    const p = ev.target.closest('[data-rl-person]'); if (p) { picked = picked === p.dataset.rlPerson ? null : p.dataset.rlPerson; close(); render(); return; }
+    if (ev.target.closest('[data-rl-add]')) { close(); adding = true; picked = null; render(); return; }
+    if (ev.target.closest('[data-rl-cancel]')) { close(); render(); return; }
+    const ed = ev.target.closest('[data-rl-edit]');
+    if (ed) {
+      const d = people().find(x => x.id === ed.dataset.rlEdit)?.data; if (!d) return;
+      close(); adding = true; editing = ed.dataset.rlEdit; picked = null;
+      if (!d.unknownPlace && !guessed(d)) cityPick = { name: d.city, latitude: +d.latitude, longitude: +d.longitude, timezone: d.timezone };
+      draft = { name: d.name, rel: d.rel, date: d.date, time: d.unknownTime ? '' : d.time, unknownTime: !!d.unknownTime && !d.unknownPlace, unknownPlace: !!d.unknownPlace, cityText: cityPick ? d.city : '' };
+      render(); restoreForm(); document.getElementById('personForm')?.scrollIntoView({ block: 'center' }); return;
+    }
+    const ok = ev.target.closest('[data-rl-placeok]');
+    if (ok) { const x = people().find(q => q.id === ok.dataset.rlPlaceok); if (x) { await save('person', { ...x.data, placeOk: true }, x.id); render(); } return; }
     const del = ev.target.closest('[data-rl-delete]');
     if (del) { if (confirm('Bu kişi ve doğum bilgileri silinsin mi?')) { await remove(del.dataset.rlDelete); picked = null; } return; }
     if (ev.target.closest('[data-rl-city]')) {
@@ -144,24 +164,26 @@ ${signPair(pairA, pairB)}`;
       try { const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=6&language=tr&format=json`); cityResults = (await r.json()).results || []; if (!cityResults.length) toast('Şehir bulunamadı'); } catch { toast('Şehir araması şu an yapılamıyor'); }
       keepForm(); render(); restoreForm(); return;
     }
-    const pk = ev.target.closest('[data-rl-pick]'); if (pk) { cityPick = cityResults[+pk.dataset.rlPick]; cityResults = []; keepForm(); render(); restoreForm(); }
+    const pk = ev.target.closest('[data-rl-pick]'); if (pk) { cityPick = cityResults[+pk.dataset.rlPick]; cityResults = []; keepForm(); if (draft) { draft.cityText = cityPick.name; delete draft.unknownPlace; } render(); restoreForm(); }
   });
   // Şehir ararken formdaki diğer alanlar kaybolmasın
-  let draft = null;
   const keepForm = () => { const f = document.getElementById('personForm'); if (f) draft = Object.fromEntries(new FormData(f)); };
   const restoreForm = () => { const f = document.getElementById('personForm'); if (!f || !draft) return; for (const [k, v] of Object.entries(draft)) { const el = f.elements[k]; if (!el) continue; if (el.type === 'checkbox') el.checked = !!v; else el.value = v; } };
   document.addEventListener('submit', async ev => {
     if (ev.target.id !== 'personForm') return;
     ev.preventDefault();
     const v = Object.fromEntries(new FormData(ev.target));
-    const c = cityPick || { name: 'İstanbul', latitude: 41.0082, longitude: 28.9784, timezone: 'Europe/Istanbul' };
-    const data = { name: v.name.trim(), rel: v.rel, date: v.date, time: v.unknownTime ? '12:00' : (v.time || '12:00'), unknownTime: !!v.unknownTime, city: c.name, latitude: c.latitude, longitude: c.longitude, timezone: c.timezone || 'UTC' };
+    const typed = (v.cityText || '').trim(), unknownPlace = !!v.unknownPlace, c = unknownPlace ? null : cityPick && typed === cityPick.name ? cityPick : null;
+    if (!unknownPlace && !c) { toast(typed ? 'Şehri aramadan ya da listeden seçmeden kaydedemem. Ara\'ya bas ve listeden seç.' : 'Doğum yerini seç ya da "Yeri bilinmiyor"u işaretle.'); document.getElementById('rlCity')?.focus(); return; }
+    if (!unknownPlace && !v.unknownTime && !v.time) { toast('Doğum saatini yaz ya da "Saati bilinmiyor"u işaretle.'); document.getElementById('rlTime')?.focus(); return; }
+    // Yer bilinmiyorsa saat dilimi de bilinmez: yazılan saat kullanılmaz, saate ve yere bağlı bilgiler gösterilmez.
+    const data = { name: v.name.trim(), rel: v.rel, date: v.date, time: v.unknownTime || unknownPlace ? '12:00' : v.time, unknownTime: !!v.unknownTime || unknownPlace, ...(unknownPlace ? { unknownPlace: true, city: '', latitude: null, longitude: null, timezone: 'UTC' } : { city: c.name, latitude: c.latitude, longitude: c.longitude, timezone: c.timezone || 'UTC' }) };
     try { buildChart(data); } catch (err) { toast('Doğum bilgileri hesaplanamadı: ' + err.message); return; }
-    const picked2 = window.AyFold ? await AyFold.ask(data) : data;
+    const picked2 = window.AyFold ? await AyFold.ask(data, people().find(x => x.id === editing)?.data) : data;
     if (!picked2) return;
-    const item = await save('person', picked2);
-    adding = false; cityPick = null; draft = null; picked = item.id; render();
-    toast(`${data.name} eklendi ♡`);
+    const was = editing, item = await save('person', picked2, was || undefined);
+    close(); picked = item.id; render();
+    toast(was ? `${data.name} güncellendi ♡` : `${data.name} eklendi ♡`);
   });
   document.addEventListener('change', ev => {
     if (ev.target.id === 'rlA') { pairA = +ev.target.value; render(); }

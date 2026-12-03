@@ -30,7 +30,7 @@ function bindSettingsView(){
   $('#motionToggle')?.addEventListener('change',event=>api('settings',{motion:event.target.checked}).then(({settings})=>{state.settings=settings;render()}));
   $('#exportBtn')?.addEventListener('click',async()=>{try{const data=await api('export');const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=`ay-atlasi-yedek-${today()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Yedek indirildi')}catch(error){toast(error.message)}});
   $('#importBtn')?.addEventListener('click',()=>$('#importFile').click());
-  $('#importFile')?.addEventListener('change',async event=>{const file=event.target.files?.[0];if(!file)return;try{const data=JSON.parse(await file.text());await api('import',data);state.items=(await api('items')).items;state.settings=(await api('settings')).settings;render();toast('Yedek içe aktarıldı')}catch(error){toast(error.message)}})
+  $('#importFile')?.addEventListener('change',async event=>{const file=event.target.files?.[0];if(!file)return;try{const data=JSON.parse(await file.text());await api('import',data);state.items=(await api('items')).items;state.settings=(await api('settings')).settings;render();toast('Yedek içe aktarıldı')}catch(error){toast(error instanceof SyntaxError?'Bu dosya bir Ay Atlası yedeği değil.':error.message)}finally{event.target.value=''}})
 }
 async function init(){try{state.items=(await api('items')).items;state.settings=(await api('settings')).settings;render()}catch(error){$('#content').innerHTML=empty('Uygulama başlatılamadı: '+error.message)}}
 window.refreshAyState=init;

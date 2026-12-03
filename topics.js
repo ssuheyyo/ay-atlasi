@@ -27,7 +27,7 @@
     const by = k => c.points.find(p => p.key === k);
     const signOf = k => signIndex(by(k).lon);
     const cuspSign = i => cs ? signIndex(cs[i]) : (c.first + i) % 12;
-    const S = (k, lbl) => `<p class="hs-line"><span class="hs-k">${lbl || `${by(k).name} ${signs[signOf(k)][0]} burcunda`}</span>${e(N.SIGN[k][signOf(k)])}</p>`;
+    const S = (k, lbl) => sure(by(k)) ? `<p class="hs-line"><span class="hs-k">${lbl || `${by(k).name} ${signs[signOf(k)][0]} burcunda`}</span>${e(N.SIGN[k][signOf(k)])}</p>` : signsOf(by(k)).map(i => `<p class="hs-line"><span class="hs-k">${by(k).name} ${SIGN_IF[i]}</span>${e(N.SIGN[k][i])}</p>`).join('');
     const Hs = (k, lbl) => unknown ? '' : (() => { const h = house(by(k).lon); return `<p class="hs-line"><span class="hs-k">${lbl || `${by(k).name} ${h}. evde`}</span>${e(N.HOUSE[k][h - 1])}</p>`; })();
     const R = (i, lbl) => {
       if (unknown || !window.AyRulerText) return '';

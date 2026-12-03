@@ -85,7 +85,7 @@
       const d = angleDiff(P[i].lon, P[j].lon);
       for (const [name, ex, orb, g] of types) {
         const o = Math.abs(d - ex);
-        if (o <= orb) {
+        if (holds(P[i], P[j], ex, orb)) {
           // Bir saat sonra sapma azalıyorsa yaklaşan açı
           const l1 = P[i].lon + sp[i], l2 = P[j].lon + sp[j];
           const o2 = Math.abs(angleDiff(l1, l2) - ex);
@@ -99,11 +99,11 @@
 
   /* ---------- Kalıplar ---------- */
   function patterns(c, asp) {
-    const P = c.points.slice(0, 10), out = [];
+    const P = c.points.slice(0, 10).filter(p => !loose(p)), out = [];
     const has = (a, b, name) => asp.some(x => x.name === name && ((x.a === a && x.b === b) || (x.a === b && x.b === a)));
     // Stelyum: aynı burçta 3+ gezegen
     const bySign = {};
-    P.forEach(p => { const s = signIndex(p.lon); (bySign[s] = bySign[s] || []).push(p); });
+    c.points.slice(0, 10).filter(sure).forEach(p => { const s = signIndex(p.lon); (bySign[s] = bySign[s] || []).push(p); });
     Object.entries(bySign).forEach(([s, ps]) => { if (ps.length >= 3) out.push({ name: 'Stelyum', glyph: '✺', who: ps, text: `${signs[s][0]} burcunda ${ps.length} gezegen toplanmış: ${signs[s][4]} temaları hayatında yoğun bir odak.` }); });
     const combos = (arr, k) => k === 1 ? arr.map(x => [x]) : arr.flatMap((x, i) => combos(arr.slice(i + 1), k - 1).map(r => [x, ...r]));
     for (const [a, b, d] of combos(P, 3)) {
@@ -124,7 +124,7 @@
 
   /* ---------- Orta noktalar ---------- */
   function midpoints(c) {
-    const P = c.points.slice(0, 10), out = [];
+    const P = c.points.slice(0, 10).filter(p => !loose(p)), out = [];
     for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) {
       let m = n360((P[i].lon + P[j].lon) / 2);
       if (angleDiff(P[i].lon, P[j].lon) !== Math.abs(P[i].lon - P[j].lon)) m = n360(m + 180);
@@ -169,7 +169,7 @@
     const angles = [['ASC', 'Yükselen', c.asc], ['DSC', 'Alçalan', n360(c.asc + 180)], ['MC', 'Tepe noktası', c.mc], ['IC', 'Gök tabanı', n360(c.mc + 180)]];
 
     const html = `<div class="astro-engine">
-${unknown ? '<div class="card pad ae-warn"><b>Doğum saatin bilinmiyor.</b> Yükselen, MC, evler ve Şans Noktası saate bağlı olduğu için gizlendi. Ay bir günde yaklaşık 13° yol alır; Ay\'ın derecesi, açıları ve evresi yaklaşıktır.' + (moonSpan(c).length > 1 ? ' Doğduğun gün Ay burç değiştirmiş: Ay burcun ' + moonSpan(c).map(i => signs[i][0]).join(' ya da ') + ' olabilir. Ay yorumları öğlen saatindeki burca göredir.' : '') + (daySigns(c.profile, 'Sun').length > 1 ? ' O gün Güneş de burç değiştirmiş: Güneş burcun ' + daySigns(c.profile, 'Sun').map(i => signs[i][0]).join(' ya da ') + ' olabilir.' : '') + '</div>' : `
+${unknown ? '<div class="card pad ae-warn"><b>Doğum saatin bilinmiyor.</b> Yükselen, MC, evler ve Şans Noktası saate bağlı olduğu için gizlendi. Ay bir günde yaklaşık 13° yol alır; Ay\'ın derecesi ve gün içinde değişen açıları gösterilmez.' + (moonSpan(c).length > 1 ? ' Doğduğun gün Ay burç değiştirmiş: Ay burcun ' + moonSpan(c).map(i => signs[i][0]).join(' ya da ') + ' olabilir. Yorumlarda iki olasılığı da görürsün.' : '') + (daySigns(c.profile, 'Sun').length > 1 ? ' O gün Güneş de burç değiştirmiş: Güneş burcun ' + daySigns(c.profile, 'Sun').map(i => signs[i][0]).join(' ya da ') + ' olabilir.' : '') + '</div>' : `
 <div class="card pad"><div class="ae-head"><h2 class="card-title">⌂ Evler ve açılar (köşeler)</h2>
 <label class="ae-sys">Ev sistemi <select id="houseSystem">${Object.entries(SYSTEMS).map(([k, v]) => `<option value="${k}" ${k === sys ? 'selected' : ''}>${v}</option>`).join('')}</select></label></div>
 ${polar ? '<p class="ae-warn">Placidus bu enlemde hesaplanamıyor (kutup bölgesi); Tam Burç sistemi gösteriliyor.</p>' : ''}
@@ -179,7 +179,7 @@ ${polar ? '<p class="ae-warn">Placidus bu enlemde hesaplanamıyor (kutup bölges
 <div class="card pad"><div class="ae-head"><h2 class="card-title">✶ Açılar ayrıntılı</h2><label class="motion-setting"><input id="minorAspects" type="checkbox" ${showMinor ? 'checked' : ''}> Minör açılar</label></div>
 <div class="ae-asp">${asp.slice(0, 30).map(a => `<div class="ae-row ${a.minor ? 'minor' : ''}"><span>${a.a.symbol} ${e(a.a.name)} <b>${a.g}</b> ${a.b.symbol} ${e(a.b.name)}</span><small>${e(a.name)} · ${a.a.text || a.b.text ? 'yaklaşık' : `${dm(a.orb)} · ${a.applying ? 'yaklaşan' : 'ayrılan'}`}</small></div>`).join('')}</div>
 <p class="hint">Yaklaşan açılar doğum anında henüz tam hâle gelmekte olan, daha güçlü hissedildiği düşünülen açılardır.</p></div>
-${pats.length ? `<div class="card pad"><h2 class="card-title">✺ Harita kalıpları</h2>${pats.map(p => `<div class="ap-point"><b>${p.glyph} ${e(p.name)} · ${p.who.map(w => w.symbol + ' ' + e(w.name)).join(', ')}</b><p>${e(p.text)}</p>${p.who.some(w => w.text) ? '<p class="hint">Ay\'ın yeri yaklaşık olduğu için bu kalıp kesin değildir.</p>' : ''}</div>`).join('')}</div>` : ''}
+${pats.length ? `<div class="card pad"><h2 class="card-title">✺ Harita kalıpları</h2>${pats.map(p => `<div class="ap-point"><b>${p.glyph} ${e(p.name)} · ${p.who.map(w => w.symbol + ' ' + e(w.name)).join(', ')}</b><p>${e(p.text)}</p></div>`).join('')}</div>` : ''}
 ${mids.length ? `<div class="card pad"><h2 class="card-title">◎ Orta noktalar</h2>${mids.map(m => `<div class="ae-row"><span>${m.a.symbol}/${m.b.symbol} = ${m.k.symbol} ${e(m.k.name)}</span><small>${m.a.text || m.b.text || m.k.text ? 'yaklaşık' : `${signText(m.m)} · ${dm(m.o)} orb`}</small></div>`).join('')}<p class="hint">İki gezegenin tam ortasındaki noktaya üçüncü bir gezegen dokunduğunda bu üç enerji birlikte çalışır.</p></div>` : ''}
 </div>`;
     const anchor = inner.querySelector('.astro-plus') || [...inner.querySelectorAll('.card')].find(x => x.querySelector('.aspects-grid'));
