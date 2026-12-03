@@ -56,7 +56,7 @@
       try {
         await save('daily_card', { ...item.data, note: document.getElementById('ritualNote')?.value.trim() || '' }, item.id);
         toast('Notun günün kartına eklendi ✦');
-      } finally { saveBtn.disabled = false; }
+      } catch (error) { toast(error.message || 'Not kaydedilemedi.'); } finally { saveBtn.disabled = false; }
       return;
     }
     const open = event.target.closest('[data-open-card]');

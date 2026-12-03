@@ -42,7 +42,7 @@ ${syms.length ? `<h3 class="ap-sub">Rüyandaki semboller</h3>${syms.map(k => `<p
     const v = Object.fromEntries(new FormData(ev.target));
     const tags = [...new Set((v.tags || '').split(/[\s,]+/).map(x => x.replace(/^#/, '').trim().toLocaleLowerCase('tr-TR')).filter(Boolean))].slice(0, 8);
     let moon = ''; try { const dt = new Date(v.date + 'T03:00:00'); const pts = skyAt(dt); moon = `${moonPhase(pts).name} · Ay ${signs[signIndex(pts[1].lon)][0]}'da`.replace("'da", (window.AY_SIGN_LOC?.[signIndex(pts[1].lon)] || '').replace(/^[^']+/, '')); } catch (_) {}
-    await save('dream', { date: v.date, title: v.title.trim(), text: v.text.trim(), tags, moon });
+    try { await save('dream', { date: v.date, title: v.title.trim(), text: v.text.trim(), tags, moon }); } catch (error) { toast(error.message); return; }
     writing = false; render(); toast('Rüyan Düş Defteri\'ne yazıldı ☾');
   });
   window.AY_VIEWS = Object.assign(window.AY_VIEWS || {}, { dreams: renderDreams });

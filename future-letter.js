@@ -61,7 +61,7 @@ ${ready.length ? `<div class="card pad"><h2 class="card-title">✉ Açılmaya ha
     const v = Object.fromEntries(new FormData(ev.target));
     if (!v.body.trim() || v.openOn <= today()) { toast('Gelecekte bir tarih seç ve mektubunu yaz.'); return; }
     let stamp = ''; try { const ph = moonPhase(skyAt(new Date())); stamp = ph.name; const d = live('daily_card').find(x => x.data.date === today()); if (d) stamp += ' · ' + deck.find(c => c.id === d.data.card)?.name; } catch (_) {}
-    const item = await save('future_letter', { title: v.title.trim(), body: v.body.trim(), openOn: v.openOn, written: today(), stamp });
+    let item; try { item = await save('future_letter', { title: v.title.trim(), body: v.body.trim(), openOn: v.openOn, written: today(), stamp }); } catch (error) { toast(error.message); return; }
     schedule(item);
     writing = false; render();
     toast(`Mektubun ${nice(v.openOn)} tarihine kadar mühürlendi ✉`);

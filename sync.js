@@ -212,7 +212,7 @@
     if (error) throw error;
     if (userId === uid) userId = null; // süren eşitleme silinen kutuyu yeniden yazmasın
     const key = `ay-atlasi-v1-user-${uid}`;
-    try { localStorage.removeItem(key); localStorage.removeItem(LAST_KEY); localStorage.removeItem(`ay_tarot_resume-${uid}`); } catch {}
+    try { localStorage.removeItem(key); localStorage.removeItem(LAST_KEY); localStorage.removeItem(`ay_tarot_resume-${uid}`); localStorage.removeItem(`ay_taslak-${uid}`); } catch {}
     await signOut();
   }
 

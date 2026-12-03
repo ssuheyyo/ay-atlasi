@@ -158,7 +158,7 @@ ${isPast ? '' : '<label class="motion-setting mb-remind"><input id="mbRemind" ty
     const values = Object.fromEntries(new FormData(form));
     Object.keys(values).forEach(k => { values[k] = String(values[k]).trim(); });
     const data = { ...(entry?.data || {}), cycle: id.slice(5), [key]: values };
-    await save('moon_cycle', data, id);
+    try { await save('moon_cycle', data, id); } catch (error) { toast(error.message); return; }
     toast('Ay Defteri\'ne kaydedildi ☾');
   });
 

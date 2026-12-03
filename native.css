@@ -745,3 +745,8 @@ input[type="date"].date-bad { border-color: #e0707a !important; box-shadow: 0 0 
 .rv-row small { color: var(--muted); font-size: 12px; margin-right: 4px; }
 .rv-btn.active { background: var(--gold); color: var(--bg); }
 .rv-sum { margin-top: 10px; }
+
+/* Kaydedilmemiş not taslağı (taslak.js) */
+.taslak-durum{margin:6px 0}
+.taslak-bar{margin:12px 0}
+.taslak-metin{margin:8px 0;padding:8px 12px;border-left:2px solid currentColor;opacity:.85;white-space:pre-wrap;overflow-wrap:anywhere}
