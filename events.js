@@ -33,6 +33,27 @@
 
   // İki tarih arasındaki yerel takvim günü farkı ("yarın" = takvimde ertesi gün).
   const dayDiff = (a, b) => Math.round((new Date(a).setHours(0, 0, 0, 0) - new Date(b).setHours(0, 0, 0, 0)) / DAY);
+  const wrap = x => ((x + 540) % 360 + 360) % 360 - 180; // işaretli açı farkı (359° → 0° güvenli)
+  const bisect = (f, a, b) => { const sa = Math.sign(f(a)); for (let i = 0; i < 24; i++) { const m = (a + b) / 2; if (Math.sign(f(m)) === sa) a = m; else b = m; } return b; };
+  // Adım gezegenin hızına göre: bir adımda 30°'den az yol alır ve en çok bir kez yön değiştirir.
+  const stepOf = b => (({ Mercury: 2, Venus: 3, Mars: 4 })[b] || (b === 'Sun' ? 8 : 6)) * DAY;
+  // Gezegenin durduğu anlar (retro başı/sonu): eşit aralıklı L konumlarından kaba aralık, ikiye bölmeyle kesin an.
+  function roots(b, L, t0, step) {
+    const out = [], at = t => astronomyPosition(b, new Date(t)), speed = t => wrap(at(t + 36e5) - at(t - 36e5));
+    for (let i = 1; i < L.length - 1; i++) {
+      const before = wrap(L[i] - L[i - 1]), after = wrap(L[i + 1] - L[i]);
+      if (Math.sign(before) === Math.sign(after)) continue;
+      const p = t0 + (i - 1) * step, q = t0 + (i + 1) * step;
+      if (Math.sign(speed(p)) === Math.sign(speed(q))) continue;
+      const t = bisect(speed, p, q); out.push({ t, retro: after < 0, sign: signIndex(at(t)) });
+    }
+    return out;
+  }
+  // Verilen aralığın (ms) retro başlangıç ve bitişleri; tarama UTC gününe sabit. Yıllık burç yorumu da bunu kullanır.
+  function stations(b, from, to) {
+    const step = stepOf(b), t0 = Math.floor(from / DAY) * DAY - 2 * step, N = Math.ceil((to - t0) / step) + 2;
+    return roots(b, Array.from({ length: N + 1 }, (_, i) => astronomyPosition(b, new Date(t0 + i * step))), t0, step).filter(x => x.t >= from && x.t < to);
+  }
   let cache = null;
   function compute() {
     // Geniş aralık UTC gününe ve zodyağa göre önbelleklenir; gösterilecek kısım her çağrıda süzülür.
@@ -82,28 +103,20 @@
     // Retrolar ve burç geçişleri: UTC gününe sabit tarama kaba aralığı bulur, ikiye bölme
     // (bisection) kesin anı. Böylece sonuç hesabın yapıldığı saate göre değişmez.
     const sid = !!window.AyZodiac?.sidereal();
-    const wrap = x => ((x + 540) % 360 + 360) % 360 - 180; // işaretli açı farkı (359° → 0° güvenli)
-    const bisect = (f, a, b) => { const sa = Math.sign(f(a)); for (let i = 0; i < 24; i++) { const m = (a + b) / 2; if (Math.sign(f(m)) === sa) a = m; else b = m; } return b; };
-    // Adım gezegenin hızına göre: bir adımda 30°'den az yol alır ve en çok bir kez yön değiştirir.
-    const STEP = { Mercury: 2, Venus: 3, Mars: 4 }, SPAN = 372;
+    const SPAN = 372;
     for (const b of ['Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto', 'Sun']) {
-      const step = (STEP[b] || (b === 'Sun' ? 8 : 6)) * DAY, N = Math.ceil(SPAN * DAY / step), t0 = start.getTime() - step;
-      const at = t => astronomyPosition(b, new Date(t)), speed = t => wrap(at(t + 36e5) - at(t - 36e5));
-      const L = Array.from({ length: N + 1 }, (_, i) => at(t0 + i * step)), stations = [];
-      if (b !== 'Sun') for (let i = 1; i < N; i++) {
-        const before = wrap(L[i] - L[i - 1]), after = wrap(L[i + 1] - L[i]);
-        if (Math.sign(before) === Math.sign(after)) continue;
-        const p = t0 + (i - 1) * step, q = t0 + (i + 1) * step;
-        if (Math.sign(speed(p)) === Math.sign(speed(q))) continue;
-        const t = bisect(speed, p, q), retro = after < 0, si = signIndex(at(t));
-        stations.push(t);
+      const step = stepOf(b), N = Math.ceil(SPAN * DAY / step), t0 = start.getTime() - step;
+      const at = t => astronomyPosition(b, new Date(t));
+      const L = Array.from({ length: N + 1 }, (_, i) => at(t0 + i * step)), turns = [];
+      if (b !== 'Sun') for (const { t, retro, sign: si } of roots(b, L, t0, step)) {
+        turns.push(t);
         list.push({ type: retro ? 'retro' : 'direct', date: new Date(t), sign: si, body: b,
           title: `${PN[b]} ${retro ? 'retroya başlıyor' : 'ileri dönüyor'} · ${signs[si][0]}`,
           text: retro ? `${PN[b]} geri hareket ediyor gibi görünüyor: ${RETRO_TXT[b]}` : `${PN[b]} yeniden ileri gidiyor; geri dönüş döneminde düşündüklerin artık harekete geçebilir.` });
       }
       for (let i = 0; i < N; i++) {
         // Aynı aralıkta burca girip geri çıkabilir: aralığı durağanlık anından böl, her parça tek yönlüdür.
-        const cuts = [t0 + i * step, ...stations.filter(t => t > t0 + i * step && t < t0 + (i + 1) * step), t0 + (i + 1) * step];
+        const cuts = [t0 + i * step, ...turns.filter(t => t > t0 + i * step && t < t0 + (i + 1) * step), t0 + (i + 1) * step];
         for (let k = 0; k + 1 < cuts.length; k++) {
           const p = cuts[k], q = cuts[k + 1], lp = k ? at(p) : L[i], move = wrap((k + 2 < cuts.length ? at(q) : L[i + 1]) - lp), lq = lp + move;
           const edge = move > 0 ? (Math.floor(lp / 30) + 1) * 30 : (Math.ceil(lp / 30) - 1) * 30;
@@ -192,5 +205,5 @@ ${native ? `<label class="motion-setting"><input id="evRemind" type="checkbox" $
     const i = navItems.findIndex(x => x[0] === 'lunar');
     navItems.splice(i + 1, 0, ['events', '✺', 'Gök olayları']);
   }
-  window.AyEvents = { compute, dayDiff };
+  window.AyEvents = { compute, dayDiff, stations };
 })();

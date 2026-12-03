@@ -160,8 +160,9 @@ ${para('Beden ve enerji', '✺', [p[6]])}
   // Aralık ayında sıradaki yılın yorumu gösterilir (yeni yıl yorumları genelde Aralık'ta okunur).
   const hYear = () => { const d = new Date(); return d.getMonth() === 11 ? d.getFullYear() + 1 : d.getFullYear(); };
   function yearData(year) {
-    if (yearMemo.has(year)) return yearMemo.get(year);
     const A = window.Astronomy, start = new Date(year, 0, 1), end = new Date(year + 1, 0, 1);
+    const memoKey = [+start, +end, window.AyZodiac?.sidereal() ? 's' : ''].join('|');
+    if (yearMemo.has(memoKey)) return yearMemo.get(memoKey);
     // Jüpiter ve Satürn: ay başı ve ortası örneklenir, burç değişimleri dönemlere ayrılır.
     const slow = {};
     ['Jupiter', 'Saturn'].forEach(k => {
@@ -185,23 +186,22 @@ ${para('Beden ve enerji', '✺', [p[6]])}
       while (se.peak.date < end) { ecl.push({ type: 'solar', date: se.peak.date, kind: KIND[se.kind] || se.kind, sign: signIndex(astronomyPosition('Sun', se.peak.date)) }); se = A.NextGlobalSolarEclipse(se.peak); }
     } catch (_) {}
     ecl.sort((a, b) => a.date - b.date);
-    // Merkür retroları (günlük hız işaretinden)
-    const retro = []; let prev = astronomyPosition('Mercury', start), cur = null;
-    for (let d = 1; d <= 366; d++) {
-      const t = new Date(year, 0, 1 + d, 12); if (t >= end && !cur) break;
-      const l = astronomyPosition('Mercury', t), sp = ((l - prev + 540) % 360) - 180; prev = l;
-      if (sp < 0 && !cur) cur = { from: t, sign: signIndex(l) };
-      if (sp >= 0 && cur) { retro.push({ ...cur, to: t }); cur = null; }
-      if (t >= end && !cur) break;
+    // Merkür retroları: kesin durağanlık anları Gök olaylarıyla aynı hesaptan. Yılbaşını aşan retro iki yılda da görünür.
+    // Gök olayları yüklenemediyse retro null kalır: yıllık yorumun gerisi yine açılır, eksik sonuç saklanmaz.
+    const stations = window.AyEvents?.stations, retro = stations ? [] : null; let open = null;
+    if (stations) for (const x of stations('Mercury', +start - 40 * 864e5, +end + 40 * 864e5)) {
+      if (x.retro) open = x;
+      else if (open) { if (x.t >= +start && open.t < +end) retro.push({ from: new Date(open.t), to: new Date(x.t), sign: open.sign }); open = null; }
     }
     const out = { slow, sun, ecl, retro };
-    yearMemo.set(year, out);
+    if (retro) yearMemo.set(memoKey, out);
     return out;
   }
+  window.AyYear = { data: yearData };
   function yearView(si, s) {
     const year = hYear(), Y = yearData(year), hOf = sign => (sign - si + 12) % 12;
     const span = r => r.from === r.to ? MONTHS[r.from] : `${MONTHS[r.from]} – ${MONTHS[r.to]}`;
-    const dshort = d => d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' });
+    const dshort = d => d.toLocaleDateString('tr-TR', d.getFullYear() === year ? { day: 'numeric', month: 'long' } : { day: 'numeric', month: 'long', year: 'numeric' });
     const slowBlock = (k, g, n, why) => `<h3 class="ap-sub">${g} ${n} · ${why}</h3>${Y.slow[k].map(r => { const h = hOf(r.sign); return `<div class="hs-dayrow"><b>${e(span(r))}<small>${e(signs[r.sign][0])} · ${h + 1}. ev</small></b><p>${e(txt(k, h, 0))}<br><span class="hs-k">Aşk</span>${e(txt(k, h, 1))}<br><span class="hs-k">İş ve para</span>${e(txt(k, h, 2))}<br><span class="hs-k">Dikkat</span>${e(txt(k, h, 3))}</p></div>`; }).join('')}`;
     const jMain = Y.slow.Jupiter.reduce((a, b) => (b.to - b.from > a.to - a.from ? b : a));
     const sMain = Y.slow.Saturn.reduce((a, b) => (b.to - b.from > a.to - a.from ? b : a));
@@ -212,7 +212,7 @@ ${para('Yılın özeti', '✦', [`${year} boyunca büyümen ve şansın en çok 
 <h3 class="ap-sub">☉ Ay ay ${year}</h3>
 <div class="hs-daylist">${Y.sun.map((sign, m) => { const h = hOf(sign); const t = txt('Sun', h, 0).replace(/^Güneş [^:]*: ?/, ''); return `<div class="hs-dayrow"><b>${MONTHS[m]}<small>Güneş ${e(signs[sign][0])}</small></b><p><span class="hs-tag">${h + 1}. ev</span> ${e(t.charAt(0).toLocaleUpperCase('tr-TR') + t.slice(1))}</p></div>`; }).join('')}</div>
 ${Y.ecl.length ? `<h3 class="ap-sub">◉ Tutulmalar</h3>${Y.ecl.map(x => { const h = hOf(x.sign); return `<div class="ev-item" style="--ec:var(--gold)"><div class="ev-date"><b>${x.date.getDate()}</b><small>${e(x.date.toLocaleDateString('tr-TR', { month: 'short' }))}</small></div><div class="ev-glyph">${x.type === 'solar' ? '◉' : '◒'}</div><div class="ev-text"><b>${x.type === 'solar' ? 'Güneş' : 'Ay'} tutulması (${e(x.kind)}) · ${e(signs[x.sign][0])}</b><p>${h + 1}. ev, ${e(low(houseTopics[h]))} ${e(x.type === 'solar' ? T().newMoon : T().fullMoon)} Tutulmalar bu alandaki değişimi hızlandırır.</p></div></div>`; }).join('')}` : ''}
-${Y.retro.length ? `<h3 class="ap-sub">℞ Merkür retroları</h3><div class="hs-keys">${Y.retro.map(r => `<div><small>${e(signs[r.sign][0].toLocaleUpperCase('tr-TR'))} · ${hOf(r.sign) + 1}. EV</small><b>${e(dshort(r.from))} – ${e(dshort(r.to))}</b><span>${e(low(houseTopics[hOf(r.sign)]))} alanında gözden geçirme</span></div>`).join('')}</div><p class="hint">Merkür retrolarında yeni sözleşme ve büyük alımları ertelemek, yarım kalan işleri bitirmek geleneksel öneridir.</p>` : ''}`;
+${!Y.retro ? '<h3 class="ap-sub">℞ Merkür retroları</h3><p class="hint">Retro tarihleri şu an alınamadı. Sayfayı yenileyince tekrar denenir.</p>' : Y.retro.length ? `<h3 class="ap-sub">℞ Merkür retroları</h3><div class="hs-keys">${Y.retro.map(r => `<div><small>${e(signs[r.sign][0].toLocaleUpperCase('tr-TR'))} · ${hOf(r.sign) + 1}. EV</small><b>${e(dshort(r.from))} – ${e(dshort(r.to))}</b><span>${e(low(houseTopics[hOf(r.sign)]))} alanında gözden geçirme</span></div>`).join('')}</div><p class="hint">Merkür retrolarında yeni sözleşme ve büyük alımları ertelemek, yarım kalan işleri bitirmek geleneksel öneridir.</p>` : ''}`;
   }
 
   let active = null, tab = 'day';
