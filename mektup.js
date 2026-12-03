@@ -74,7 +74,7 @@
       if (asp) transit = asp;
     }
     return {
-      day, phase: ph.name, illum: ph.illumination, moonSign: si, moonDeg: Math.floor(moon.lon % 30),
+      day, phase: ph.name, illum: ph.illumination, moonSign: si, moonDeg: Math.floor(moon.lon % 30), sid: !!window.AyZodiac?.sidereal?.(),
       transit: transit ? { a: transit.a.name, aSym: transit.a.symbol, aDom: transit.a.domain, b: transit.b.name, bSym: transit.b.symbol, bDom: transit.b.domain, name: transit.name, orb: +transit.orb.toFixed(1), meaning: transit.meaning } : null,
       personal, chart: !prof ? 'yok' : chartOk ? 'var' : 'bozuk' // mektubun kişisel satırı için
     };
@@ -127,6 +127,8 @@ ${card ? `<li>Günün kartı: ${e(card.name)}</li>` : ''}
     // Genel satırlar gün boyunca aynı kalır; kişisel satır doğum haritası eklenir, değişir ya da silinirse hemen ona uyar.
     const prof = typeof profileItem === 'function' ? profileItem()?.data : null, key = [day, window.AyZodiac?.sidereal?.(), JSON.stringify(prof || null)].join('|');
     if (memoKey !== key) { try { memo = compute(day); memoKey = key; } catch (_) { memo = null; memoKey = ''; } }
+    // Mektup başka zodyakla yazıldıysa Ay'ın burcu seçili zodyaktan okunur.
+    if (L && memo && L.sid !== memo.sid) L = { ...L, moonSign: memo.moonSign, moonDeg: memo.moonDeg };
     if (L && memo) L = { ...L, transit: memo.transit, personal: memo.personal, chart: memo.chart };
     if (!L) {
       if (!memo) return;

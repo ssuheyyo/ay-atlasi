@@ -12,8 +12,33 @@
   try { const o = JSON.parse(localStorage.getItem('ay_tarot_resume') || 'null'); if (o && !(Date.now() - o.at < 24 * 3600e3)) localStorage.removeItem('ay_tarot_resume'); } catch (_) {}
   const TTL = 24 * 3600e3;
   const FIELDS = ['mode', 'spreadType', 'optA', 'optB', 'stage', 'question', 'note', 'spread', 'selected', 'revealed', 'orient', 'savedId', 'savedNote'];
-  const get = () => { try { return JSON.parse(localStorage.getItem(key()) || 'null'); } catch (_) { return null; } };
-  const put = (v, k = key()) => { try { v ? localStorage.setItem(k, JSON.stringify(v)) : localStorage.removeItem(k); } catch (_) {} };
+  /* İki sekmede iki yarım açılım: sonraki sekme öncekinin yerine yazmaz, kendi yerine ayrılır
+   * ("…\nx7f"); biri kaydedince öbürününki silinmez. Yarım açılımı olmayan sekme boşta kalanı sürdürür. */
+  const SLOT = 'ay_tarot_sekme', mine = {}, slots = {}, gone = {}; // gone: silinen hesap, artık yazılmaz
+  const fresh = raw => { try { const s = JSON.parse(raw); return s?.m && Date.now() - s.at <= TTL ? s : null; } catch (_) { return null; } };
+  const at = k => k + (slots[k] || '');
+  try { Object.assign(slots, JSON.parse(sessionStorage.getItem(SLOT) || '{}')); } catch (_) {}
+  const move = (k, s) => { slots[k] = s; try { sessionStorage.setItem(SLOT, JSON.stringify(slots)); } catch (_) {} };
+  function get(k = key()) {
+    try {
+      const all = []; for (let i = 0; i < localStorage.length; i++) { const n = localStorage.key(i); if (n === k || n.startsWith(k + '\n')) all.push(n); }
+      const raw = n => localStorage.getItem(n), n = [at(k), k, ...all.sort()].find(x => fresh(raw(x)));
+      all.forEach(x => { if (!fresh(raw(x))) localStorage.removeItem(x); });
+      if (!n) return null;
+      move(k, n.slice(k.length)); mine[k] = raw(n); return fresh(mine[k]);
+    } catch (_) { return null; }
+  }
+  function put(v, k = key()) {
+    if (gone[k]) return;
+    try {
+      const raw = localStorage.getItem(at(k)), other = raw !== null && raw !== mine[k] && fresh(raw);
+      if (!v) { if (!other) localStorage.removeItem(at(k)); return; }
+      if (other) move(k, '\n' + Math.random().toString(36).slice(2, 10));
+      mine[k] = JSON.stringify(v); localStorage.setItem(at(k), mine[k]);
+    } catch (_) {}
+  }
+  // Hesap silinince bütün yarım açılımları gider; sırada bekleyen kayıt da geri yazamaz.
+  window.ayTarotForget = uid => { const k = 'ay_tarot_resume-' + uid; gone[k] = 1; try { Object.keys(localStorage).filter(n => n === k || n.startsWith(k + '\n')).forEach(n => localStorage.removeItem(n)); } catch (_) {} };
   let restored = false, last = '', savedSig = '';
   const sig = () => { const m = {}; FIELDS.forEach(k => { m[k] = mystic[k]; }); return { m, str: JSON.stringify(m) }; };
 

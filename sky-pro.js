@@ -18,27 +18,36 @@
   function place() {
     const p = typeof profileItem === 'function' ? profileItem()?.data : null;
     const has = v => v !== null && v !== undefined && v !== '' && Number.isFinite(+v);
-    return p && has(p.latitude) && has(p.longitude) ? { lat: +p.latitude, lon: +p.longitude, name: (p.city || '').split(',')[0] || 'Doğum yerin' } : { lat: 41.0082, lon: 28.9784, name: 'Örnek konum: İstanbul', sample: true };
+    return p && has(p.latitude) && has(p.longitude) ? { lat: +p.latitude, lon: +p.longitude, name: (p.city || '').split(',')[0] || 'Doğum yerin', tz: p.timezone } : { lat: 41.0082, lon: 28.9784, name: 'Örnek konum: İstanbul', tz: 'Europe/Istanbul', sample: true };
   }
   window.AySkyPlace = place;
   const zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'cihaz saati';
   function riseSet(body, obs, dir, from) { try { return window.Astronomy.SearchRiseSet(window.Astronomy.Body[body], obs, dir, from, 1.2)?.date || null; } catch { return null; } }
 
+  function weekday(at, pl) {
+    try { const d = new Intl.DateTimeFormat('en-CA', { timeZone: pl.tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(at); if (pl.tz) return new Date(d + 'T12:00:00Z').getUTCDay(); } catch (_) {}
+    return new Date(+at + pl.lon * 240e3).getUTCDay(); // saat dilimi yoksa yerel güneş günü
+  }
   function hours() {
     const A = window.Astronomy, pl = place(), obs = new A.Observer(pl.lat, pl.lon, 0);
     const now = new Date(), midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const rise = riseSet('Sun', obs, +1, midnight), set = rise ? riseSet('Sun', obs, -1, rise) : null, next = set ? riseSet('Sun', obs, +1, set) : null;
+    // Gezegen günü, konumdaki son gün doğumuyla başlar; cihazın gece yarısıyla değil.
+    let rise = riseSet('Sun', obs, +1, new Date(+now - 1.1 * DAY));
+    for (let r = rise; r && r <= now; r = riseSet('Sun', obs, +1, new Date(+r + 36e5))) rise = r;
+    if (rise > now) rise = null;
+    const set = rise ? riseSet('Sun', obs, -1, rise) : null, next = set ? riseSet('Sun', obs, +1, set) : null;
+    const sunRise = riseSet('Sun', obs, +1, midnight), sunSet = sunRise ? riseSet('Sun', obs, -1, sunRise) : null; // görünen doğuş/batış bugünündür
     const moonRise = riseSet('Moon', obs, +1, midnight), moonSet = riseSet('Moon', obs, -1, midnight);
-    if (!rise || !set || !next) return { pl, polar: true, moonRise, moonSet };
+    if (!rise || !set || !next || now - rise > 1.2 * DAY || now >= next) return { pl, polar: true, sunRise, sunSet, moonRise, moonSet };
     const dayLen = (set - rise) / 12, nightLen = (next - set) / 12;
-    const start = DAY_RULER[midnight.getDay()];
+    const start = DAY_RULER[weekday(rise, pl)];
     const list = [];
     for (let i = 0; i < 24; i++) {
       const s = i < 12 ? new Date(rise.getTime() + i * dayLen) : new Date(set.getTime() + (i - 12) * nightLen);
       const en = i < 12 ? new Date(rise.getTime() + (i + 1) * dayLen) : new Date(set.getTime() + (i - 11) * nightLen);
       list.push({ i, s, en, r: CHALDEAN[(start + i) % 7], day: i < 12 });
     }
-    return { pl, rise, set, next, list, dayRuler: CHALDEAN[start], moonRise, moonSet };
+    return { pl, sunRise, sunSet, rise, set, next, list, dayRuler: CHALDEAN[start], moonRise, moonSet };
   }
 
   function ephemeris() {
@@ -82,7 +91,7 @@
     const cur = h.list?.find(x => x.s <= now && x.en > now);
     const eph = showEph ? ephemeris() : null;
     return `<div class="card pad sky-pro"><div class="eyebrow">GÜNÜN SAATLERİ · ${e(h.pl.name.toLocaleUpperCase('tr-TR'))}</div>
-<div class="mt-stats"><div><b>${t(h.rise)} / ${t(h.set)}</b><small>Güneş doğuş / batış</small></div><div><b>${t(h.moonRise)} / ${t(h.moonSet)}</b><small>Ay doğuş / batış</small></div>${h.dayRuler ? `<div><b>${h.dayRuler[2]} ${e(h.dayRuler[1])}</b><small>Günün gezegeni</small></div>` : ''}${cur ? `<div><b>${cur.r[2]} ${e(cur.r[1])} saati</b><small>Şu an · ${t(cur.s)}–${t(cur.en)}</small></div>` : ''}</div>
+<div class="mt-stats"><div><b>${t(h.sunRise)} / ${t(h.sunSet)}</b><small>Güneş doğuş / batış</small></div><div><b>${t(h.moonRise)} / ${t(h.moonSet)}</b><small>Ay doğuş / batış</small></div>${h.dayRuler ? `<div><b>${h.dayRuler[2]} ${e(h.dayRuler[1])}</b><small>Günün gezegeni</small></div>` : ''}${cur ? `<div><b>${cur.r[2]} ${e(cur.r[1])} saati</b><small>Şu an · ${t(cur.s)}–${t(cur.en)}</small></div>` : ''}</div>
 ${h.polar ? '<p class="ae-warn">Bu konumda bugün Güneş doğmuyor ya da batmıyor (kutup günü/gecesi); gezegen saatleri hesaplanamaz.</p>' : `<details class="sp-hours"><summary>24 gezegen saati</summary><div class="sp-grid">${h.list.map(x => `<div class="${x === cur ? 'now' : ''} ${x.day ? 'day' : 'night'}"><b>${x.r[2]} ${e(x.r[1])}</b><small>${t(x.s)}–${t(x.en)}</small><span>${e(HOUR_TXT[x.r[0]])}</span></div>`).join('')}</div><p class="hint">Gezegen saatleri eşit saat değildir: gündüz ve gece ayrı ayrı 12'ye bölünür. Sıra geleneksel Kaldani düzenidir.</p></details>`}
 <p class="hint">Saatler bu cihazın saat dilimine göredir (${e(zone())}).${h.pl.sample ? ' Kendi yerin için <button class="link-btn" data-nav="natal">doğum haritanı ekle ↗</button>' : ''}</p>
 <div class="ob-choice"><button class="soft-btn" data-sp-eph>${showEph ? 'Efemerisi gizle' : '▤ 30 günlük efemeris'}</button><button class="soft-btn" data-sp-ics>⇩ Gök olaylarını takvime ekle</button></div>

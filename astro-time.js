@@ -95,7 +95,7 @@ ${voc}
   function cyclesCard(c) {
     const A = window.Astronomy, now = new Date(), birth = c.date;
     const sun = c.points[0].lon, sat = c.points.find(p => p.key === 'Saturn').lon, jup = c.points.find(p => p.key === 'Jupiter').lon;
-    let sr = null; try { sr = A.SearchSunLongitude((sun + (window.AyZodiac ? window.AyZodiac.offset(now) : 0)) % 360, new Date(now.getTime() - 5 * DAY), 380).date; } catch (_) {}
+    let sr = null; try { sr = window.AySunReturn(sun, new Date(now.getTime() - 5 * DAY), 380); } catch (_) {}
     const ageYears = Math.floor((now - birth) / (365.2425 * DAY));
     const unknown = !!c.profile?.unknownTime;
     const profHouse = ageYears % 12 + 1, profSign = (c.first + ageYears) % 12;
@@ -105,7 +105,7 @@ ${voc}
     const group = list => { const g = []; list.forEach(d => { const last = g[g.length - 1]; if (last && d - last[last.length - 1] < 400 * DAY) last.push(d); else g.push([d]); }); return g; };
     const row = (gs, label) => gs.slice(0, 7).map((g, i) => { const past = g[g.length - 1] < now; return `<p class="ap-dig ${past ? 'past' : ''}"><b>${i + 1}. ${label}</b> · ${g.map(fmtD).join(' / ')} <small>(${Math.round((g[0] - birth) / (365.2425 * DAY))} yaş)</small>${past ? '' : ' <em>yaklaşıyor</em>'}</p>`; }).join('');
     return `<div class="card pad astro-cycles"><h2 class="card-title">⟳ Kişisel döngüler</h2>
-<div class="mt-stats">${sr ? `<div><b>${unknown ? sr.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }) + ' civarı' : fmt(sr)}</b><small>Güneş dönüşün (solar return)</small></div>` : ''}${unknown ? '' : `<div><b>${profHouse}. ev · ${e(signs[profSign][0])}</b><small>${ageYears} yaş profeksiyonu · yıl yöneticisi ${RUL[profSign]}</small></div>`}</div>
+<div class="mt-stats">${sr ? `<div><b>${unknown && !c.noPlace ? sr.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }) + ' civarı' : fmt(sr)}</b><small>Güneş dönüşün (solar return)</small></div>` : ''}${unknown ? '' : `<div><b>${profHouse}. ev · ${e(signs[profSign][0])}</b><small>${ageYears} yaş profeksiyonu · yıl yöneticisi ${RUL[profSign]}</small></div>`}</div>
 <p class="hint">Güneş dönüşü, Güneş'in doğumundaki dereceye döndüğü andır; yeni kişisel yılının haritası bu andan çıkarılır. ${unknown ? '' : `Profeksiyonda her yaş bir ev ilerlenir: bu yıl ${houseTopics[profHouse - 1].toLocaleLowerCase('tr-TR')} temaları öne çıkar.`}</p>
 <h3 class="ap-sub">♄ Satürn dönüşleri</h3>${row(group(satP), 'Satürn dönüşü')}
 <p class="hint">Satürn yaklaşık 29,5 yılda doğum haritandaki yerine döner: olgunlaşma, sorumluluk ve hayatı yeniden yapılandırma dönemi. Retro nedeniyle bir dönüş birkaç kez kesinleşebilir.</p>
@@ -115,17 +115,18 @@ ${voc}
 
   // Hesaplar ağır olduğu için önbellek: Ay paneli saatte bir, döngüler her harita için bir kez.
   const memo = {};
+  const zone = () => ':' + Intl.DateTimeFormat().resolvedOptions().timeZone; // saatler cihazın saat diliminde yazılır
   const cached = (key, fn) => (memo[key] ??= fn());
   function enhance() {
     if (typeof state === 'undefined') return;
     const inner = document.querySelector('#content .content-inner');
     if (!inner) return;
     if (state.view === 'lunar' && !inner.querySelector('.moon-tools')) {
-      try { const head = inner.querySelector('.moon-overview'); const html = cached('moon:' + Math.floor(Date.now() / 36e5), moonPanel); if (head) head.insertAdjacentHTML('afterend', html); else inner.insertAdjacentHTML('beforeend', html); } catch (_) {}
+      try { const head = inner.querySelector('.moon-overview'); const html = cached('moon:' + Math.floor(Date.now() / 36e5) + zone(), moonPanel); if (head) head.insertAdjacentHTML('afterend', html); else inner.insertAdjacentHTML('beforeend', html); } catch (_) {}
     }
     if (state.view === 'natal' && mystic.chart && !inner.querySelector('.astro-cycles, .astro-cycles-slot')) {
       inner.insertAdjacentHTML('beforeend', '<div class="astro-cycles-slot"></div>');
-      const c = mystic.chart, slot = inner.lastElementChild, key = 'cyc:' + chartKey(c) + ':' + (state.settings.house_system || '') + ':' + new Date().toDateString();
+      const c = mystic.chart, slot = inner.lastElementChild, key = 'cyc:' + chartKey(c) + ':' + (state.settings.house_system || '') + ':' + new Date().toDateString() + zone();
       setTimeout(() => { if (!slot.isConnected) return; try { const html = cached(key, () => cyclesCard(c)); slot.outerHTML = html; } catch (_) { slot.remove(); } }, 30);
     }
   }

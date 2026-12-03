@@ -192,13 +192,33 @@ ${isNative ? `<label class="motion-setting"><input id="reminderToggle" type="che
       await window.AyLetters?.reconcile();
     }, 1500));
     // Hesaptan çıkarken bekleyen bütün kişisel bildirimler kaldırılır ve sayfa yenilenene dek yenisi kurulmaz.
-    const wipe = async () => {
+    const own = n => +n.id === REMINDER_ID || (+n.id > 2000 && +n.id < 4900) || (+n.id > 5000 && +n.id <= 5010);
+    const wipe = async (gone = null) => { // gone: kaldırılacak gelmiş bildirimler; verilmezse hepsi
+      let done = true;
       try {
-        const { notifications } = await Notes.getPending(), mine = notifications.filter(n => +n.id === REMINDER_ID || (+n.id > 2000 && +n.id < 4900));
+        const { notifications } = await Notes.getPending(), mine = notifications.filter(own);
         if (mine.length) await Notes.cancel({ notifications: mine.map(n => ({ id: n.id })) });
-      } catch {}
+      } catch { done = false; }
+      try { const mine = (gone || (await Notes.getDeliveredNotifications()).notifications).filter(own); if (mine.length) await Notes.removeDeliveredNotifications({ notifications: mine }); } catch { done = false; }
+      return done;
     };
-    window.AyNotes = { clear: () => Promise.race([window.ayNoteQueue.close(wipe), new Promise(r => setTimeout(r, 4000))]) };
+    /* Çıkış, takılan bildirim eklentisini beklemez. Geç tamamlanan bir plan önceki hesaptan kalabilir:
+     * iz bırakılır, yeniden açılışta birkaç kez temizlenip etkin hesabın planı baştan kurulur. */
+    const MARK = 'ay_bildirim_temizle', SEEN = 'ay_bildirim_goruldu', STEPS = [1000, 10e3, 30e3, 90e3, 300e3];
+    const settle = async () => { // ilk temizlik açılıştan hemen sonraysa gelmiş her şey, geciktiyse yalnız açılışta duranlar kaldırılır; sonrakiler yeni hesabındır
+      await window.ayNoteQueue(async () => { const first = localStorage.getItem(SEEN) !== mark, soon = Date.now() - born < 5000, old = !first ? [] : soon ? null : await Promise.race([before, new Promise(r => setTimeout(r, 3000, null))]); if (await wipe(soon ? old : old || []) && (soon || old)) localStorage.setItem(SEEN, mark); }); await reconcile();
+      await window.AyMoonbook?.reschedule(); await window.AyEvents?.reschedule(); await window.AyLetters?.reconcile(); window.AyTransitNotes?.replan();
+    };
+    window.AyNotes = { clear() {
+      try { localStorage.setItem(MARK, String(Date.now())); } catch {}
+      return Promise.race([window.ayNoteQueue.close(() => wipe()), new Promise(r => setTimeout(r, 2000))]);
+    } };
+    const born = Date.now();
+    let mark = null; try { mark = localStorage.getItem(MARK); } catch {}
+    const before = mark ? Promise.resolve().then(() => Notes.getDeliveredNotifications()).then(r => r.notifications, () => null) : null;
+    if (mark) STEPS.forEach((ms, i) => setTimeout(async () => {
+      try { await settle(); if (i === STEPS.length - 1 && localStorage.getItem(MARK) === mark) { localStorage.removeItem(MARK); localStorage.removeItem(SEEN); } } catch {}
+    }, ms));
   }
 
   /* ---------- Her çizimden sonra ---------- */

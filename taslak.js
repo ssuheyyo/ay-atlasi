@@ -19,6 +19,15 @@
     catch (_) { mem[k] = JSON.parse(JSON.stringify(all)); if (!warned) { warned = true; toast('Taslak bu cihazda saklanamadı (yer dolu). Notunu kaydetmeden çıkma.'); } return false; }
   };
   const drop = (k, name) => { const all = read(k); if (name in all) { delete all[name]; write(k, all); } };
+  /* Aynı alanda iki sekme ayrı yazıyorsa ikincisi kendi taslağına ayrılır: "ruya" ve "ruya\nx7f…".
+   * Hangi sekme hangisini yazıyor, sekmenin kendi belleğinde (sessionStorage) durur. */
+  const SEP = '\n', rootOf = n => n.split(SEP)[0], PREF = 'ay_taslak_sekme';
+  const pref = () => { try { return JSON.parse(sessionStorage.getItem(PREF) || '{}') || {}; } catch (_) { return {}; } };
+  const prefer = (k, root, name) => { try { const p = pref(); p[k + '|' + root] = name; sessionStorage.setItem(PREF, JSON.stringify(p)); } catch (_) {} };
+  function pick(k, root, all) {
+    const p = pref()[k + '|' + root], names = Object.keys(all).filter(n => rootOf(n) === root);
+    return names.includes(p) ? p : names.includes(root) ? root : names[0] || root;
+  }
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
   /* Korunan alanlar. find: formu bulur; name: taslağın adı; fresh: boş yeni form (kayıtlı hâli yok). */
@@ -35,9 +44,15 @@
 
   function keep(f) {
     const d = f.taslak; if (!d) return;
-    const all = read(d.box), v = values(f);
+    const all = read(d.box), v = values(f), cur = all[d.name];
+    if (cur && !same(cur.v, v) && !same(cur.v, d.seen)) { // öbür sekme bu taslağa başka şey yazmış
+      const old = failKey(f), name = rootOf(d.name) + SEP + Math.random().toString(36).slice(2, 10);
+      d.name = name; prefer(d.box, rootOf(name), name);
+      if (failed[old]) { failed[failKey(f)] = failed[old]; delete failed[old]; }
+    }
     const empty = d.fresh ? d.fresh.every(n => !(v[n] || '').trim()) : same(v, d.base);
     if (empty) delete all[d.name]; else all[d.name] = { v, base: d.base, at: Date.now() };
+    d.seen = empty ? null : v;
     const ok = write(d.box, all);
     mark(f, !empty, ok ? undefined : 'Cihazda yer yok: yazdıkların yalnız uygulama açıkken durur. Kaydetmeden çıkma.');
   }
@@ -66,12 +81,12 @@
     KINDS.forEach(kind => {
       const f = kind.find(); if (!f || f.taslak) return;
       const name = kind.name(f); if (!name) return;
-      f.taslak = { box: box(), name, base: values(f), fresh: kind.fresh };
-      const d = read(f.taslak.box)[name];
+      const all = read(box()), own = pick(box(), name, all), d = all[own];
+      f.taslak = { box: box(), name: own, base: values(f), fresh: kind.fresh, seen: d?.v || null };
       if (!d?.v) { delete failed[failKey(f)]; return; }
       const again = () => failed[failKey(f)] && setTimeout(() => { if (f.isConnected && failed[failKey(f)] && !f.querySelector('.taslak-kurtar')) rescue(f, Error(failed[failKey(f)])); }, 0);
       if (kind.fresh || same(d.base, f.taslak.base)) { fill(f, d.v); mark(f, true); again(); return; }
-      if (same(d.v, f.taslak.base)) { drop(f.taslak.box, name); return; }
+      if (same(d.v, f.taslak.base)) { drop(f.taslak.box, own); f.taslak.seen = null; return; }
       conflict(f, d);
     });
     leftovers();
@@ -113,21 +128,21 @@
   }
   window.AyRescue = rescue;
   // Hesap bu cihazdan silinince bellekteki taslağı da unut.
-  window.ayDraftForget = uid => { const k = box(uid); gone[k] = 1; delete mem[k]; KINDS.forEach(x => { const f = x.find(); if (f?.taslak?.box === k) f.taslak.done = true; }); Object.keys(failed).filter(x => x.startsWith(k + '|')).forEach(x => delete failed[x]); };
+  window.ayDraftForget = uid => { const k = box(uid); gone[k] = 1; delete mem[k]; try { localStorage.removeItem(k); } catch (_) {} KINDS.forEach(x => { const f = x.find(); if (f?.taslak?.box === k) f.taslak.done = true; }); Object.keys(failed).filter(x => x.startsWith(k + '|')).forEach(x => delete failed[x]); };
 
   window.ayLeftover = id => { leftovers('gun:' + id); const el = document.querySelector('.taslak-eski'); return el?.dataset.id === id ? el : null; };
   function leftovers(first) {
     document.querySelector('.taslak-eski')?.remove();
     if (state.view !== 'home') {
       const name = { dreams: 'ruya', futureletter: 'mektup' }[state.view], b = document.querySelector('[data-dr-new],[data-fl-new]');
-      if (name && b && read(box())[name]) b.textContent = name === 'ruya' ? '✎ Yarım kalan rüyana devam et' : '✎ Yarım kalan mektubuna devam et';
+      if (name && b && Object.keys(read(box())).some(n => rootOf(n) === name)) b.textContent = name === 'ruya' ? '✎ Yarım kalan rüyana devam et' : '✎ Yarım kalan mektubuna devam et';
       return;
     }
     const k = box(), all = read(k), card = document.querySelector('.daily-card'); if (!card) return;
-    const old = Object.keys(all).filter(n => { const it = n.startsWith('gun:') && state.items.find(x => x.id === n.slice(4) && !x.deleted); return it && it.data.date !== today(); });
-    const name = old.includes(first) ? first : old[0];
+    const old = Object.keys(all).filter(n => { const it = n.startsWith('gun:') && state.items.find(x => x.id === rootOf(n).slice(4) && !x.deleted); return it && it.data.date !== today(); });
+    const name = old.find(n => rootOf(n) === first) || old[0];
     if (!name) return;
-    const it = state.items.find(x => x.id === name.slice(4)), text = (all[name].v?.ritualNote || '').trim();
+    const it = state.items.find(x => x.id === rootOf(name).slice(4)), text = (all[name].v?.ritualNote || '').trim();
     if (!text) { drop(k, name); return; }
     const el = document.createElement('div'); el.className = 'card pad taslak-bar taslak-eski'; el.dataset.id = it.id;
     el.innerHTML = `<p class="hint"></p><p class="taslak-metin"></p><button type="button" class="soft-btn">O günün kartına ekle</button> <button type="button" class="link-btn">Sil</button>`;
@@ -147,6 +162,9 @@
     card.after(el);
   }
 
+  // Yeni düş/mektupta biten taslak, gönderilen formunkidir; aynı metinli başka taslak ve eski kayıtlar onu etkilemez.
+  const sent = {};
+  document.addEventListener('submit', ev => { const d = ev.target.taslak; if (d?.fresh) sent[rootOf(d.name)] = { d, v: values(ev.target) }; }, true);
   const formOf = t => KINDS.map(k => k.find()).find(f => f?.taslak && f.contains(t));
   const onEdit = ev => { const f = formOf(ev.target); if (!f) return; f.taslak.done = false; if (f.taslak.held) { f.querySelector('.taslak-bar')?.remove(); f.taslak.held = false; } keep(f); };
   document.addEventListener('input', onEdit); document.addEventListener('change', onEdit);
@@ -172,13 +190,17 @@
       if (!t) return;
       if (item.deleted) { delete all[name]; return; }
       const v = trim(t.v), s = trim(saved), only = fresh || Object.keys(v);
-      if (only.every(n => (v[n] || '') === (s[n] || ''))) delete all[name]; else if (!fresh) t.base = saved;
+      if (only.every(n => (v[n] || '') === (s[n] || ''))) delete all[name]; else if (!fresh && f) t.base = saved;
     };
-    if (item.kind === 'daily_card') settle('gun:' + item.id, { ritualNote: d.note || '' });
-    else if (item.kind === 'moon_cycle') [...new Set([...Object.keys(all), document.getElementById('mbForm')?.taslak?.name || ''])].filter(n => n.startsWith(`ay:${item.id}:`)).forEach(n => { const p = n.slice(`ay:${item.id}:`.length), f = openForm(k, n); settle(n, Object.fromEntries(Object.keys(all[n]?.v || (f ? values(f) : {})).map(q => [q, d[p]?.[q] || '']))); });
+    const names = [...new Set([...Object.keys(all), ...KINDS.map(x => x.find()?.taslak?.name || '')])], forks = root => names.filter(n => rootOf(n) === root);
+    if (item.kind === 'daily_card') forks('gun:' + item.id).forEach(n => settle(n, { ritualNote: d.note || '' }));
+    else if (item.kind === 'moon_cycle') names.filter(n => n.startsWith(`ay:${item.id}:`)).forEach(n => { const p = rootOf(n).slice(`ay:${item.id}:`.length), f = openForm(k, n); settle(n, Object.fromEntries(Object.keys(all[n]?.v || (f ? values(f) : {})).map(q => [q, d[p]?.[q] || '']))); });
     else if (item.deleted) return;
-    else if (item.kind === 'dream') settle('ruya', { title: d.title, text: d.text }, ['title', 'text']);
-    else if (item.kind === 'future_letter') settle('mektup', { title: d.title, body: d.body }, ['title', 'body']);
+    else if (item.kind === 'dream' || item.kind === 'future_letter') {
+      const root = item.kind === 'dream' ? 'ruya' : 'mektup', s = sent[root], part = root === 'ruya' ? { title: d.title, text: d.text } : { title: d.title, body: d.body };
+      if (!s || s.d.box !== k || d.opened || Object.keys(part).some(n => (s.v[n] || '').trim() !== (part[n] || '').trim())) return;
+      delete sent[root]; settle(s.d.name, s.v, Object.keys(s.v)); // tarihi öbür sekmede değişen taslak da durur
+    }
     else return;
     Object.keys(failed).forEach(x => { if (x.startsWith(k + '|') && !(x.slice(k.length + 1) in all)) delete failed[x]; });
     write(k, all);
@@ -187,8 +209,8 @@
   // Ekran yeniden çizilse de (ör. eşitleme) yazılan yer ve imleç korunur.
   const base = render;
   render = function () {
-    const a = document.activeElement, f = a && formOf(a), was = f && { name: f.taslak.name, box: f.taslak.box, id: idOf(a), s: a.selectionStart, e: a.selectionEnd };
     hold();
+    const a = document.activeElement, f = a && formOf(a), was = f && { name: f.taslak.name, box: f.taslak.box, id: idOf(a), s: a.selectionStart, e: a.selectionEnd };
     const out = base.apply(this, arguments);
     attach();
     if (was) {

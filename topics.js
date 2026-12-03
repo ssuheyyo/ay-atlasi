@@ -59,7 +59,7 @@
 <div class="atlas-filters hs-tabs">${T.map(([k, l]) => `<button class="mini-btn ${topic === k ? 'active' : ''}" data-tp="${k}">${l}</button>`).join('')}</div>
 ${build(c)}
 <section class="hs-sec"><h3 class="ap-sub">? Kendine sor</h3>${Q[topic].map(q => `<p class="letter-question">${e(q)}</p>`).join('')}</section>
-${c.profile?.unknownTime ? '<p class="hint">Doğum saatin bilinmediği için ev ve yönetici temelli kısımlar gösterilmiyor.</p>' : '<p class="hint">Ev başlangıçları Ayarlar\'daki ev sistemine, yöneticiler modern/geleneksel seçimine göre hesaplanır.</p>'}</div>`;
+${c.profile?.unknownTime ? '<p class="hint">Doğum ' + (c.noPlace ? 'yerin eksik olduğu' : 'saatin bilinmediği') + ' için ev ve yönetici temelli kısımlar gösterilmiyor.</p>' : '<p class="hint">Ev başlangıçları Ayarlar\'daki ev sistemine, yöneticiler modern/geleneksel seçimine göre hesaplanır.</p>'}</div>`;
   }
   function enhance() {
     if (typeof state === 'undefined' || state.view !== 'natal' || !mystic.chart || !window.AY_NATAL) return;

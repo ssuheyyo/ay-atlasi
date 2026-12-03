@@ -191,6 +191,6 @@ ${travelHtml}
   setTimeout(() => { ready = true; try { check(); } catch {} }, 5000);
   // Hesaptan çıkarken kişisel bildirimler (bekleyen ve ekranda duranlar) kaldırılır; çıkış en çok 2 sn bekler.
   async function sweep() { try { const { notifications } = await Notes.getDeliveredNotifications(), mine = notifications.filter(x => IDS.includes(+x.id)); if (mine.length) await Notes.removeDeliveredNotifications({ notifications: mine }); } catch {} }
-  window.AyTransitNotes = { clear() { done = 'off'; return Promise.race([schedule(false).then(sweep), new Promise(r => setTimeout(r, 2000))]); } };
+  window.AyTransitNotes = { replan() { done = null; try { check(); } catch {} }, clear() { done = 'off'; return Promise.race([schedule(false).then(sweep), new Promise(r => setTimeout(r, 2000))]); } };
   if (typeof render === 'function') { const base = render; render = function () { const out = base.apply(this, arguments); enhance(); return out; }; }
 })();

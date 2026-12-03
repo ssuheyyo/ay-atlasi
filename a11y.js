@@ -31,6 +31,15 @@
     if (document.querySelector('.atlas-overlay') && typeof featureState !== 'undefined' && featureState.libraryCard) { featureState.libraryCard = null; render(); return; }
     if (document.body.classList.contains('menu-open')) document.getElementById('menuToggle')?.click();
   });
+  // Pencere açıkken Tab pencerenin içinde dolaşır.
+  document.addEventListener('keydown', ev => {
+    if (ev.key !== 'Tab' || ev.defaultPrevented) return;
+    const all = document.querySelectorAll('.atlas-overlay'), m = all[all.length - 1]; if (!m) return;
+    const list = [...m.querySelectorAll('a[href], button, input, select, textarea, summary, [tabindex]')].filter(x => !x.disabled && x.tabIndex >= 0 && x.getClientRects().length);
+    if (!list.length) { ev.preventDefault(); return; }
+    const a = document.activeElement, out = !m.contains(a), last = list[list.length - 1];
+    if (ev.shiftKey ? out || a === list[0] : out || a === last) { ev.preventDefault(); (ev.shiftKey ? last : list[0]).focus(); }
+  });
   // Ruh hâli ve sembol düğmelerine okunabilir adlar
   function label() {
     document.querySelectorAll('.mood-btn:not([aria-label])').forEach(b => b.setAttribute('aria-label', 'Ruh hâli: ' + (b.querySelector('small')?.textContent || '')));

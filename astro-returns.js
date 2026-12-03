@@ -24,10 +24,17 @@
   function chartAt(date, p) {
     return buildChart({ ...p, date: '', time: '' }, date);
   }
+  // Güneş araması tropikal boylamla yapılır; yıldızlı zodyakta hedef, dönüş anındaki kaymayla (ayanamsa) bulunur.
+  window.AySunReturn = (lon, from, days) => {
+    const A = window.Astronomy, goal = t => n360(lon + (window.AyZodiac ? window.AyZodiac.offset(t) : 0));
+    let t = A.SearchSunLongitude(goal(from), from, days).date;
+    for (let i = 0; i < 3; i++) t = A.SearchSunLongitude(goal(t), new Date(+t - 2 * DAY), 4).date;
+    return t;
+  };
   function srChart(c) {
-    const now = new Date(), A = window.Astronomy, sun = n360(c.points[0].lon + (window.AyZodiac ? window.AyZodiac.offset(now) : 0)); // Güneş araması tropikal boylamla yapılır
-    let t = A.SearchSunLongitude(sun, new Date(now.getTime() - 200 * DAY), 400).date;
-    if (now - t > 200 * DAY) t = A.SearchSunLongitude(sun, new Date(t.getTime() + 300 * DAY), 100).date;
+    const now = new Date(), sun = c.points[0].lon;
+    let t = window.AySunReturn(sun, new Date(now.getTime() - 200 * DAY), 400);
+    if (now - t > 200 * DAY) t = window.AySunReturn(sun, new Date(t.getTime() + 300 * DAY), 100);
     const p = c.profile, pts = skyAt(t);
     let asc = null, mc = null;
     if (!p.unknownTime) try { asc = ascendant(t, +p.latitude, +p.longitude); mc = midheaven(t, +p.longitude); } catch (_) {}
@@ -53,7 +60,7 @@
     for (let y = 0.02; y < 3; y += 0.02) { const l = astronomyPosition('Moon', new Date(c.date.getTime() + (age + y) * DAY)); if (sdiff(l, nextBoundary % 360) >= 0 && sdiff(l, nextBoundary % 360) < 20) { when = new Date(Date.now() + y * YEAR); break; } }
     const phase = Math.floor(n360(pm - ps + 22.5) / 45) % 8;
     const phases = [phase], ph = (s, n) => Math.floor(n360(n - s + 22.5) / 45) % 8;
-    if (c.profile?.unknownTime) { // doğum saati günün başı ya da sonuysa progres konumlar nereye gelirdi?
+    if (c.profile?.unknownTime && !c.noPlace) { // doğum saati günün başı ya da sonuysa progres konumlar nereye gelirdi?
       const ends = birthDay(c.profile).map(t => skyAt(new Date(t + age * DAY)).slice(0, 5));
       pts.forEach((p, i) => { const [x, y] = ends.map(q => signIndex(q[i].lon)), list = [x]; if (x !== y) { if (p.key === 'Moon') for (let k = (x + 1) % 12; k !== y; k = (k + 1) % 12) list.push(k); list.push(y); } p.signs = list; });
       phases.splice(0, 1, ...new Set(ends.map(q => ph(q[0].lon, q[1].lon))));
@@ -62,7 +69,7 @@
   }
 
   function card(c) {
-    const unknown = !!c.profile?.unknownTime;
+    const unknown = !!c.profile?.unknownTime && !c.noPlace;
     const when = d => unknown ? `${d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })} civarı` : fmt(d);
     const sr = srChart(c), lr = unknown ? null : lunarReturn(c), pr = progressed(c);
     // Doğum haritasının ve dönüş haritasının evleri, seçilen ev sistemine göre.
@@ -77,7 +84,7 @@
 ${sr.asc !== null ? `<p class="ap-dig">${e(SRASC[signIndex(sr.asc)])}</p><p class="ap-dig"><b>SR yükselen ${e(signText(sr.asc))}</b>${unknown ? '' : ` — doğum haritanın ${nh(sr.asc)}. evine düşüyor: bu yıl ${e(houseTopics[nh(sr.asc) - 1].toLocaleLowerCase('tr-TR'))} temaları kişisel yılının çerçevesi.`}</p>
 <p class="ap-dig"><b>SR Güneş ${srSunH}. evde.</b> ${e(SRSUN[srSunH - 1])}</p><p class="ap-dig"><b>SR Ay ${srMoonH}. evde.</b> Yılın duygusal ihtiyacı: ${e(SRMOON[srMoonH - 1])}.</p>` : ''}
 <div class="ta-sky">${(unknown ? sr.pts.filter(p => p.key !== 'Moon') : sr.pts).map(p => `<span>${p.symbol} ${e(unknown ? srSigns(p, sr.t, c) : signs[signIndex(p.lon)][0])}${unknown ? '' : ` ${Math.floor(p.lon % 30)}°`}${sr.asc !== null ? ` · ${srHouse(p.lon)}` : ''}</span>`).join('')}</div>
-<p class="hint">${unknown ? 'Doğum saatin bilinmediği için dönüşün yükseleni, evleri, Ay\'ı ve Ay dönüşü gösterilmiyor; tarih öğlen saatine göre yaklaşıktır.' : 'Konum olarak doğum yerin kullanıldı.'}${evNot ? ' ' + evNot : ''} Güneş dönüşü haritası, o andan bir sonraki doğum gününe kadar geçerli kabul edilir.</p>
+<p class="hint">${unknown ? 'Doğum saatin bilinmediği için dönüşün yükseleni, evleri, Ay\'ı ve Ay dönüşü gösterilmiyor; tarih öğlen saatine göre yaklaşıktır.' : c.noPlace ? 'Doğum yerin eksik olduğu için dönüşün yükseleni ve evleri gösterilmiyor.' : 'Konum olarak doğum yerin kullanıldı.'}${evNot ? ' ' + evNot : ''} Güneş dönüşü haritası, o andan bir sonraki doğum gününe kadar geçerli kabul edilir.</p>
 ${lr ? `<h3 class="ap-sub">Ay dönüşü · ${e(fmt(lr))}</h3><p class="ap-dig">Ay doğumdaki yerine her ~27,3 günde döner; bu an, önümüzdeki bir aylık duygusal döngünün başlangıcıdır. O sırada Ay ${e(signs[signIndex(c.points[1].lon)][0])} burcunda olacak.</p>` : ''}</div>
 <div><h3 class="ap-sub">İkincil progresyonlar · ${pr.age.toFixed(1)} yaş</h3>
 <p class="hint">Gün = yıl: doğumundan sonraki her gün, hayatının bir yılına karşılık gelir.${nNot ? ' ' + nNot : ''}</p>
@@ -91,7 +98,7 @@ ${pr.phases.map(i => `<p class="ap-dig"><b>Progres Ay evresi · ${PH[i]}${pr.pha
     if (typeof state === 'undefined' || state.view !== 'natal' || !mystic.chart) return;
     const inner = document.querySelector('#content .content-inner');
     if (!inner || inner.querySelector('.astro-returns, .astro-returns-slot')) return;
-    const c = mystic.chart, key = chartKey(c) + ':' + (state.settings.house_system || '') + ':' + Math.floor(Date.now() / 36e5);
+    const c = mystic.chart, key = chartKey(c) + ':' + (state.settings.house_system || '') + ':' + Math.floor(Date.now() / 36e5) + ':' + Intl.DateTimeFormat().resolvedOptions().timeZone;
     // Ağır hesap: sayfa önce görünsün, kart hemen ardından eklensin.
     // Harita, anahtar ve yer birlikte tutulur: araya başka çizim girerse eski iş yeni sayfaya yazmaz.
     inner.insertAdjacentHTML('beforeend', '<div class="astro-returns-slot"></div>');

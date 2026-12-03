@@ -172,7 +172,7 @@
 ${list.map(si => `<p><b>${list.length > 1 ? `${e(p.name)} ${SIGN_IF[si]}` : `${e(signs[si][0])} burcunda`}${gen ? ' (kuşak etkisi)' : ''}:</b> ${e(SIGN[p.key][si])}</p>`).join('')}
 ${unknown || !ht ? '' : `<p><b>${h}. evde · ${e(houseTopics[h - 1].toLocaleLowerCase('tr-TR'))}:</b> ${e(ht)}</p>`}
 <p class="hint">${e(p.name)} haritada ${e(p.domain)} alanını anlatır.</p></details>`;
-    }).join('') + (unknown ? '<p class="hint">Doğum saatin bilinmediği için ev yorumları gösterilmiyor.</p>' : '');
+    }).join('') + (unknown ? '<p class="hint">Doğum ' + (c.noPlace ? 'yerin eksik olduğu' : 'saatin bilinmediği') + ' için ev yorumları gösterilmiyor.</p>' : '');
     if (!unknown && !inner.querySelector('.nt-angles')) {
       const a = signIndex(c.asc), m = signIndex(c.mc);
       box.closest('.card')?.insertAdjacentHTML('beforebegin', `<div class="card pad nt-angles"><h2 class="card-title">↗ Yükselen ve tepe noktası</h2><div class="two-col"><div><h3 class="ap-sub">Yükselen · ${signs[a][1]}︎ ${e(signs[a][0])}</h3><p>${e(ASC[a])}</p></div><div><h3 class="ap-sub">MC · ${signs[m][1]}︎ ${e(signs[m][0])}</h3><p>${e(MC[m])}</p></div></div><p class="hint">Yükselen, dünyaya açıldığın kapı ve ilk izlenimin; MC (tepe noktası) kariyer yönün ve toplum önündeki duruşundur. İkisi de doğum saatine çok duyarlıdır.</p></div>`);

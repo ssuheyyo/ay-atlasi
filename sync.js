@@ -31,6 +31,7 @@
   const PAGE = 1000;          // Supabase tek istekte en fazla 1000 satır döndürür.
   const CHUNK = 300;          // Yüklerken / indirirken parça büyüklüğü.
   const LAST_KEY = 'ay-atlasi-last-sync';
+  const SAME_KEY = 'ay_kart_esit-';
 
   const state = { status: configured ? 'idle' : 'unconfigured', error: '', lastSync: Number(localStorage.getItem(LAST_KEY)) || 0 };
   let userId = null;          // Supabase kullanıcı kimliği (uuid)
@@ -87,7 +88,12 @@
         const downloadIds = remote.filter(r => !localMap.has(r.id) || (r.updated || 0) > (localMap.get(r.id).updated || 0)).map(r => r.id);
 
         // Günün kartı iki cihazda ayrı ayrı çekildiyse ilk çekilen kalır, iki notun ikisi de korunur.
-        const clash = upload.filter(i => i.kind === 'daily_card' && !i.deleted && remoteMap.has(i.id)).map(i => i.id), joined = new Map();
+        // Damgalar rastlantıyla eşit olabilir: her kart içerikten de karşılaştırılır. Öbür cihazın geciken yazımı
+        // da yakalansın diye denetim, ilkinden en az on dakika sonra bir kez daha yapılınca biter.
+        const seenKey = SAME_KEY + uid; let seen = {}; try { seen = JSON.parse(localStorage.getItem(seenKey) || '{}') || {}; } catch {}
+        const same = (s, i) => Array.isArray(s) && s[0] === i.updated ? s : null;
+        const equal = local.items.filter(i => i.kind === 'daily_card' && !i.deleted && remoteMap.get(i.id) === i.updated && !same(seen[i.id], i)?.[2]);
+        const clash = [...upload.filter(i => i.kind === 'daily_card' && !i.deleted && remoteMap.has(i.id)), ...equal].map(i => i.id), joined = new Map();
         for (let i = 0; i < clash.length; i += CHUNK) {
           const { data, error } = await sb.from('items').select('id,kind,data,updated,deleted').eq('user_id', uid).in('id', clash.slice(i, i + CHUNK));
           if (stop()) return;
@@ -95,8 +101,10 @@
           const cur = new Map((await box('export')).items.map(x => [x.id, x])); // beklerken yazılan not da sayılsın
           for (const r of data) { const m = oneCard(cur.get(r.id), fromRow(r)); if (m) joined.set(m.id, m); }
         }
+        equal.forEach(x => { const s = same(seen[x.id], x); seen[x.id] = [x.updated, s ? s[1] : Date.now(), s && Date.now() - s[1] > 6e5 ? 1 : 0]; if (joined.has(x.id)) upload.push(x); });
         upload.forEach((x, i) => { if (joined.has(x.id)) upload[i] = joined.get(x.id); });
         if (joined.size) await box('import', { format: 'ay-atlasi-1', items: [...joined.values()] });
+        if (equal.length) try { localStorage.setItem(seenKey, JSON.stringify(seen)); } catch {}
 
         for (let i = 0; i < upload.length; i += CHUNK) {
           const { error } = await sb.from('items').upsert(upload.slice(i, i + CHUNK).map(x => toRow(x, uid)));
@@ -180,7 +188,7 @@
   window.addEventListener('storage', ev => {
     const uid = window.ayStorageUser?.();
     if (!uid || ev.key !== window.ayStorageKey() || ev.newValue !== null) return;
-    document.body.inert = true; window.ayDraftForget?.(uid); location.reload();
+    document.body.inert = true; window.ayDraftForget?.(uid); window.ayTarotForget?.(uid); location.reload();
   });
   // Uygulama öne gelince, internet geri gelince ve açıkken dakikada bir: buluttan çek.
   window.addEventListener('online', () => syncNow());
@@ -251,8 +259,8 @@
     if (userId === uid) userId = null; // süren eşitleme silinen kutuyu yeniden yazmasın
     const key = `ay-atlasi-v1-user-${uid}`;
     try { before?.(); } catch {} // saklı hesap kutudan önce silinir: öbür sekmeler yenilenince bu hesapla açılmasın
-    try { localStorage.removeItem(key); localStorage.removeItem(LAST_KEY); localStorage.removeItem(`ay_tarot_resume-${uid}`); localStorage.removeItem(`ay_taslak-${uid}`); } catch {}
-    window.ayDraftForget?.(uid);
+    try { localStorage.removeItem(key); localStorage.removeItem(LAST_KEY); localStorage.removeItem(SAME_KEY + uid); const tr = `ay_tarot_resume-${uid}`; Object.keys(localStorage).filter(k => k === tr || k.startsWith(tr + '\n')).forEach(k => localStorage.removeItem(k)); localStorage.removeItem(`ay_taslak-${uid}`); } catch {}
+    window.ayDraftForget?.(uid); window.ayTarotForget?.(uid);
     await signOut();
   }
 

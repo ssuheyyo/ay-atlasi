@@ -41,6 +41,8 @@
   }
   function houseFn(c) {
     const unknown = !!c.profile?.unknownTime;
+    // Doğduğun gün Güneş burç değiştirdiyse ve saat bilinmiyorsa güneş evleri de bilinemez: ev satırı gösterilmez.
+    if (unknown && daySigns(c.profile, 'Sun').length > 1) return { solar: true, none: true, of: () => null };
     if (unknown) { const s0 = signIndex(c.points[0].lon); return { solar: true, of: lon => (signIndex(lon) - s0 + 12) % 12 + 1 }; }
     const h = window.AyAstroEngine.housesFor(c);
     return { solar: false, none: !h.cusps, note: h.fallbackReason === 'polar' ? window.AyAstroEngine.houseNote(h) : '', of: h.houseOf };
@@ -102,8 +104,8 @@ ${sec(`⧗ ${period === 'week' ? 'Haftanın' : 'Dönemin'} transitleri`, trRows 
     if (!window.AyTimeAtlas || !window.AY_HORO) return '<p class="hint">Rapor hazırlanıyor…</p>';
     const hf = houseFn(c), now = Date.now();
     return `<p class="hs-lead"><em>${e(c.profile?.name || 'Doğum haritan')} için, ${new Date(now).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })} itibarıyla. Genel burç yorumundan farklı olarak senin doğum ${hf.solar ? 'gününe' : 'anına'} göre hesaplanır.</em></p>
-${hf.solar ? '<p class="hint">Doğum saatin bilinmediği için evler Güneş burcundan başlatıldı (güneş evleri); yükselen, MC ve doğum Ay\'ı transitleri gösterilmiyor. Transit tarihleri yaklaşıktır.' + (daySigns(c.profile, 'Sun').length > 1 ? ' Doğduğun gün Güneş burç değiştirmiş; evler öğlen saatindeki burca göre sayıldı.' : '') + '</p>' : ''}
-${hf.none ? '<p class="hint">Doğum yerin eksik olduğu için evler, yükselen ve MC gösterilmiyor. <button class="link-btn" data-nav="natal">Doğum yerimi ekle ↗</button></p>' : hf.note ? `<p class="hint">${e(hf.note)}</p>` : ''}${today(c, hf, now)}
+${hf.solar ? '<p class="hint">' + (hf.none ? 'Doğum saatin bilinmiyor ve doğduğun gün Güneş burç değiştirmiş; bu yüzden güneş evleri de kesin değil ve gösterilmiyor. Yükselen, MC ve doğum Ay\'ı transitleri de gösterilmiyor.' : 'Doğum saatin bilinmediği için evler Güneş burcundan başlatıldı (güneş evleri); yükselen, MC ve doğum Ay\'ı transitleri gösterilmiyor.') + ' Transit tarihleri yaklaşıktır.</p>' : ''}
+${hf.none && !hf.solar ? '<p class="hint">Doğum yerin eksik olduğu için evler, yükselen ve MC gösterilmiyor. <button class="link-btn" data-nav="natal">Doğum yerimi ekle ↗</button></p>' : hf.note ? `<p class="hint">${e(hf.note)}</p>` : ''}${today(c, hf, now)}
 ${report(c, hf, now)}`;
   };
   document.addEventListener('click', ev => {

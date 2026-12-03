@@ -49,7 +49,7 @@
       if (sure(p) && RUL[signIndex(p.lon)] === p.key) s += 3;
       if (p.key === ascRuler) s += 3;
       if (!unknown && [1, 4, 7, 10].includes(house(p.lon))) s += 2;
-      [all[0].lon, ...(unknown ? [] : [all[1].lon, c.asc])].forEach(l => { if (p.lon !== l && angleDiff(p.lon, l) <= 8) s += 2; });
+      [all[0].lon, ...(loose(all[1]) ? [] : [all[1].lon]), ...(unknown ? [] : [c.asc])].forEach(l => { if (p.lon !== l && angleDiff(p.lon, l) <= 8) s += 2; });
       P.forEach(q => { if (q !== p) { const d = angleDiff(p.lon, q.lon); if ([0, 60, 90, 120, 180].some(x => Math.abs(d - x) <= 6)) s += 0.5; } });
       score[p.key] = s;
     });
@@ -81,7 +81,7 @@
 <div class="hs-keys"><div><small>BASKIN ELEMENT</small><b>${e(dEl[0].toLocaleUpperCase('tr-TR') + dEl.slice(1))}</b><span>${dN}/${a.total} puan</span></div><div><small>NİTELİK</small><b>${e(dMod)}</b><span>${e(MOD[dMod][0].split(':')[0])}</span></div><div><small>BASKIN GEZEGEN</small><b>${a.dom.symbol} ${e(a.dom.name)}</b><span>${e(STRONG[a.dom.key] || '')}</span></div><div><small>RETRO DOĞAN</small><b>${a.retro.length}</b><span>${a.retro.length ? a.retro.map(p => e(p.name)).join(', ') : 'yok'}</span></div></div>
 ${lines.map(l => `<p>${l}</p>`).join('')}
 <div class="hs-duo"><section class="hs-sec"><h3 class="ap-sub">✦ En güçlü yanın</h3><p>${e(cap(STRONG[a.dom.key] || ''))}. Buna ${e(dEl)} elementinin ${e(ELNOUN[dEl])} eşlik ediyor.</p></section><section class="hs-sec"><h3 class="ap-sub">◐ Gelişim alanın</h3><p>${lack ? e(ELEM[wEl][1]) : `${e(dMod)} niteliğin gölgesi: ${e(MOD[dMod][1])} senin için bilinçli bir çalışma alanı.`}</p></section></div>
-<p class="hint">Puanlama açıktır: Güneş${c.profile?.unknownTime ? ' ve Ay' : ', Ay ve yükselen'} 2, diğer gezegenler 1 puan. Baskın gezegen kendi burcunda olma, ${c.profile?.unknownTime ? 'Güneş\'le' : 'harita yöneticiliği, köşe evler, Güneş/Ay/yükselenle'} kavuşum ve açı sayısıyla bulunur${c.profile?.unknownTime ? ' (doğum saatin bilinmediği için Ay bu hesaba katılmaz)' : ''}.${a.unsure.length ? ` Burcu o gün değişen ${a.unsure.map(p => e(p.name)).join(', ')} element puanına katılmadı.` : ''} Tek bir evrensel yöntem yoktur; bu bir yorum aracıdır.</p></div>`;
+<p class="hint">Puanlama açıktır: Güneş${c.profile?.unknownTime ? ' ve Ay' : ', Ay ve yükselen'} 2, diğer gezegenler 1 puan. Baskın gezegen kendi burcunda olma, ${c.noPlace ? 'Güneş/Ay\'la' : c.profile?.unknownTime ? 'Güneş\'le' : 'harita yöneticiliği, köşe evler, Güneş/Ay/yükselenle'} kavuşum ve açı sayısıyla bulunur${c.profile?.unknownTime && !c.noPlace ? ' (doğum saatin bilinmediği için Ay bu hesaba katılmaz)' : ''}.${a.unsure.length ? ` Burcu o gün değişen ${a.unsure.map(p => e(p.name)).join(', ')} element puanına katılmadı.` : ''} Tek bir evrensel yöntem yoktur; bu bir yorum aracıdır.</p></div>`;
   }
   function enhance() {
     if (typeof state === 'undefined' || state.view !== 'natal' || !mystic.chart) return;

@@ -39,7 +39,7 @@
       if (sure(p) && RUL[si] === p.key) s += 3;
       if (p.key === ascRuler) s += 3;
       if (!unknown && [1, 4, 7, 10].includes(house(p.lon))) s += 2;
-      [c.points[0].lon, ...(unknown ? [] : [c.points[1].lon, c.asc])].forEach(l => { if (p.lon !== l && angleDiff(p.lon, l) <= 8) s += 2; });
+      [c.points[0].lon, ...(loose(c.points[1]) ? [] : [c.points[1].lon]), ...(unknown ? [] : [c.asc])].forEach(l => { if (p.lon !== l && angleDiff(p.lon, l) <= 8) s += 2; });
       solid.forEach(q => { if (q !== p) { const d = angleDiff(p.lon, q.lon); if ([0, 60, 90, 120, 180].some(x => Math.abs(d - x) <= 6)) s += 0.5; } });
       score[p.key] = s;
     });
@@ -48,14 +48,14 @@
     const topSign = Object.entries(signCount).sort((a, b) => b[1] - a[1])[0];
 
     const html = `<div class="astro-rulers two-col">
-<div class="card pad"><h2 class="card-title">⌂ Ev yöneticileri</h2>${unknown || !cs ? '<p class="hint">Ev yöneticileri için doğum saati gerekir.</p>' : cs.map((cu, i) => { const r = by(RUL[signIndex(cu)]); if (!r) return ''; const h = house(r.lon); return `<details class="rul-row"><summary class="ae-row"><span><b>${i + 1}.</b> ${signs[signIndex(cu)][1]}︎ → ${r.symbol} ${e(r.name)} ${h}. evde</span><small>${e(houseTopics[i].split(' ')[0])} ↔ ${e(houseTopics[h - 1].split(' ')[0].toLocaleLowerCase('tr-TR'))}</small></summary><p class="ap-dig">${e(rulerText(i, h))}</p></details>`; }).join('')}
+<div class="card pad"><h2 class="card-title">⌂ Ev yöneticileri</h2>${unknown || !cs ? '<p class="hint">Ev yöneticileri için doğum ' + (c.noPlace ? 'yeri' : 'saati') + ' gerekir.</p>' : cs.map((cu, i) => { const r = by(RUL[signIndex(cu)]); if (!r) return ''; const h = house(r.lon); return `<details class="rul-row"><summary class="ae-row"><span><b>${i + 1}.</b> ${signs[signIndex(cu)][1]}︎ → ${r.symbol} ${e(r.name)} ${h}. evde</span><small>${e(houseTopics[i].split(' ')[0])} ↔ ${e(houseTopics[h - 1].split(' ')[0].toLocaleLowerCase('tr-TR'))}</small></summary><p class="ap-dig">${e(rulerText(i, h))}</p></details>`; }).join('')}
 <p class="hint">Bir evin yöneticisinin bulunduğu ev, o yaşam alanının hangi alanla bağlantılı yaşandığını gösterir. Yorumu görmek için satıra dokun.</p></div>
 <div class="card pad"><h2 class="card-title">⛓ Dispositor zinciri</h2>
 ${chains.some(x => x.type === 'open') ? `<p>Zincir ${[...new Set(chains.filter(x => x.type === 'open').map(x => x.path[x.path.length - 1]))].map(k => e(by(k).name)).join(', ')} gezegeninde kesiliyor: burcu doğum saatine bağlı olduğu için son yönetici söylenmiyor.</p>` : finals.length ? `<p><b>Son yönetici:</b> ${finals.map(k => `${sym(k)} ${e(by(k).name)}`).join(', ')} — haritanın bütün enerjisi sonunda ${finals.length > 1 ? 'bu gezegenlerde' : 'bu gezegende'} toplanıyor.</p>` : '<p>Haritanda tek bir son yönetici yok; zincirler karşılıklı ağırlama döngülerinde birleşiyor.</p>'}
 <div class="rul-chains">${chains.map(x => `<span>${x.path.map(sym).join(' → ')}${x.type === 'loop' ? ' ↺' : x.type === 'open' ? ' → ?' : ''}</span>`).join('')}</div>
 <h3 class="ap-sub">Baskın gezegenler</h3>${top.map(([k, s], i) => `<p class="ap-dig"><b>${i + 1}. ${sym(k)} ${e(by(k).name)}</b> · ${s} puan — ${e(by(k).domain)}</p>`).join('')}
 ${topSign ? `<p class="ap-dig"><b>Baskın burç:</b> ${signs[+topSign[0]][1]}︎ ${e(signs[+topSign[0]][0])} — ${e(signs[+topSign[0]][4])}</p>` : ''}
-<p class="hint">Puanlama: kendi burcunda +3, ${unknown ? 'Güneş\'le' : 'harita yöneticisi +3, köşe evde +2, Güneş/Ay/yükselenle'} kavuşum +2, her ana açı +0,5.${unknown ? ' Doğum saatin bilinmediği için Ay puanlanmaz.' : ''} Tek bir evrensel yöntem yoktur; bu bir yorum aracıdır.</p></div></div>`;
+<p class="hint">Puanlama: kendi burcunda +3, ${c.noPlace ? 'Güneş/Ay\'la' : unknown ? 'Güneş\'le' : 'harita yöneticisi +3, köşe evde +2, Güneş/Ay/yükselenle'} kavuşum +2, her ana açı +0,5.${unknown && !c.noPlace ? ' Doğum saatin bilinmediği için Ay puanlanmaz.' : ''} Tek bir evrensel yöntem yoktur; bu bir yorum aracıdır.</p></div></div>`;
     const anchor = inner.querySelector('.astro-structure');
     if (anchor) anchor.insertAdjacentHTML('afterend', html); else inner.insertAdjacentHTML('beforeend', html);
   }

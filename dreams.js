@@ -26,7 +26,7 @@ ${writing ? `<div class="card pad letter-card"><form id="drForm"><div class="for
 <div class="form-field"><label for="drTags">Etiketler</label><input name="tags" id="drTags" placeholder="#aile #uçmak #deniz"></div>
 <div class="ob-choice"><button class="primary-btn" type="submit">☾ Kaydet</button><button class="soft-btn" type="button" data-dr-cancel>Vazgeç</button></div></form></div>` : `<div class="card pad"><button class="primary-btn" data-dr-new>✎ Rüya yaz</button>${Object.keys(symCount).length ? `<p class="hint">Rüyalarında en sık: ${Object.entries(symCount).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, n]) => `${e(k)} (${n})`).join(', ')}</p>` : ''}</div>`}
 ${tags.length ? `<div class="atlas-filters dr-tags"><button class="mini-btn ${!tagF ? 'active' : ''}" data-dr-tag="">Tümü</button>${tags.map(t => `<button class="mini-btn ${tagF === t ? 'active' : ''}" data-dr-tag="${e(t)}">#${e(t)}</button>`).join('')}</div>` : ''}
-${shown.map(d => { const syms = found(d.data.text); return `<div class="card pad dr-item"><div class="eyebrow">${d.data.date ? e(new Date(d.data.date + 'T12:00:00').toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })) : 'Tarihsiz'} · ${e(d.data.moon || '')}</div><h2 class="card-title">${e(d.data.title || 'İsimsiz rüya')}</h2><p class="fl-body">${e(d.data.text).replace(/\n/g, '<br>')}</p>
+${shown.map(d => { const syms = found(d.data.text); return `<div class="card pad dr-item"><div class="eyebrow">${d.data.date ? e(new Date(d.data.date + 'T12:00:00').toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })) : 'Tarihsiz'} · ${e(moonNow(d.data))}</div><h2 class="card-title">${e(d.data.title || 'İsimsiz rüya')}</h2><p class="fl-body">${e(d.data.text).replace(/\n/g, '<br>')}</p>
 ${(d.data.tags || []).length ? `<div class="ta-sky">${d.data.tags.map(t => `<span>#${e(t)}</span>`).join('')}</div>` : ''}
 ${syms.length ? `<h3 class="ap-sub">Rüyandaki semboller</h3>${syms.map(k => `<p class="ap-dig"><b><button type="button" data-symbol="${k[0] === 'ates' ? 'fener' : k[0]}" class="sym-link">${e(k[1])}</button></b> — ${e(SYM_MEAN[k[0]] || '')}</p>`).join('')}<p class="hint">Sembol adına dokun: destede geçtiği kartları gör. Rüya sembolleri kişiseldir; anlamı en iyi senin çağrışımların bilir.</p>` : ''}
 <button class="link-btn" data-dr-del="${e(d.id)}">Sil</button></div>`; }).join('') || (writing ? '' : '<div class="card pad"><p class="hint">Henüz rüya yazmadın. Uyanır uyanmaz yazmak, hatırlamayı kolaylaştırır.</p></div>')}`;
@@ -37,14 +37,19 @@ ${syms.length ? `<h3 class="ap-sub">Rüyandaki semboller</h3>${syms.map(k => `<p
     const t = ev.target.closest('[data-dr-tag]'); if (t) { tagF = t.dataset.drTag || null; render(); return; }
     const d = ev.target.closest('[data-dr-del]'); if (d && confirm('Bu rüya silinsin mi?')) await remove(d.dataset.drDel);
   });
+  function moonOf(date) {
+    try { const pts = skyAt(new Date(date + 'T03:00:00')), i = signIndex(pts[1].lon); return `${moonPhase(pts).name} · Ay ${signs[i][0]}'da`.replace("'da", (window.AY_SIGN_LOC?.[i] || '').replace(/^[^']+/, '')); } catch (_) { return ''; }
+  }
+  // Rüya başka zodyakla kaydedildiyse Ay'ın burcu seçili zodyaktan okunur.
+  const moonNow = d => (d.moon && d.date && d.sid !== !!window.AyZodiac?.sidereal?.() && moonOf(d.date)) || d.moon || '';
   document.addEventListener('submit', async ev => {
     if (ev.target.id !== 'drForm') return;
     ev.preventDefault();
     const v = Object.fromEntries(new FormData(ev.target));
     if (!v.date || !v.text.trim()) { toast('Rüyanın tarihini ve metnini yaz.'); return; }
     const tags = [...new Set((v.tags || '').split(/[\s,]+/).map(x => x.replace(/^#/, '').trim().toLocaleLowerCase('tr-TR')).filter(Boolean))].slice(0, 8);
-    let moon = ''; try { const dt = new Date(v.date + 'T03:00:00'); const pts = skyAt(dt); moon = `${moonPhase(pts).name} · Ay ${signs[signIndex(pts[1].lon)][0]}'da`.replace("'da", (window.AY_SIGN_LOC?.[signIndex(pts[1].lon)] || '').replace(/^[^']+/, '')); } catch (_) {}
-    try { await save('dream', { date: v.date, title: v.title.trim(), text: v.text.trim(), tags, moon }); } catch (error) { window.AyRescue?.(ev.target, error); return; }
+    const moon = moonOf(v.date), sid = !!window.AyZodiac?.sidereal?.();
+    try { await save('dream', { date: v.date, title: v.title.trim(), text: v.text.trim(), tags, moon, sid }); } catch (error) { window.AyRescue?.(ev.target, error); return; }
     writing = false; render(); toast('Rüyan Düş Defteri\'ne yazıldı ☾');
   });
   const tagSeen = [];
