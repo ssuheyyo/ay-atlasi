@@ -79,6 +79,7 @@
     const prof = typeof profileItem === 'function' ? profileItem() : null;
     if (!prof) return `${header('KİŞİSEL ZAMAN', 'Zaman Atlası ⧗', 'Kişisel transitlerin ve zaman yolculuğu.')}<div class="card pad"><p>Zaman Atlası doğum haritanla çalışır.</p><button class="primary-btn" data-nav="natal">✷ Doğum haritamı ekle</button></div>`;
     let c; try { c = buildChart(prof.data); } catch (err) { return `${header('KİŞİSEL ZAMAN', 'Zaman Atlası ⧗', '')}${empty('Harita hesaplanamadı.')}`; }
+    const hf = window.AyAstroEngine.housesFor(c), hNote = window.AyAstroEngine.houseNote(hf);
     const now = Date.now(), from = now - 3 * DAY;
     const all = transits(c, from, range + 3).filter(x => !onlySlow || x.slow);
     const active = all.filter(x => x.start <= now && (x.end === null || x.end >= now));
@@ -103,7 +104,7 @@
     const memories = (typeof state !== 'undefined' ? state.items : []).filter(x => !x.deleted && (x.data?.date === dayKey));
     const travelHtml = `<div class="card pad ta-travel letter-card"><div class="ae-head"><h2 class="card-title">⧗ Zaman yolculuğu</h2><div class="ta-travel-ctl"><button class="soft-btn" data-ta-shift="-30">−30g</button><button class="soft-btn" data-ta-shift="-1">−1g</button><input type="date" id="taDate" value="${dayKey}"><button class="soft-btn" data-ta-shift="1">+1g</button><button class="soft-btn" data-ta-shift="30">+30g</button><button class="link-btn" data-ta-shift="0">Bugün</button></div></div>
 <p class="hs-lead"><em>${e(tDate.toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))} · ${e(ph.name)} (%${ph.illumination})</em></p>
-<div class="ta-sky">${sky.map(p => `<span>${p.symbol} ${e(signs[signIndex(p.lon)][0])} ${Math.floor(p.lon % 30)}°${c.profile?.unknownTime ? '' : ` · ${(signIndex(p.lon) - c.first + 12) % 12 + 1}. ev`}</span>`).join('')}</div>
+<div class="ta-sky">${sky.map(p => `<span>${p.symbol} ${e(signs[signIndex(p.lon)][0])} ${Math.floor(p.lon % 30)}°${hf.cusps ? ` · ${hf.houseOf(p.lon)}. ev` : ''}</span>`).join('')}</div>${hNote ? `<p class="hint">${e(hNote)}</p>` : ''}
 <h3 class="ap-sub">O gün haritana yapılan açılar</h3>${tAsp.sort((a, b) => a.o - b.o).slice(0, 12).map(a => `<p class="ap-dig">${a.p.symbol} ${e(a.p.name)} ${a.ag} natal ${e(a.np.name)} <small>${a.o.toFixed(1)}°</small></p>`).join('') || '<p class="hint">Bu gün yakın bir transit yok.</p>'}
 ${memories.length ? `<h3 class="ap-sub">O günden anıların</h3>${memories.map(m => { if (m.kind === 'daily_card') { const cd = deck.find(y => y.id === m.data.card); return `<p class="ap-dig">✦ Günün kartı: <b>${e(cd?.name || '')}</b>${m.data.note ? ` — “${e(m.data.note)}”` : ''}</p>`; } if (m.kind === 'tarot_reading') return `<p class="ap-dig">◈ Okuma: ${e(m.data.question || 'Soru yazılmamış')}</p>`; if (m.kind === 'mood') { const md = (window.AY_MOODS || []).find(x => x[0] === m.data.mood); return md ? `<p class="ap-dig">${md[1]} Ruh hâli: ${e(md[2])}</p>` : ''; } return ''; }).join('')}` : ''}
 </div>`;

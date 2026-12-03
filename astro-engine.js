@@ -24,22 +24,26 @@
 
   function placidus(c) {
     const p = c.profile, eps = obliq(c.date), phi = p.latitude * R;
+    if (Math.abs(p.latitude) >= 90 - eps) throw Error('polar'); // kutup dairesi: gezegenler bazen hiç doğmaz ya da batmaz
     const ramc = n360(Astronomy.SiderealTime(c.date) * 15 + Number(p.longitude));
     const cusp = (k, below) => {
       let ra = ramc + (below ? 180 - (1 - k) * 90 : k * 90);
-      for (let i = 0; i < 50; i++) {
+      for (let i = 0; i < 100; i++) {
         const lon = raToLon(ra, eps), dec = Math.asin(Math.sin(eps * R) * Math.sin(lon * R));
         const x = -Math.tan(phi) * Math.tan(dec);
         if (Math.abs(x) > 1) throw Error('polar');
         const dsa = Math.acos(x) / R, nsa = 180 - dsa;
         const next = below ? ramc + 180 - (1 - k) * nsa : ramc + k * dsa;
-        if (Math.abs(next - ra) < 1e-7) { ra = next; break; }
+        if (Math.abs(next - ra) < 1e-7) return raToLon(next, eps);
         ra = next;
       }
-      return raToLon(ra, eps);
+      throw Error('polar'); // yakınsamadı
     };
     const h11 = cusp(1 / 3, false), h12 = cusp(2 / 3, false), h2 = cusp(1 / 3, true), h3 = cusp(2 / 3, true);
     const cs = [c.asc, h2, h3, n360(c.mc + 180), n360(h11 + 180), n360(h12 + 180), n360(c.asc + 180), n360(h2 + 180), n360(h3 + 180), c.mc, h11, h12];
+    // Evler sırayla tek bir tam tur oluşturmalı; kutup sınırında dizi dolanırsa Placidus geçersizdir.
+    const turn = cs.reduce((s, x, i) => s + n360(cs[(i + 1) % 12] - x), 0);
+    if (Math.abs(turn - 360) > 1e-6) throw Error('polar');
     return cs;
   }
   function cuspsFor(c, sys) {
@@ -54,6 +58,18 @@
     return Array.from({ length: 12 }, (_, i) => ((c.first + i) % 12) * 30);
   }
   const houseIn = (lon, cs) => { for (let i = 0; i < 12; i++) { const a = cs[i], b = cs[(i + 1) % 12]; if (n360(lon - a) < n360(b - a)) return i + 1; } return 1; };
+
+  // Ortak ev hesabı: ekranlar evi buradan alır. Saat ya da yer bilinmiyorsa ev yoktur (null);
+  // seçilen sistem hesaplanamazsa Tam Burç kullanılır ve nedeni fallbackReason'da durur.
+  function housesFor(c, sys = state.settings.house_system) {
+    if (c.profile?.unknownTime || !Number.isFinite(c.asc) || !Number.isFinite(c.mc)) return { cusps: null, houseOf: () => null, effectiveSystem: null, fallbackReason: c.profile?.unknownTime ? 'unknown-time' : 'no-place' };
+    if (typeof sys !== 'string' || !Object.prototype.hasOwnProperty.call(SYSTEMS, sys)) sys = 'whole';
+    let cusps, reason = null;
+    try { cusps = cuspsFor(c, sys); } catch (_) { reason = 'polar'; sys = 'whole'; cusps = cuspsFor(c, sys); }
+    return { cusps, houseOf: lon => houseIn(lon, cusps), effectiveSystem: sys, fallbackReason: reason };
+  }
+  // Hangi ev sistemi kullanıldı? Tam Burç'ta söylenmez (varsayılan).
+  const houseNote = h => h.fallbackReason === 'polar' ? 'Placidus bu enlemde hesaplanamıyor (kutup bölgesi); evler Tam Burç sistemine göre.' : h.effectiveSystem && h.effectiveSystem !== 'whole' ? `Evler seçtiğin ${SYSTEMS[h.effectiveSystem]} sistemine göre.` : '';
 
   /* ---------- Açılar ---------- */
   const MAJOR = [['Kavuşum', 0, 8, '☌'], ['Altmışlık', 60, 5, '⚹'], ['Kare', 90, 7, '□'], ['Üçgen', 120, 7, '△'], ['Karşıt', 180, 8, '☍']];
@@ -129,8 +145,7 @@
     if (!inner || inner.querySelector('.astro-engine')) return;
     const c = mystic.chart, prof = c.profile || {};
     const unknown = !!prof.unknownTime;
-    let sys = state.settings.house_system || 'whole', cs, polar = false;
-    try { cs = cuspsFor(c, sys); } catch { polar = true; sys = 'whole'; cs = cuspsFor(c, 'whole'); }
+    const hf = housesFor(c), cs = hf.cusps, sys = hf.effectiveSystem, polar = hf.fallbackReason === 'polar';
     const sp = speeds(c);
 
     // Yerleşim satırları: retro işareti ve seçilen sisteme göre ev
@@ -193,5 +208,5 @@ ${mids.length ? `<div class="card pad"><h2 class="card-title">◎ Orta noktalar<
     const base = render;
     render = function () { const out = base.apply(this, arguments); enhance(); addUnknownToggle(); return out; };
   }
-  window.AyAstroEngine = { cuspsFor, houseIn, moonSpan, aspects, patterns, midpoints };
+  window.AyAstroEngine = { SYSTEMS, housesFor, houseNote, cuspsFor, houseIn, moonSpan, aspects, patterns, midpoints };
 })();

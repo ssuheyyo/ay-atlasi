@@ -18,11 +18,11 @@
   const sig = () => { const m = {}; FIELDS.forEach(k => { m[k] = mystic[k]; }); return { m, str: JSON.stringify(m) }; };
 
   // Hesap değişince bellekteki açılım temizlenir; yeni hesabın (varsa) kendi taslağı yüklenir.
-  const blank = {};
-  if (typeof mystic !== 'undefined') FIELDS.forEach(k => { blank[k] = structuredClone(mystic[k]); });
+  const blank = {}, copy = v => (v && typeof v === 'object' ? JSON.parse(JSON.stringify(v)) : v); // structuredClone iOS 15.4'ten önce yok
+  if (typeof mystic !== 'undefined') FIELDS.forEach(k => { blank[k] = copy(mystic[k]); });
   window.addEventListener('ay-account-change', () => {
     if (typeof mystic === 'undefined') return;
-    FIELDS.forEach(k => { mystic[k] = structuredClone(blank[k]); });
+    FIELDS.forEach(k => { mystic[k] = copy(blank[k]); });
     restored = false; last = ''; savedSig = '';
   });
 

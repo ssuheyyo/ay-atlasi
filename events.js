@@ -119,9 +119,14 @@
     return visible(list);
   }
 
-  function houseOf(si) {
-    try { const p = profileItem(); if (!p || p.data.unknownTime) return null; const ch = buildChart(p.data); return (si - ch.first + 12) % 12; } catch { return null; }
+  // Olayın gökteki noktası: Yeni Ay/Dolunay ve Ay tutulmasında Ay, Güneş tutulması ve mevsimde Güneş, ötekilerde gezegen.
+  // Burç geçişi tam sınırdadır; yuvarlama yüzünden eski burçta kalırsa girilen burcun kenarı alınır.
+  function lonOf(x) {
+    const l = astronomyPosition({ new: 'Moon', full: 'Moon', lunar: 'Moon', solar: 'Sun', season: 'Sun' }[x.type] || x.body, x.date);
+    if (signIndex(l) === x.sign) return l;
+    return x.sign * 30 + (((l - x.sign * 30) % 360 + 360) % 360 > 180 ? 1e-6 : 30 - 1e-6);
   }
+  function houses() { try { const p = profileItem(); return p ? window.AyAstroEngine.housesFor(buildChart(p.data)) : null; } catch (_) { return null; } }
 
   let filter = 'all';
   function renderEvents() {
@@ -129,20 +134,21 @@
     try { list = compute(); } catch (err) { return `${header('GÖKYÜZÜ TAKVİMİ', 'Gök olayları ✺', '')}${empty('Gök olayları hesaplanamadı.')}`; }
     const shown = list.filter(x => filter === 'all' || (filter === 'moon' && ['new', 'full'].includes(x.type)) || (filter === 'eclipse' && ['lunar', 'solar'].includes(x.type)) || (filter === 'retro' && ['retro', 'direct'].includes(x.type)) || (filter === 'season' && ['season', 'ingress'].includes(x.type)));
     const hasProfile = !!(typeof profileItem === 'function' && profileItem());
+    const hf = houses(), note = hf ? window.AyAstroEngine.houseNote(hf) : '';
     let lastMonth = '';
     const rows = shown.map(x => {
       const mo = x.date.toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' });
       const head = mo !== lastMonth ? `<h3 class="ev-month">${e(mo)}</h3>` : ''; lastMonth = mo;
-      const t = TYPES[x.type], h = houseOf(x.sign);
+      const t = TYPES[x.type], h = hf?.cusps ? hf.houseOf(x.lon ??= lonOf(x)) : null;
       const days = dayDiff(x.date, new Date());
       return `${head}<div class="ev-item" style="--ec:${t[2]}"><div class="ev-date"><b>${x.date.getDate()}</b><small>${e(x.date.toLocaleDateString('tr-TR', { weekday: 'short' }))}</small></div>
-<div class="ev-glyph">${t[0]}</div><div class="ev-text"><b>${e(x.title)}</b><p>${e(x.text)}</p>${h !== null ? `<p class="ev-house">Haritanda ${h + 1}. ev · ${e(houseTopics[h])}</p>` : ''}<small>${days <= 0 ? 'Bugün' : days === 1 ? 'Yarın' : `${days} gün sonra`} · ${e(x.date.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }))}</small></div></div>`;
+<div class="ev-glyph">${t[0]}</div><div class="ev-text"><b>${e(x.title)}</b><p>${e(x.text)}</p>${h !== null ? `<p class="ev-house">Haritanda ${h}. ev · ${e(houseTopics[h - 1])}</p>` : ''}<small>${days <= 0 ? 'Bugün' : days === 1 ? 'Yarın' : `${days} gün sonra`} · ${e(x.date.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }))}</small></div></div>`;
     }).join('');
     const F = [['all', 'Tümü'], ['moon', 'Yeni ay & dolunay'], ['eclipse', 'Tutulmalar'], ['retro', 'Retrolar'], ['season', 'Mevsim & geçişler']];
     const native = !!window.Capacitor?.isNativePlatform?.();
     return `${header('GÖKYÜZÜ TAKVİMİ', 'Gök olayları ✺', 'Önümüzdeki 12 ayın gerçek gök olayları: dolunaylar, tutulmalar, retrolar ve mevsimler. Hepsi bu cihazda hesaplanır.')}
 <div class="card pad ev-tools"><div class="atlas-filters">${F.map(([k, l]) => `<button class="mini-btn ${filter === k ? 'active' : ''}" data-ev-filter="${k}">${l}</button>`).join('')}</div>
-${hasProfile ? '' : '<p class="hint">Doğum haritanı eklersen her olayın haritanda hangi eve düştüğünü de görürsün. <button class="link-btn" data-nav="natal">Doğum haritası ↗</button></p>'}
+${hasProfile ? '' : '<p class="hint">Doğum haritanı eklersen her olayın haritanda hangi eve düştüğünü de görürsün. <button class="link-btn" data-nav="natal">Doğum haritası ↗</button></p>'}${note ? `<p class="hint">${e(note)}</p>` : ''}
 ${native ? `<label class="motion-setting"><input id="evRemind" type="checkbox" ${state.settings.event_reminders ? 'checked' : ''}> Gök olaylarının sabahı bana hatırlat</label>` : ''}</div>
 <div class="card pad ev-list">${rows || empty('Bu filtrede olay yok.')}</div>`;
   }
