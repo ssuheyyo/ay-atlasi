@@ -140,7 +140,6 @@
     cloud.user = { provider: 'google', uid: sbUser.id, sbId: sbUser.id, emailVerified: true, email: claims.email || sbUser.email, displayName: claims.name || claims.given_name || '', photoURL: claims.picture || '' };
     writeAccount(cloud.user);
     await openAccountBox(sbUser.id);
-    window.refreshAyState?.();
     offerGuest(sbUser.id);
   }
 
@@ -173,19 +172,27 @@
       photoURL: profile.imageUrl || ''
     };
     writeAccount(cloud.user);
-    if (sbId) await openAccountBox(sbId);
-    window.refreshAyState?.();
+    if (sbId) await openAccountBox(sbId); else window.refreshAyState?.();
     if (sbId) offerGuest(sbId);
   }
 
   /* Hesabın yerel kutusuna geç ve bulutla eşitle. Misafir kayıtları ya da bu cihazdaki başka
    * hesapların kutuları buraya KATILMAZ; misafir kayıtları için kişiye sorulur (offerGuest). */
   async function openAccountBox(sbId) {
-    window.setAyStorageUser?.(sbId);
-    // Önceki kutunun kayıtları bellekte kalmasın. Çizim eşitlemeden sonra yapılır; yoksa uygulama
-    // buluttaki günlük mektubu görmeden yenisini üretip üstüne yazardı.
-    if (typeof state !== 'undefined') state.items = [];
-    await window.AySync?.attach(sbId);
+    // Kutu değişip ekran yeniden çizilene dek dokunma kilitli: misafirken açılmış form bu hesaba yazmasın.
+    // Bağlantı takılırsa en çok 15 sn beklenir; eşitleme arkada sürer (açılışta da böyledir).
+    const body = document.body;
+    if (body) body.inert = true;
+    try {
+      window.setAyStorageUser?.(sbId);
+      // Önceki kutunun kayıtları bellekte kalmasın. Çizim eşitlemeden sonra yapılır; yoksa uygulama
+      // buluttaki günlük mektubu görmeden yenisini üretip üstüne yazardı.
+      if (typeof state !== 'undefined') state.items = [];
+      let timer;
+      await Promise.race([window.AySync?.attach(sbId), new Promise(r => { timer = setTimeout(r, 15000); })]);
+      clearTimeout(timer);
+      await window.refreshAyState?.();
+    } finally { if (body) body.inert = false; }
   }
 
   // Misafir kayıtlarını hesaba katma işi (guest-claim.js) + sonucun söylenmesi.

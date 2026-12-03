@@ -122,7 +122,7 @@
     }
     if (path === 'delete') {
       const item = db.items.find(x => x.id === body?.id);
-      if (item) { item.deleted = true; item.data = {}; /* silinen metin ne burada ne bulutta kalsın */ item.updated = Date.now() / 1000; write(db); changed({ type: 'item', item }); }
+      if (item) { item.deleted = true; item.data = {}; /* silinen metin ne burada ne bulutta kalsın */ item.updated = Math.max(Date.now() / 1000, (item.updated || 0) + 0.001); /* saati ileri cihazın kaydı da silinsin, geri gelmesin */ write(db); changed({ type: 'item', item }); }
       return { ok: true };
     }
     if (path === 'export') return { format: 'ay-atlasi-1', exported: new Date().toISOString(), ...db };
