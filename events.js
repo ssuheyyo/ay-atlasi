@@ -45,7 +45,10 @@
       if (Math.sign(before) === Math.sign(after)) continue;
       const p = t0 + (i - 1) * step, q = t0 + (i + 1) * step;
       if (Math.sign(speed(p)) === Math.sign(speed(q))) continue;
-      const t = bisect(speed, p, q); out.push({ t, retro: after < 0, sign: signIndex(at(t)) });
+      const t = bisect(speed, p, q); let ref = t;
+      // Sideralde durma anı biraz kayar; takvim kimliği iki zodyakta aynı kalsın diye tropikal an da tutulur.
+      if (window.AyZodiac?.sidereal()) { const trop = x => wrap(at(x + 36e5) + AyZodiac.ayan(x + 36e5) - at(x - 36e5) - AyZodiac.ayan(x - 36e5)); if (Math.sign(trop(t - 4 * DAY)) !== Math.sign(trop(t + 4 * DAY))) ref = bisect(trop, t - 4 * DAY, t + 4 * DAY); }
+      out.push({ t, ref, retro: after < 0, sign: signIndex(at(t)) });
     }
     return out;
   }
@@ -108,9 +111,9 @@
       const step = stepOf(b), N = Math.ceil(SPAN * DAY / step), t0 = start.getTime() - step;
       const at = t => astronomyPosition(b, new Date(t));
       const L = Array.from({ length: N + 1 }, (_, i) => at(t0 + i * step)), turns = [];
-      if (b !== 'Sun') for (const { t, retro, sign: si } of roots(b, L, t0, step)) {
+      if (b !== 'Sun') for (const { t, ref, retro, sign: si } of roots(b, L, t0, step)) {
         turns.push(t);
-        list.push({ type: retro ? 'retro' : 'direct', date: new Date(t), sign: si, body: b,
+        list.push({ type: retro ? 'retro' : 'direct', date: new Date(t), ref, sign: si, body: b,
           title: `${PN[b]} ${retro ? 'retroya başlıyor' : 'ileri dönüyor'} · ${signs[si][0]}`,
           text: retro ? `${PN[b]} geri hareket ediyor gibi görünüyor: ${RETRO_TXT[b]}` : `${PN[b]} yeniden ileri gidiyor; geri dönüş döneminde düşündüklerin artık harekete geçebilir.` });
       }
@@ -173,15 +176,17 @@ ${native ? `<label class="motion-setting"><input id="evRemind" type="checkbox" $
 
   // Bildirimler (yalnız uygulama)
   const Notes = window.Capacitor?.isNativePlatform?.() ? window.Capacitor.registerPlugin('LocalNotifications') : null;
-  async function scheduleEvents(on) {
-    if (!Notes) return true;
+  const scheduleEvents = on => Notes ? window.ayNoteQueue(ok => planEvents(on, ok)) : Promise.resolve(true);
+  // Ayar, sırası gelince etkin kutudan okunur.
+  const reschedule = async () => { if (Notes) try { await window.ayNoteQueue(async ok => { const { settings } = await window.localApi('settings'); if (ok()) await planEvents(!!settings.event_reminders, ok); }); } catch {} };
+  async function planEvents(on, ok) {
     const ids = Array.from({ length: 12 }, (_, i) => 3001 + i);
     try {
       await Notes.cancel({ notifications: ids.map(id => ({ id })) });
       if (!on) return true;
       let perm = await Notes.checkPermissions();
       if (perm.display !== 'granted') perm = await Notes.requestPermissions();
-      if (perm.display !== 'granted') return false;
+      if (perm.display !== 'granted' || !ok()) return false;
       const now = new Date();
       const list = compute().filter(x => x.type !== 'ingress' || ['Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto'].includes(x.body)).filter(x => x.date > now).slice(0, 12).map((x, i) => {
         const at = new Date(x.date); at.setHours(9, 0, 0, 0); if (at < now) at.setTime(now.getTime() + 60000);
@@ -193,17 +198,18 @@ ${native ? `<label class="motion-setting"><input id="evRemind" type="checkbox" $
   }
   document.addEventListener('change', async ev => {
     if (ev.target.id !== 'evRemind') return;
-    const on = ev.target.checked, ok = await scheduleEvents(on);
+    const on = ev.target.checked, owner = window.ayStorageUser(), ok = await scheduleEvents(on);
+    if (window.ayStorageUser() !== owner) return; // beklerken hesap değişti: ayar yeni hesaba yazılmaz
     const { settings } = await window.localApi('settings', { event_reminders: on && ok });
     state.settings = settings; render();
     if (on && ok) toast('Gök olaylarının sabahı hatırlatacağım ✺');
   });
-  if (Notes) setTimeout(() => { try { if (state.settings.event_reminders) scheduleEvents(true); } catch {} }, 4000);
+  if (Notes) setTimeout(reschedule, 4000);
 
   window.AY_VIEWS = Object.assign(window.AY_VIEWS || {}, { events: renderEvents });
   if (typeof navItems !== 'undefined' && !navItems.some(x => x[0] === 'events')) {
     const i = navItems.findIndex(x => x[0] === 'lunar');
     navItems.splice(i + 1, 0, ['events', '✺', 'Gök olayları']);
   }
-  window.AyEvents = { compute, dayDiff, stations };
+  window.AyEvents = { compute, dayDiff, stations, lonOf, reschedule };
 })();

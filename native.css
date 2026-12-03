@@ -290,6 +290,7 @@
 .sym-card img { width: 54px; aspect-ratio: 2 / 3; object-fit: cover; border: 1px solid var(--gold2); }
 .sym-card b { display: block; font-family: 'Cinzel Decorative', Georgia, serif; color: var(--gold); font-size: 13px; margin-bottom: 4px; }
 .sym-card small { color: var(--muted); line-height: 1.5; font-size: 12px; }
+button.sym-link { background: none; border: 0; padding: 0; margin: 0; font: inherit; color: inherit; letter-spacing: inherit; text-align: left; }
 .sym-link { cursor: pointer; text-decoration: underline; text-decoration-color: var(--gold2); text-underline-offset: 3px; }
 
 /* ---------- Geniş ekran: kenarlarda boşluk kalmasın ----------
@@ -750,3 +751,11 @@ input[type="date"].date-bad { border-color: #e0707a !important; box-shadow: 0 0 
 .taslak-durum{margin:6px 0}
 .taslak-bar{margin:12px 0}
 .taslak-metin{margin:8px 0;padding:8px 12px;border-left:2px solid currentColor;opacity:.85;white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* Okuma Defteri: konum adı ve ters kart */
+.saved-pos { display: block; color: var(--muted); font-size: 9px; }
+.saved-card-art .rev-img { transform: rotate(180deg); }
+.ac-leave { margin-top: 12px; }
+/* Dar ekranda yıldızın dokunma alanı en az 24 piksel kalsın */
+@media (max-width: 600px) { .const-hit { r: 44px; } }
+@media (max-width: 360px) { .const-hit { r: 49px; } }

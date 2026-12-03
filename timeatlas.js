@@ -31,7 +31,7 @@
     // Saat bilinmiyorsa Ay'ın yeri gün içinde 6-7° kayar; "kesinleşme" günü söylenemez.
     if (c.profile?.unknownTime) return pts.filter(p => p.key !== 'Moon');
     pts.push({ key: 'ASC', name: 'Yükselen', symbol: 'ASC', lon: c.asc, domain: 'kendini ifade ediş ve beden' }, { key: 'MC', name: 'MC', symbol: 'MC', lon: c.mc, domain: 'kariyer ve görünürlük' });
-    return pts;
+    return pts.filter(p => Number.isFinite(p.lon)); // doğum yeri eksikse yükselen ve MC yoktur
   }
 
   // Bir dönemdeki bütün transitler
@@ -124,7 +124,7 @@ ${travelHtml}
     const r = ev.target.closest('[data-ta-range]'); if (r) { range = +r.dataset.taRange; render(); return; }
     const m = ev.target.closest('[data-ta-mode]'); if (m) { mode = m.dataset.taMode; render(); return; }
     const s = ev.target.closest('[data-ta-shift]');
-    if (s) { const n = +s.dataset.taShift; const d = travel ? new Date(travel + 'T12:00:00') : new Date(); travel = n === 0 ? null : iso(new Date(d.getTime() + n * DAY)); render(); }
+    if (s) { const n = +s.dataset.taShift; const d = travel ? new Date(travel + 'T12:00:00') : new Date(); d.setDate(d.getDate() + n); travel = n === 0 ? null : iso(d); render(); }
   });
   document.addEventListener('change', ev => {
     if (ev.target.id === 'taSlow') { onlySlow = ev.target.checked; render(); }

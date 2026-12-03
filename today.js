@@ -96,15 +96,26 @@
   }
   // Gün değişimi ve saat dilimi değişimi (S16): uygulama açıkken gece yarısı geçerse ya da
   // telefon başka bir saat dilimine geçerse, uygulamaya dönüldüğünde "bugün" yeniden hesaplanır.
-  let lastDay = today(), lastTz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  let stale = false, lastDay = today(), lastTz = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const recheck = () => {
     if (document.hidden) return;
     const d = today(), tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    if (d === lastDay && tz === lastTz) return;
+    if (d === lastDay && tz === lastTz) { if (stale) refresh(); return; }
     if (typeof mystic !== 'undefined' && mystic.transitDate === lastDay) mystic.transitDate = d;
     lastDay = d; lastTz = tz;
-    if (!/input|textarea|select/i.test(document.activeElement?.tagName || '')) render();
+    const pill = document.getElementById('todayPill'); if (pill) pill.textContent = niceDate(d);
+    stale = true; refresh();
   };
+  // Yazı yazılırken ya da kaydedilmemiş yazı varken çizim ertelenir; yazı bitince yapılır.
+  const SAFE = ['tarotQuestion', 'tarotNote', 'optA', 'optB'];
+  const dirty = () => [...document.querySelectorAll('#content input, #content textarea')].some(x => !SAFE.includes(x.id) && x.type !== 'file' && (x.type === 'checkbox' || x.type === 'radio' ? x.checked !== x.defaultChecked : x.value !== x.defaultValue)) || [...document.querySelectorAll('#content select')].some(x => x.selectedIndex !== Math.max(0, [...x.options].findIndex(o => o.defaultSelected)));
+  function refresh() {
+    if (!stale || /input|textarea|select/i.test(document.activeElement?.tagName || '') || dirty()) return;
+    stale = false; render();
+  }
+  // Alandan çıkarken basılan düğmenin tıklaması kaybolmasın diye biraz beklenir.
+  document.addEventListener('focusout', () => { if (stale) setTimeout(refresh, 700); });
+  if (typeof navigate === 'function') { const baseNav = navigate; navigate = function () { stale = false; return baseNav.apply(this, arguments); }; }
   document.addEventListener('visibilitychange', recheck);
   window.addEventListener('focus', recheck);
   setInterval(recheck, 60000);

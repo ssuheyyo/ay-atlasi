@@ -26,7 +26,7 @@
   obs.observe(document.body, { childList: true, subtree: true });
   document.addEventListener('keydown', ev => {
     if (ev.key !== 'Escape') return;
-    const m = document.querySelector('#searchModal, #shareModal, #gisModal');
+    const m = document.querySelector('#searchModal, #shareModal, #gisModal, #physModal');
     if (m) { m.remove(); return; }
     if (document.querySelector('.atlas-overlay') && typeof featureState !== 'undefined' && featureState.libraryCard) { featureState.libraryCard = null; render(); return; }
     if (document.body.classList.contains('menu-open')) document.getElementById('menuToggle')?.click();

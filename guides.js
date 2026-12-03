@@ -18,11 +18,11 @@
     ], ['natal', 'Doğum haritama git']],
     ['evler', '⌂', 'Evler nedir, nasıl hesaplanır?', 'Burçlar ile evlerin farkı, ev türleri ve ev sistemleri.', [
       'Evler, gökyüzünü doğum anındaki ufka göre 12 hayat alanına böler. Burçlar gökyüzünün kendisine, evler ise doğduğun yere ve saate bağlıdır.',
-      '1. ev yükselenle başlar: benlik ve ilk izlenim. Saat yönünün tersine ilerleyerek 2. ev para, 3. ev iletişim… 12. ev bilinçdışına kadar gider.',
+      '1. ev yükselenle ilgilidir: benlik ve ilk izlenim. Placidus ve Eşit Ev\'de yükselenin derecesinden, Tam Burç\'ta yükselen burcun başından başlar. Saat yönünün tersine ilerleyerek 2. ev para, 3. ev iletişim… 12. ev bilinçdışına kadar gider.',
       'Köşe evler (1, 4, 7, 10) en güçlü ve görünür alanlardır; ardıl evler (2, 5, 8, 11) kaynakları, düşen evler (3, 6, 9, 12) öğrenmeyi ve uyumu anlatır.',
-      'Ev sistemleri farklı yöntemlerdir: Tam Burç her burcu bir ev sayar; Placidus zamana göre böler ve kuzey enlemlerinde evler eşitsiz olabilir; Eşit Ev yükselenden 30° aralıklarla ilerler. Ay Atlası\'nda Ayarlar\'dan seçebilirsin.',
+      'Ev sistemleri farklı yöntemlerdir: Tam Burç her burcu bir ev sayar; Placidus zamana göre böler, kutuplara yaklaştıkça evler çok eşitsizleşir ve kutup bölgesinde hesaplanamaz; Eşit Ev yükselenden 30° aralıklarla ilerler. Ay Atlası\'nda Doğum Haritası sayfasından seçebilirsin.',
       'Doğum saati bilinmiyorsa evler güvenilir değildir; bu durumda uygulama ev temelli yorumları gizler ya da güneş evlerini kullanır.'
-    ], ['settings', 'Ev sistemimi seç']],
+    ], ['natal', 'Ev sistemimi seç']],
     ['acilar', '△', 'Açılar: gezegenlerin konuşması', 'Beş ana açı, orb kavramı ve "iyi/kötü açı" yanılgısı.', [
       'Açı, iki gezegen arasındaki derece farkıdır. Belli açılarda gezegenler birbirini etkiler.',
       'Kavuşum (0°): iki enerji birleşir ve yoğunlaşır. Altmışlık (60°): fırsat; adım atınca destek gelir. Üçgen (120°): doğal akış ve yetenek.',
@@ -38,7 +38,7 @@
       'Zaman Atlası transitlerini zaman çizelgesinde gösterir; Burç yorumları sayfasındaki "Sana özel" sekmesi haftalık ve aylık özetini çıkarır.'
     ], ['timeatlas', 'Zaman Atlası\'nı aç']],
     ['retro', '℞', 'Retro nedir? Korkmalı mıyız?', 'Geri hareketin gerçeği, süreleri ve geleneksel önerileri.', [
-      'Retro, bir gezegenin Dünya\'dan bakıldığında gökyüzünde geri gidiyormuş gibi görünmesidir. Gerçekte geri gitmez; Dünya\'nın onu geçmesinden doğan bir görüntüdür.',
+      'Retro, bir gezegenin Dünya\'dan bakıldığında gökyüzünde geri gidiyormuş gibi görünmesidir. Gerçekte geri gitmez; Dünya ile gezegenin Güneş çevresinde farklı hızlarda dönmesinden doğan bir görüntüdür. Dış gezegenleri Dünya geçerken, Merkür ve Venüs ise Dünya\'yı geçerken geri gidiyormuş gibi görünür.',
       'Merkür yılda üç kez yaklaşık üç hafta, Venüs 18 ayda bir yaklaşık altı hafta, Mars iki yılda bir yaklaşık iki buçuk ay retro olur. Dış gezegenler her yıl aylarca retrodur.',
       'Geleneksel yorumda retro dönemler "yeniden" ile başlayan işler içindir: gözden geçirmek, yeniden düzenlemek, yeniden bağlanmak. Yeni başlangıçlar yerine yarım kalanı bitirmek önerilir.',
       'Merkür retrosunda sözleşmeleri iki kez okumak ve yedek almak iyi bir alışkanlıktır; ama hayatı durdurmak gerekmez.',

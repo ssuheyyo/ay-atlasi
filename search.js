@@ -39,19 +39,19 @@
     const out = [];
     navItems.forEach(([id, icon, label]) => out.push({ t: 'Sayfa', icon, label, sub: '', key: norm(label), go: { nav: id } }));
     deck.forEach(c => { const m = window.AY_MEANINGS?.[c.id]; out.push({ t: 'Kart', icon: c.symbol || '✦', label: c.name, sub: m ? m.anahtar.slice(0, 3).join(', ') : c.group, en: cardEn(c), key: cardKey(c), go: { card: c.id } }); });
-    signs.forEach((s, i) => out.push({ t: 'Burç', icon: s[1] + '︎', label: s[0], sub: `${s[2]} · ${s[3]} · ${s[4]}`, key: norm(`${s[0]} burc ${s[2]} ${s[3]} ${s[4]}`), go: { nav: 'horoscope' } }));
-    (typeof planets !== 'undefined' ? planets : []).forEach(p => out.push({ t: 'Gezegen', icon: p[2], label: p[1], sub: p[3], key: norm(`${p[1]} ${p[0]} gezegen ${p[3]}`), go: { nav: 'academy' } }));
-    houseTopics.forEach((h, i) => out.push({ t: 'Ev', icon: '⌂', label: `${i + 1}. ev`, sub: h, key: norm(`${i + 1}. ev ${i + 1} ev ${h}`), go: { nav: 'academy' } }));
+    signs.forEach((s, i) => out.push({ t: 'Burç', icon: s[1] + '︎', label: s[0], sub: `${s[2]} · ${s[3]} · ${s[4]}`, key: norm(`${s[0]} burc ${s[2]} ${s[3]} ${s[4]}`), go: { nav: 'horoscope', sign: i } }));
+    (typeof planets !== 'undefined' ? planets : []).forEach(p => out.push({ t: 'Gezegen', icon: p[2], label: p[1], sub: p[3], key: norm(`${p[1]} ${p[0]} gezegen ${p[3]}`), go: { nav: 'academy', atlas: 'planets', planet: p[0] } }));
+    houseTopics.forEach((h, i) => out.push({ t: 'Ev', icon: '⌂', label: `${i + 1}. ev`, sub: h, key: norm(`${i + 1}. ev ${i + 1} ev ${h}`), go: { nav: 'academy', atlas: 'houses' } }));
     // Rehberler
     (window.AyGuidesList || []).forEach(g => out.push({ t: 'Rehber', icon: g.icon + '\uFE0E', label: g.title, sub: g.lead, key: norm(`${g.title} ${g.lead} ${g.text} rehber nasil`), go: { guide: g.id } }));
     // Kişisel kayıtlar
     state.items.filter(x => !x.deleted).forEach(x => {
       const d = x.data || {};
-      if (x.kind === 'tarot_reading') out.push({ t: 'Okuman', icon: '◈', label: d.question || 'Soru yazılmamış', sub: d.date || '', key: norm(`${d.question} ${d.note}`), go: { nav: 'readings' } });
-      if (x.kind === 'daily_card' && d.note) out.push({ t: 'Notun', icon: '✎', label: d.note.slice(0, 70), sub: d.date, key: norm(d.note), go: { nav: 'calendar' } });
-      if (x.kind === 'moon_cycle') out.push({ t: 'Ay Defteri', icon: '☾', label: d.new?.niyet || 'Ay döngüsü', sub: d.cycle, key: norm(JSON.stringify(d)), go: { nav: 'moonbook' } });
-      if (x.kind === 'future_letter') out.push({ t: 'Mektup', icon: '✉', label: d.title || 'Kendime', sub: `açılış ${d.openOn}`, key: norm(d.title), go: { nav: 'futureletter' } });
-      if (x.kind === 'person') out.push({ t: 'Kişi', icon: '♡', label: d.name, sub: d.date, key: norm(d.name), go: { nav: 'relations' } });
+      if (x.kind === 'tarot_reading') out.push({ id: x.id, t: 'Okuman', icon: '◈', label: d.question || 'Soru yazılmamış', sub: d.date || '', key: norm(`${d.question} ${d.note}`), go: { nav: 'readings' } });
+      if (x.kind === 'daily_card' && d.note) out.push({ id: x.id, t: 'Notun', icon: '✎', label: d.note.slice(0, 70), sub: d.date, key: norm(d.note), go: { nav: 'calendar' } });
+      if (x.kind === 'moon_cycle') out.push({ id: x.id, t: 'Ay Defteri', icon: '☾', label: d.new?.niyet || 'Ay döngüsü', sub: d.cycle, key: norm(JSON.stringify(d)), go: { nav: 'moonbook' } });
+      if (x.kind === 'future_letter') out.push({ id: x.id, t: 'Mektup', icon: '✉', label: d.title || 'Kendime', sub: `açılış ${d.openOn}`, key: norm(d.title), go: { nav: 'futureletter' } });
+      if (x.kind === 'person') out.push({ id: x.id, t: 'Kişi', icon: '♡', label: d.name, sub: d.date, key: norm(d.name), go: { nav: 'relations' } });
     });
     return out;
   }
@@ -64,21 +64,37 @@
   function paint(q) {
     const box = document.querySelector('#searchModal .sr-list'); if (!box) return;
     const list = results(q); sel = Math.min(sel, Math.max(0, list.length - 1));
-    box.innerHTML = list.length ? list.map((x, i) => `<button class="sr-item ${i === sel ? 'sel' : ''}" data-sr="${i}"><span class="sr-icon">${x.icon}</span><span><b>${e(x.label)}</b><small>${e(x.t)}${x.sub ? ' · ' + e(x.sub) : ''}</small></span></button>`).join('') : (q.trim() ? '<p class="hint">Sonuç yok. Başka bir kelime dene.</p>' : '<p class="hint">Kart, burç, gezegen, ev, sayfa ya da kendi notlarında ara.</p>');
+    const html = list.length ? list.map((x, i) => `<button class="sr-item ${i === sel ? 'sel' : ''}" data-sr="${i}"><span class="sr-icon">${x.icon}</span><span><b>${e(x.label)}</b><small>${e(x.t)}${x.sub ? ' · ' + e(x.sub) : ''}</small></span></button>`).join('') : (q.trim() ? '<p class="hint">Sonuç yok. Başka bir kelime dene.</p>' : '<p class="hint">Kart, burç, gezegen, ev, sayfa ya da kendi notlarında ara.</p>');
     box._list = list;
+    const name = x => x && `${x.t}|${x.id || x.label}`, sig = list.map(name).join('\n') + html;
+    if (box._sig === sig) return; // eşitleme aynı listeyi yeniden çizip klavye odağını düşürmesin
+    const was = box.contains(document.activeElement) && name(box._seen[+document.activeElement.dataset.sr]);
+    box._sig = sig; box._seen = list; box.innerHTML = html;
+    if (was) { const i = list.findIndex(x => name(x) === was); (i < 0 ? document.getElementById('srInput') : box.querySelector(`[data-sr="${i}"]`))?.focus(); }
   }
   function go(x) {
+    // Arama açıkken eşitleme kaydı kaldırmış olabilir.
+    if (x.id && !state.items.some(y => y.id === x.id && !y.deleted)) { refresh(); window.toast?.('Bu kayıt artık yok.'); return; }
     close();
     if (x.go.card) { featureState.libraryCard = x.go.card; navigate('library'); }
     else if (x.go.guide) { window.AyAcademyTab?.('guides'); window.AyOpenGuide?.(x.go.guide); navigate('academy'); }
-    else navigate(x.go.nav);
+    else {
+      if (x.go.sign !== undefined) window.AyHoroscopeSign?.(x.go.sign);
+      if (x.go.atlas) window.AyAcademyTab?.('atlas', x.go.atlas, x.go.planet);
+      navigate(x.go.nav);
+    }
   }
+  function refresh() {
+    const inp = document.getElementById('srInput'); if (!inp) return;
+    items = index(); paint(inp.value);
+  }
+  if (typeof render === 'function') { const base = render; render = function () { const out = base.apply(this, arguments); refresh(); return out; }; }
   function open() {
     if (document.getElementById('searchModal')) return;
     items = index(); sel = 0;
     const m = document.createElement('div');
     m.id = 'searchModal'; m.className = 'atlas-overlay sr-overlay';
-    m.innerHTML = `<div class="card pad sr-card"><input id="srInput" type="search" placeholder="Ara: Ay, kılıç, Venüs, 7. ev, notların…" autocomplete="off"><div class="sr-list"></div></div>`;
+    m.innerHTML = `<div class="card pad sr-card"><input id="srInput" type="search" aria-label="Ara" placeholder="Ara: Ay, kılıç, Venüs, 7. ev, notların…" autocomplete="off"><div class="sr-list"></div></div>`;
     m.addEventListener('click', ev => { if (ev.target === m) close(); const b = ev.target.closest('[data-sr]'); if (b) go(m.querySelector('.sr-list')._list[+b.dataset.sr]); });
     document.body.appendChild(m);
     const inp = m.querySelector('#srInput');

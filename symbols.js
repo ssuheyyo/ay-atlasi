@@ -93,9 +93,10 @@ ${s ? `<div class="card pad sym-detail const-card">
 
   // Kart Atlası ayrıntısındaki sembol adlarını Sembol Atlası'na bağla.
   function linkSymbols() {
-    document.querySelectorAll('.atlas-detail .meaning-symbols li > b:not([data-symbol])').forEach(b => {
+    document.querySelectorAll('.atlas-detail .meaning-symbols li > b').forEach(b => {
+      if (b.querySelector('button')) return;
       const k = keyFor(b.textContent);
-      if (k) { b.dataset.symbol = k; b.classList.add('sym-link'); b.setAttribute('role', 'button'); b.title = 'Sembol Atlası\'nda aç'; }
+      if (k) { const x = document.createElement('button'); x.type = 'button'; x.className = 'sym-link'; x.dataset.symbol = k; x.title = 'Sembol Atlası\'nda aç'; x.textContent = b.textContent; b.replaceChildren(x); }
     });
   }
   if (typeof render === 'function') {

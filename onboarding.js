@@ -48,8 +48,16 @@ ${isNative ? `<label class="motion-setting"><input id="obRemind" type="checkbox"
     m.querySelector('.ob-dots').innerHTML = [0, 1, 2, 3].map(i => `<span class="${i === step ? 'on' : ''}"></span>`).join('');
     m.querySelector('.ob-body').innerHTML = stepHtml();
   }
+  // Haritayı eklemeye giden kişi turu bitirmiş sayılmaz: haritasını kaydedince (ya da sayfadan çıkınca) son adımdan sürer.
+  async function pause() {
+    const patch = { onboard_resume: true };
+    if (draft.name.trim()) patch.display_name = draft.name.trim();
+    state.settings = (await window.localApi('settings', patch)).settings;
+    document.getElementById('onboard')?.remove();
+    navigate('natal');
+  }
   async function finish(goto) {
-    const patch = { onboarded: true };
+    const patch = { onboarded: true, onboard_resume: false };
     if (draft.name.trim()) patch.display_name = draft.name.trim();
     const { settings } = await window.localApi('settings', patch);
     state.settings = settings;
@@ -74,13 +82,17 @@ ${isNative ? `<label class="motion-setting"><input id="obRemind" type="checkbox"
     const a = b.dataset.ob;
     if (a === 'next' || a === 'skip') { if (step < 3) { step++; paint(); } else finish(); }
     else if (a === 'back') { step = Math.max(0, step - 1); paint(); }
-    else if (a === 'natal') finish('natal');
+    else if (a === 'natal') pause();
     else if (a === 'finish') finish();
   });
 
   function maybeOpen() {
     try {
       if (state.settings.onboarded || document.getElementById('authGate') || document.getElementById('onboard')) return;
+      if (state.settings.onboard_resume) {
+        if (state.view === 'natal' && !profileItem()) return;
+        step = 3; open(); return;
+      }
       // Daha önce kayıt tutmuş biriyse (eski kullanıcı) turu gösterme, sadece işaretle.
       if (state.items.some(x => !x.deleted && ['daily_card', 'tarot_reading', 'birth_profile'].includes(x.kind))) { window.localApi('settings', { onboarded: true }).then(r => { state.settings = r.settings; }); return; }
       open();

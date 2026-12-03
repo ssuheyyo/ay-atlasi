@@ -18,12 +18,17 @@
       const t = document.getElementById('tarotQuestion'); if (t) { t.focus(); t.classList.add('q-need'); setTimeout(() => t.classList.remove('q-need'), 1800); }
       return;
     }
+    if (mystic.spreadType === 'paths' && !((mystic.optA || '').trim() && (mystic.optB || '').trim())) {
+      toast('İki yol açılımı için iki seçeneği de yaz.');
+      const t = document.getElementById((mystic.optA || '').trim() ? 'optB' : 'optA'); if (t) { t.focus(); t.classList.add('q-need'); setTimeout(() => t.classList.remove('q-need'), 1800); }
+      return;
+    }
     const P = spreadOf().positions, opts = options();
     const m = document.createElement('div');
     m.id = 'physModal'; m.className = 'atlas-overlay';
     m.innerHTML = `<div class="card pad phys-card"><div class="eyebrow">KENDİ DESTEN · ${P.length} KART</div><h2 class="card-title">✋ Çektiğin kartları gir</h2>
 <p class="hint">Kartları açılımdaki sırayla seç. Kart ters geldiyse "Ters" kutusunu işaretle.</p>
-<div class="phys-rows">${P.map((p, i) => `<div class="phys-row"><span class="phys-pos"><b>${i + 1}</b>${e(p[0])}</span><select data-phys="${i}">${opts}</select><label class="phys-rev"><input type="checkbox" data-phys-rev="${i}"> Ters</label></div>`).join('')}</div>
+<div class="phys-rows">${P.map((p, i) => `<div class="phys-row"><span class="phys-pos"><b>${i + 1}</b>${e(p[0])}</span><select data-phys="${i}" aria-label="${i + 1}. kart: ${e(p[0])}">${opts}</select><label class="phys-rev"><input type="checkbox" data-phys-rev="${i}" aria-label="${i + 1}. kart ters geldi"> Ters</label></div>`).join('')}</div>
 <div class="ob-choice"><button class="soft-btn" data-phys-cancel>Vazgeç</button><button class="primary-btn" data-phys-ok>✦ Kartlarımı aç</button></div></div>`;
     document.body.appendChild(m);
     m.querySelector('select')?.focus();
@@ -35,7 +40,7 @@
     if (new Set(ids).size !== ids.length) { toast('Aynı kart iki kez seçilmiş; bir destede her kart bir kez bulunur.'); return; }
     const orient = {};
     m.querySelectorAll('[data-phys-rev]').forEach(cb => { orient[ids[+cb.dataset.physRev]] = cb.checked; });
-    mystic.selected = ids; mystic.orient = orient; mystic.spread = ids.slice();
+    mystic.savedId = null; mystic.selected = ids; mystic.orient = orient; mystic.spread = ids.slice();
     mystic.stage = 'revealed'; mystic.revealed = true;
     m.remove();
     render();

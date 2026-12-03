@@ -81,10 +81,11 @@
   const cardById = id => (typeof deck !== 'undefined' ? deck.find(c => c.id === id) : null);
 
   function readingText() {
-    const pos = ['Geçmiş · arka plan', 'Şimdi · merkez', 'Olasılık · açılan yol'];
+    const pos = spreadOf().positions, reader = mystic.mode === 'reader';
     const lines = mystic.selected.map((id, i) => {
-      const c = cardById(id), m = M()[id];
-      return `${pos[i]}: ${c?.name || ''}${m ? ` — ${m.oz}` : ''}`;
+      const c = cardById(id), m = M()[id], rev = !!mystic.orient?.[id];
+      const text = reader ? '' : (rev ? m?.ters : m?.oz) || '';
+      return `${pos[i]?.[0] || `${i + 1}. kart`}: ${c?.name || ''}${rev ? ' (ters)' : ''}${text ? ` — ${text}` : ''}`;
     });
     const q = mystic.question?.trim();
     return `☽ Ay Atlası tarot okumam${q ? `\nSoru: ${q}` : ''}\n\n${lines.join('\n')}`;
@@ -97,8 +98,8 @@
 
   function addShareButtons() {
     // Açılmış okuma: kaydet / yeni okuma butonlarının yanına "Paylaş"
-    const actions = document.querySelector('.ritual-actions');
-    if (actions && typeof mystic !== 'undefined' && mystic.revealed && !actions.querySelector('[data-share="reading"]')) {
+    const actions = document.querySelector('.tarot-table .ritual-actions');
+    if (actions && typeof mystic !== 'undefined' && state.view === 'tarot' && mystic.revealed && !actions.querySelector('[data-share="reading"]')) {
       actions.insertAdjacentHTML('beforeend', '<button class="soft-btn" data-share="reading">⇪ Paylaş</button>');
     }
     // Kart Atlası ayrıntısı: "Bir okumada dene" butonunun yanına "Paylaş"
@@ -126,13 +127,14 @@
     'Bugün gökyüzü sana ne söylüyor? Bir kart çek ☽',
     'Bir nefes, bir kart, bir not. Günün kartı hazır ✧'
   ];
-  async function scheduleReminder(on, time) {
-    if (!Notes) return false;
+  const scheduleReminder = (on, time) => Notes ? window.ayNoteQueue(ok => planReminder(on, time, ok)) : Promise.resolve(false);
+  async function planReminder(on, time, ok) {
     try {
       await Notes.cancel({ notifications: [{ id: REMINDER_ID }] });
       if (!on) return true;
       let perm = await Notes.checkPermissions();
       if (perm.display !== 'granted') perm = await Notes.requestPermissions();
+      if (!ok()) return false;
       if (perm.display !== 'granted') { window.toast?.('Bildirim izni verilmedi. Telefon ayarlarından açabilirsin.'); return false; }
       const [hour, minute] = String(time || '09:00').split(':').map(Number);
       await Notes.schedule({ notifications: [{
@@ -162,7 +164,8 @@ ${isNative ? `<label class="motion-setting"><input id="reminderToggle" type="che
     anchor?.insertAdjacentHTML('beforebegin', reminderCard());
   }
   async function saveReminder(on, time) {
-    const ok = await scheduleReminder(on, time);
+    const owner = window.ayStorageUser(), ok = await scheduleReminder(on, time);
+    if (window.ayStorageUser() !== owner) return; // beklerken hesap değişti: ayar yeni hesaba yazılmaz
     const { settings } = await window.localApi('settings', { reminder_on: on && ok, reminder_time: time });
     state.settings = settings;
     render();
@@ -175,7 +178,27 @@ ${isNative ? `<label class="motion-setting"><input id="reminderToggle" type="che
   // İlk açılış turundan gelen "hatırlat" isteği.
   document.addEventListener('ay-reminder-request', ev => saveReminder(!!ev.detail?.on, ev.detail?.time || '09:00'));
   // Uygulama açılınca, ayar açıksa hatırlatmayı yeniden kur (telefon yeniden başlatıldıysa vb.).
-  if (Notes) setTimeout(() => { try { if (state.settings.reminder_on) scheduleReminder(true, state.settings.reminder_time); } catch {} }, 2500);
+  // Hesap değişince de: kuyruk etkin kutunun ayarlarıyla uzlaşır (kapalıysa önceki hesabın planı silinir).
+  async function reconcile() {
+    try { await window.ayNoteQueue(async ok => { const { settings } = await window.localApi('settings'); if (ok()) await planReminder(!!settings.reminder_on, settings.reminder_time, ok); }); } catch {}
+  }
+  if (Notes) {
+    setTimeout(reconcile, 2500);
+    window.addEventListener('ay-account-change', () => setTimeout(async () => {
+      await reconcile();
+      await window.AyMoonbook?.reschedule();
+      await window.AyEvents?.reschedule();
+      await window.AyLetters?.reconcile();
+    }, 1500));
+    // Hesaptan çıkarken bekleyen bütün kişisel bildirimler kaldırılır ve sayfa yenilenene dek yenisi kurulmaz.
+    const wipe = async () => {
+      try {
+        const { notifications } = await Notes.getPending(), mine = notifications.filter(n => +n.id === REMINDER_ID || (+n.id > 2000 && +n.id < 4900));
+        if (mine.length) await Notes.cancel({ notifications: mine.map(n => ({ id: n.id })) });
+      } catch {}
+    };
+    window.AyNotes = { clear: () => Promise.race([window.ayNoteQueue.close(wipe), new Promise(r => setTimeout(r, 4000))]) };
+  }
 
   /* ---------- Her çizimden sonra ---------- */
   if (typeof render === 'function') {

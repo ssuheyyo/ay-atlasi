@@ -28,10 +28,9 @@
     list.sort((x, y) => x.t - y.t); cache = { key, list }; return list;
   }
   function momentChart() {
-    const p = typeof profileItem === 'function' ? profileItem()?.data : null;
-    const lat = p ? +p.latitude : 41.0082, lon = p ? +p.longitude : 28.9784, now = new Date();
+    const pl = window.AySkyPlace(), lat = pl.lat, lon = pl.lon, now = new Date();
     const asc = ascendant(now, lat, lon), mc = midheaven(now, lon);
-    return { date: now, points: skyAt(now), asc, mc, first: signIndex(asc), profile: { latitude: lat, longitude: lon }, place: p ? (p.city || '').split(',')[0] : 'İstanbul' };
+    return { date: now, points: skyAt(now), asc, mc, first: signIndex(asc), profile: { latitude: lat, longitude: lon }, place: pl.name };
   }
   let show = false;
   function enhance() {
@@ -39,7 +38,7 @@
     const anchor = document.querySelector('.sky-pro'); if (!anchor || document.querySelector('.moment-card')) return;
     let html = `<div class="card pad moment-card"><div class="ae-head"><h2 class="card-title">◎ Anın haritası</h2><button class="soft-btn" data-mo-toggle>${show ? 'Gizle' : 'Çarkı göster'}</button></div>`;
     if (show && window.AyWheel) { const c = momentChart(); html += `<p class="hint">${e(c.date.toLocaleString('tr-TR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }))} · ${e(c.place)} · yükselen ${e(signText(c.asc))}</p>${window.AyWheel.wheel(c)}`; }
-    try { const fa = futureAspects().slice(0, 14); html += `<h3 class="ap-sub">Önümüzdeki 60 günün gezegen açıları</h3>${fa.map(x => `<p class="ap-dig">${x.a[2]} ${e(x.a[1])} ${x.g} ${x.b[2]} ${e(x.b[1])} <small>${e(x.an)}</small> · <b>${e(x.t.toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))}</b></p>`).join('') || '<p class="hint">Bu aralıkta ana açı yok.</p>'}`; } catch (_) {}
+    try { const fa = futureAspects().filter(x => x.t > Date.now()).slice(0, 14); html += `<h3 class="ap-sub">Önümüzdeki 60 günün gezegen açıları</h3>${fa.map(x => `<p class="ap-dig">${x.a[2]} ${e(x.a[1])} ${x.g} ${x.b[2]} ${e(x.b[1])} <small>${e(x.an)}</small> · <b>${e(x.t.toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))}</b></p>`).join('') || '<p class="hint">Bu aralıkta ana açı yok.</p>'}<p class="hint">Saatler bu cihazın saat dilimine göredir (${e(Intl.DateTimeFormat().resolvedOptions().timeZone)}).</p>`; } catch (_) {}
     anchor.insertAdjacentHTML('afterend', html + '</div>');
   }
   document.addEventListener('click', ev => { if (ev.target.closest('[data-mo-toggle]')) { show = !show; render(); } });

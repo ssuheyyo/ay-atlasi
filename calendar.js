@@ -58,7 +58,7 @@ ${card ? `<img src="${e(card.image)}" alt="" loading="lazy">` : ''}
     const moodCounts = MOODS.map(x => [x, monthKeys.filter(k => moodBy[k] === x[0]).length]).filter(([, n]) => n);
     const cardCount = {};
     Object.entries(dailyBy).filter(([k]) => k.startsWith(`${y}-${String(m + 1).padStart(2, '0')}`)).forEach(([, x]) => { cardCount[x.data.card] = (cardCount[x.data.card] || 0) + 1; });
-    const top = Object.entries(cardCount).sort((a, b) => b[1] - a[1]).slice(0, 3);
+    const top = Object.entries(cardCount).filter(([id]) => deck.some(c => c.id === id)).sort((a, b) => b[1] - a[1]).slice(0, 3);
     const total = monthKeys.length || 1;
 
     // Seçili gün

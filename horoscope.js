@@ -276,6 +276,7 @@ ${body}
   });
   document.addEventListener('change', ev => { if (ev.target.id === 'numDate') { numDate = ev.target.value; render(); } });
 
+  window.AyHoroscopeSign = i => { active = i; if (tab === 'personal') tab = 'day'; };
   window.AY_VIEWS = Object.assign(window.AY_VIEWS || {}, { horoscope: renderHoroscope, numbers: renderNumbers });
   if (typeof navItems !== 'undefined') {
     if (!navItems.some(x => x[0] === 'horoscope')) navItems.splice(1, 0, ['horoscope', '♈', 'Burç yorumları']);

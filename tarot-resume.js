@@ -11,7 +11,7 @@
   // Eski sürümün ortak taslağının sahibi bilinemez: kimseye gösterilmez, 24 saati dolunca silinir.
   try { const o = JSON.parse(localStorage.getItem('ay_tarot_resume') || 'null'); if (o && !(Date.now() - o.at < 24 * 3600e3)) localStorage.removeItem('ay_tarot_resume'); } catch (_) {}
   const TTL = 24 * 3600e3;
-  const FIELDS = ['mode', 'spreadType', 'optA', 'optB', 'stage', 'question', 'note', 'spread', 'selected', 'revealed', 'orient'];
+  const FIELDS = ['mode', 'spreadType', 'optA', 'optB', 'stage', 'question', 'note', 'spread', 'selected', 'revealed', 'orient', 'savedId'];
   const get = () => { try { return JSON.parse(localStorage.getItem(key()) || 'null'); } catch (_) { return null; } };
   const put = (v, k = key()) => { try { v ? localStorage.setItem(k, JSON.stringify(v)) : localStorage.removeItem(k); } catch (_) {} };
   let restored = false, last = '', savedSig = '';
@@ -26,11 +26,12 @@
     restored = false; last = ''; savedSig = '';
   });
 
+  const typed = m => [m.question, m.optA, m.optB].some(x => (x || '').trim());
   function restore() {
     if (restored || typeof mystic === 'undefined') return;
     restored = true;
     const s = get();
-    if (!s || Date.now() - s.at > TTL || !s.m || (s.m.stage === 'ready' && !(s.m.question || '').trim())) return;
+    if (!s || Date.now() - s.at > TTL || !s.m || (s.m.stage === 'ready' && !typed(s.m))) return;
     // Karıştırma animasyonu yarıda kaldıysa desteyi durdurma aşamasından sürdür
     if (s.m.stage === 'shuffling') s.m.stage = 'ready';
     FIELDS.forEach(k => { if (k in s.m) mystic[k] = s.m[k]; });
@@ -47,7 +48,7 @@
     const { m, str } = sig();
     if (str === last) return; last = str;
     if (str === savedSig) { put(null); return; } // kaydedilmiş okuma yeniden saklanmaz
-    if (!busy && !(mystic.question || '').trim()) { put(null); return; }
+    if (!busy && !typed(mystic)) { put(null); return; }
     put({ at: Date.now(), m });
   }
   // Okuma kaydedilince ya da baştan başlanınca temizle
@@ -57,10 +58,11 @@
   });
   // Taslak, okuma gerçekten yazılınca silinir (yer dolu olup kayıt başarısız olursa durur).
   window.addEventListener('ay-data-change', ev => {
-    if (ev.detail?.item?.kind !== 'tarot_reading' || ev.detail.item.deleted || typeof mystic === 'undefined') return;
+    // Yalnızca ekrandaki açılımın kendi kaydı: eski bir okumayı düzenlemek yarım açılımı silmez.
+    if (ev.detail?.item?.kind !== 'tarot_reading' || ev.detail.item.deleted || typeof mystic === 'undefined' || ev.detail.item.id !== mystic.savedId) return;
     savedSig = sig().str; put(null); last = '';
   });
-  document.addEventListener('input', ev => { if (ev.target.id === 'tarotQuestion') setTimeout(snapshot, 0); });
+  document.addEventListener('input', ev => { if (['tarotQuestion', 'tarotNote', 'optA', 'optB'].includes(ev.target.id)) setTimeout(snapshot, 0); });
   // Kart seçimi sayfayı yeniden çizmeden yapılır; seçimden hemen sonra da sakla
   document.addEventListener('click', ev => { if (ev.target.closest('[data-tarot-draw]')) setTimeout(snapshot, 0); });
   if (typeof render === 'function') {

@@ -90,7 +90,8 @@
     let cyc = window.AyMoonbook.cycleAt(now);
     for (let i = 0; i < offset; i++) cyc = window.AyMoonbook.cycleAt(new Date(cyc.start.getTime() - DAY));
     const all = allStars();
-    const stars = all.filter(s => s.date >= cyc.start && s.date < cyc.end);
+    // Kart, not ve okuma Ay Defteri'yle aynı kurala göre döngüye girer.
+    const stars = all.filter(s => ['daily', 'note', 'reading'].includes(s.kind) ? window.AyMoonbook.belongs(s.item, cyc) : s.date >= cyc.start && s.date < cyc.end);
     const lines = links(stars);
     const sel = stars.find(s => s.id === picked);
     const counts = Object.keys(KINDS).map(k => [k, stars.filter(s => s.kind === k).length]).filter(([, n]) => n);
@@ -123,7 +124,7 @@
 <rect width="1000" height="600" fill="url(#constBg)"/>
 ${Array.from({ length: 70 }, (_, i) => { const p = pos(`bg:${cyc.start.getTime()}:${i}`); return `<circle cx="${p.x.toFixed(0)}" cy="${p.y.toFixed(0)}" r="${(hash32('r' + i) % 3) * .4 + .5}" fill="#fff" opacity=".25"/>`; }).join('')}
 ${lines.map(([a, b]) => `<line x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" stroke="#e5c486" stroke-width="1.2" opacity=".3"/>`).join('')}
-${stars.map(s => `<g class="const-star ${s.id === picked ? 'picked' : ''}" data-const-star="${e(s.id)}" tabindex="0" role="button" aria-label="${e(KINDS[s.kind].label)} · ${e(nice(s.date))}">${shape(s)}<circle cx="${s.x}" cy="${s.y}" r="22" fill="transparent"/></g>`).join('')}
+${stars.map(s => `<g class="const-star ${s.id === picked ? 'picked' : ''}" data-const-star="${e(s.id)}" tabindex="0" role="button" aria-label="${e(KINDS[s.kind].label)} · ${e(nice(s.date))}">${shape(s)}<circle class="const-hit" cx="${s.x}" cy="${s.y}" r="22" fill="transparent"/></g>`).join('')}
 </svg>
 <div class="const-legend">${counts.length ? counts.map(([k, n]) => `<span><i style="background:${KINDS[k].color}"></i>${KINDS[k].label} · ${n}</span>`).join('') : ''}<span class="const-total">${stars.length} anlamlı an</span></div>
 ${detail}
@@ -135,6 +136,15 @@ ${detail}
     if (st) { picked = picked === st.dataset.constStar ? null : st.dataset.constStar; render(); return; }
     const mv = event.target.closest('[data-const-move]');
     if (mv) { offset = Math.max(0, offset + Number(mv.dataset.constMove)); picked = null; render(); }
+  });
+  // Klavye: yıldızda Enter ya da Boşluk tıklama yerine geçer; çizimden sonra odak aynı yıldızda kalır.
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    const st = event.target.closest?.('[data-const-star]'); if (!st) return;
+    event.preventDefault();
+    const id = st.dataset.constStar;
+    picked = picked === id ? null : id; render();
+    [...document.querySelectorAll('[data-const-star]')].find(x => x.dataset.constStar === id)?.focus();
   });
 
   window.AY_VIEWS = Object.assign(window.AY_VIEWS || {}, { constellation: renderConstellation });

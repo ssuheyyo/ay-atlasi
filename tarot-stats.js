@@ -11,8 +11,9 @@
   function stats() {
     const reads = live('tarot_reading'), dailies = live('daily_card');
     const count = {}, revs = { up: 0, rev: 0 };
-    reads.forEach(r => r.data.cards.forEach(id => { count[id] = (count[id] || 0) + 1; (r.data.reversed || []).includes(id) ? revs.rev++ : revs.up++; }));
+    reads.forEach(r => r.data.cards.forEach(id => { count[id] = (count[id] || 0) + 1; (Array.isArray(r.data.reversed) ? r.data.reversed : []).includes(id) ? revs.rev++ : revs.up++; }));
     dailies.forEach(d => { count[d.data.card] = (count[d.data.card] || 0) + 1; revs.up++; });
+    Object.keys(count).forEach(id => { if (!deck.some(c => c.id === id)) delete count[id]; });
     const total = Object.values(count).reduce((a, b) => a + b, 0);
     if (!total) return '';
     const top = Object.entries(count).sort((a, b) => b[1] - a[1]).slice(0, 5);

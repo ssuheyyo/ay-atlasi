@@ -73,13 +73,21 @@
   }
   const entryFor = id => (typeof state !== 'undefined' ? state.items.find(x => x.id === id && !x.deleted) : null);
 
+  // Kayıt bu döngüye mi ait? Anı biliniyorsa o an; yoksa yeni ayın günü yeni döngüden sayılır.
+  function belongs(x, cycle) {
+    const at = Number.isFinite(x.data?.at) ? x.data.at : x.data?.date ? null : x.updated * 1000;
+    return at !== null ? at >= cycle.start.getTime() && at < cycle.end.getTime() : x.data.date >= iso(cycle.start) && x.data.date < iso(cycle.end);
+  }
+
   /* ---------- Sayfa ---------- */
   let openPhase = null;      // kullanıcının açtığı evre (varsayılan: şu anki)
+  let seenCycle = null;      // en son çizilen döngü; değişince açık evre sıfırlanır
   let viewCycle = null;      // arşivden açılan eski döngü kimliği
 
   function renderMoonbook() {
     const now = new Date();
     const cur = cycleAt(now);
+    if (seenCycle !== cur.id) { if (seenCycle && !viewCycle) openPhase = null; seenCycle = cur.id; }
     const seen = viewCycle ? cycleOf(viewCycle) : null;
     if (!seen) viewCycle = null;
     const cycle = !seen ? cur : Math.abs(seen.start - cur.start) < DAY ? cur : Object.assign(seen, { current: 3, progress: 1 });
@@ -88,7 +96,7 @@
     const entry = inArchive ? entryFor(viewCycle) : curEntry;
     const entryId = inArchive ? viewCycle : curId;
     const data = entry?.data || {};
-    const active = openPhase ?? cycle.current;
+    const active = openPhase !== null && openPhase <= cycle.current ? openPhase : cycle.current;
 
     const markers = PHASES.map((p, i) => {
       const reached = i <= cycle.current;
@@ -108,7 +116,7 @@ ${p.qs.map(([k, q]) => `<div class="form-field"><label for="mb-${k}">${e(q)}</la
 </form></div>`;
 
     // Döngü içindeki günün kartları ve okumalar
-    const inCycle = x => { if (x.data?.date) return x.data.date >= iso(cycle.start) && x.data.date < iso(cycle.end); const d = new Date(x.updated * 1000); return d >= cycle.start && d < cycle.end; };
+    const inCycle = x => belongs(x, cycle);
     const dailies = live('daily_card').filter(inCycle).sort((a, b) => a.data.date.localeCompare(b.data.date));
     const readings = live('tarot_reading').filter(inCycle);
     const notes = dailies.filter(x => x.data.note).length;
@@ -154,6 +162,9 @@ ${isPast ? '' : '<label class="motion-setting mb-remind"><input id="mbRemind" ty
     const form = event.target, key = form.dataset.mbKey;
     // Kimlik formun çizildiği andaki döngüdendir; yazarken yeni ay geçse de yanlış sayfaya gitmez.
     const id = form.dataset.mbId;
+    // O evre kendi döngüsünde başlamış olmalı (ekran eski kalmış olabilir).
+    const own = cycleOf(id), phase = PHASES.findIndex(p => p.key === key);
+    if (phase < 0 || (own && own.times[phase] > new Date())) { toast('Bu evre henüz başlamadı.'); render(); return; }
     const entry = entryFor(id);
     const values = Object.fromEntries(new FormData(form));
     Object.keys(values).forEach(k => { values[k] = String(values[k]).trim(); });
@@ -165,15 +176,17 @@ ${isPast ? '' : '<label class="motion-setting mb-remind"><input id="mbRemind" ty
   /* ---------- Evre hatırlatmaları (yalnız uygulama) ---------- */
   const cap = window.Capacitor;
   const Notes = cap?.isNativePlatform?.() ? cap.registerPlugin('LocalNotifications') : null;
-  async function scheduleMoon(on) {
-    if (!Notes) return true;
+  const scheduleMoon = on => Notes ? window.ayNoteQueue(ok => planMoon(on, ok)) : Promise.resolve(true);
+  // Ayar, sırası gelince etkin kutudan okunur.
+  const reschedule = async () => { if (Notes) try { await window.ayNoteQueue(async ok => { const { settings } = await window.localApi('settings'); if (ok()) await planMoon(!!settings.moon_reminders, ok); }); } catch {} };
+  async function planMoon(on, ok) {
     const ids = [2001, 2002, 2003, 2004, 2005, 2006, 2007, 2008];
     try {
       await Notes.cancel({ notifications: ids.map(id => ({ id })) });
       if (!on) return true;
       let perm = await Notes.checkPermissions();
       if (perm.display !== 'granted') perm = await Notes.requestPermissions();
-      if (perm.display !== 'granted') return false;
+      if (perm.display !== 'granted' || !ok()) return false;
       const now = new Date(), list = [];
       let c = cycleAt(now);
       for (let k = 0; k < 2 && list.length < 8; k++) {
@@ -188,14 +201,15 @@ ${isPast ? '' : '<label class="motion-setting mb-remind"><input id="mbRemind" ty
   }
   document.addEventListener('change', async event => {
     if (event.target.id !== 'mbRemind') return;
-    const on = event.target.checked;
+    const on = event.target.checked, owner = window.ayStorageUser();
     const ok = await scheduleMoon(on);
+    if (window.ayStorageUser() !== owner) return; // beklerken hesap değişti: ayar yeni hesaba yazılmaz
     const { settings } = await window.localApi('settings', { moon_reminders: on && ok });
     state.settings = settings; render();
     if (on && ok) toast('Yeni ay, dördünler ve dolunayda hatırlatacağım ☾');
     if (on && !ok && Notes) toast('Bildirim izni verilmedi.');
   });
-  if (Notes) setTimeout(() => { try { if (state.settings.moon_reminders) scheduleMoon(true); } catch {} }, 3000);
+  if (Notes) setTimeout(reschedule, 3000);
 
   /* ---------- Kayıt: menü, sekme, sayfa ---------- */
   window.AY_VIEWS = Object.assign(window.AY_VIEWS || {}, { moonbook: renderMoonbook });
@@ -208,5 +222,5 @@ ${isPast ? '' : '<label class="motion-setting mb-remind"><input id="mbRemind" ty
     const baseNav = navigate;
     navigate = function (view) { if (view !== 'moonbook') { viewCycle = null; openPhase = null; } return baseNav.apply(this, arguments); };
   }
-  window.AyMoonbook = { cycleAt, cycleOf, PHASES };
+  window.AyMoonbook = { cycleAt, cycleOf, PHASES, belongs, reschedule };
 })();

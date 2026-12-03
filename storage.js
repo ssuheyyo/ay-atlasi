@@ -3,6 +3,37 @@
   const KEY = 'ay-atlasi-v1';
   const OLD_KEY = 'lunara-defter-v1';
   let activeKey = KEY;
+  // crypto.randomUUID iOS 15.4'ten önce yok.
+  window.ayUuid = () => {
+    if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+    const b = crypto.getRandomValues(new Uint8Array(16)); b[6] = b[6] & 15 | 64; b[8] = b[8] & 63 | 128;
+    const h = [...b].map(x => x.toString(16).padStart(2, '0')).join('');
+    return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+  };
+  // Yedekten gelen kaydın gövdesi: türünün vazgeçilmez alanları yerinde mi? Bozuk satır sağlam kaydı ezmesin.
+  const isDay = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(Date.parse(v));
+  const isZone = z => { try { new Intl.DateTimeFormat('en', { timeZone: z }); return true; } catch (_) { return false; } };
+  const MUST = {
+    daily_card: d => isDay(d.date) && typeof d.card === 'string',
+    tarot_reading: d => Array.isArray(d.cards) && d.cards.every(x => typeof x === 'string') && (d.date === undefined || isDay(d.date)) && ['positions', 'reversed'].every(k => d[k] === undefined || Array.isArray(d[k])),
+    birth_profile: d => isDay(d.date) && (!!d.unknownTime || /^([01]?\d|2[0-3]):[0-5]\d/.test(d.time)) && !!d.timezone && isZone(d.timezone) && ['latitude', 'longitude'].every(k => d[k] === undefined || d[k] === null || (typeof d[k] !== 'object' && Number.isFinite(Number(d[k])))), person: d => isDay(d.date), mood: d => isDay(d.date),
+    dream: d => typeof d.text === 'string' && (!d.date || isDay(d.date)) && (d.tags === undefined || Array.isArray(d.tags)),
+    future_letter: d => isDay(d.openOn) && typeof d.body === 'string'
+  };
+  const TEXTS = ['question', 'note', 'title', 'text', 'body', 'name', 'city'];
+  function validData(kind, d) {
+    if (!d || typeof d !== 'object' || Array.isArray(d)) return false;
+    if (TEXTS.some(k => d[k] !== undefined && d[k] !== null && typeof d[k] !== 'string')) return false;
+    return !MUST[kind] || MUST[kind](d);
+  }
+  // Yedekteki ayarlardan yalnız tanınan ve türü doğru olanlar alınır.
+  const plain = v => !!v && typeof v === 'object' && !Array.isArray(v), bool = v => typeof v === 'boolean', str = v => typeof v === 'string';
+  const SETTINGS = {
+    display_name: str, theme: str, house_system: str, rulership: str, zodiac: str, reminder_time: v => str(v) && /^([01]\d|2[0-3]):[0-5]\d$/.test(v), star_density: Number.isFinite,
+    motion: bool, reversed_cards: bool, onboarded: bool, onboard_resume: bool, reminder_on: bool, moon_reminders: bool, event_reminders: bool, transit_reminders: bool,
+    fav_readings: v => Array.isArray(v) && v.every(str), academy_best: v => plain(v) && Object.values(v).every(Number.isFinite), reading_reviews: plain
+  };
+  const validSettings = s => Object.fromEntries(Object.entries(s).filter(([k, v]) => Object.prototype.hasOwnProperty.call(SETTINGS, k) && SETTINGS[k](v)));
   const keyOf = uid => uid ? `${KEY}-user-${uid}` : KEY;
 
   /* Kalıcı saklama (yalnız uygulamada). Tarayıcı belleği (localStorage) iOS'ta yer
@@ -36,6 +67,12 @@
   })();
   window.ayStorageReady = restored;
   window.setAyStorageUser = uid => { const next = keyOf(uid); if (next === activeKey) return; activeKey = next; window.dispatchEvent(new CustomEvent('ay-account-change')); };
+  /* Bildirim planları tek sırada yürür. Beklerken (ör. izin sorusu) hesap değişirse ok() yanlış olur:
+   * önceki hesabın planı kurulmaz, sıradaki iş etkin kutuya göre yeniden kurar. */
+  let notes = Promise.resolve(), closed = false;
+  window.ayNoteQueue = job => { const owner = activeKey, p = notes.then(() => closed ? false : job(() => !closed && owner === activeKey)); notes = p.catch(() => {}); return p; };
+  // Çıkış: yeni plan kurulmaz; son iş, sıradaki her şey bittikten sonra çalışır.
+  window.ayNoteQueue.close = last => { closed = true; return Promise.all([last(), notes.then(last)]); };
   window.ayStorageUser = () => activeKey === KEY ? null : activeKey.slice(KEY.length + 6);
   window.peekAyGuestData = () => { try { return JSON.parse(localStorage.getItem(KEY) || localStorage.getItem(OLD_KEY) || 'null'); } catch (_) { return null; } };
   function read(activeKey) {
@@ -69,7 +106,7 @@
     }
     if (path === 'item') {
       if (!body || !body.kind || typeof body.data !== 'object') throw Error('Geçersiz kayıt');
-      const item = { id: body.id || crypto.randomUUID(), kind: body.kind, data: body.data, updated: Date.now() / 1000, deleted: false };
+      const item = { id: body.id || window.ayUuid(), kind: body.kind, data: body.data, updated: Date.now() / 1000, deleted: false };
       const index = db.items.findIndex(x => x.id === item.id);
       if (index < 0) db.items.push(item); else db.items[index] = item;
       write(db); changed({ type: 'item', item }); return { item };
@@ -80,18 +117,22 @@
       return { ok: true };
     }
     if (path === 'export') return { format: 'ay-atlasi-1', exported: new Date().toISOString(), ...db };
-    if (path === 'import') {
+    // 'restore': kullanıcının seçtiği yedek dosyası; satırlar denetlenir. 'import': uygulamanın kendi aktarımı (eşitleme, misafir).
+    if (path === 'import' || path === 'restore') {
+      const strict = path === 'restore'; let skipped = 0;
       if (!['ay-atlasi-1', 'lunara-defter-1', 'piksel-defter-1'].includes(body?.format) || !Array.isArray(body.items)) throw Error('Desteklenmeyen yedek dosyası');
       let merged = 0;
       for (let item of body.items) {
-        if (!item || typeof item.id !== 'string' || typeof item.kind !== 'string' || typeof item.data !== 'object' || (!item.data && !item.deleted)) continue;
+        if (!item || typeof item.id !== 'string' || typeof item.kind !== 'string' || (strict ? (item.deleted !== undefined && typeof item.deleted !== 'boolean') || (!item.deleted && !validData(item.kind, item.data)) : typeof item.data !== 'object' || (!item.data && !item.deleted))) { skipped++; continue; }
+        if (strict && !Number.isFinite(item.updated)) item = { ...item, updated: 0 };
         if (item.deleted) item = { ...item, data: {} }; // eski yedekteki silinmiş metin geri gelmesin
         const index = db.items.findIndex(x => x.id === item.id);
         if (index < 0) { db.items.push(item); merged++; }
         else if ((item.updated || 0) > (db.items[index].updated || 0)) { db.items[index] = item; merged++; }
       }
-      if (body.settings && typeof body.settings === 'object' && (body.settingsUpdated || 0) >= (db.settingsUpdated || 0)) { Object.assign(db.settings, body.settings); db.settingsUpdated = body.settingsUpdated || Date.now(); }
-      write(db); changed({ type: 'import' }); return { merged };
+      const when = strict && !Number.isFinite(body.settingsUpdated) ? 0 : body.settingsUpdated || 0;
+      if (body.settings && typeof body.settings === 'object' && when >= (db.settingsUpdated || 0)) { const got = strict ? validSettings(body.settings) : body.settings; if (!strict || Object.keys(got).length) { Object.assign(db.settings, got); db.settingsUpdated = when || Date.now(); } }
+      write(db); changed({ type: 'import' }); return { merged, skipped };
     }
     throw Error('Bilinmeyen işlem: ' + path);
   }

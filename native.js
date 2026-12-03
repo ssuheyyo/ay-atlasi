@@ -228,7 +228,7 @@
     document.body.inert = true;
     if (typeof state !== 'undefined') state.items = [];
     document.getElementById('content')?.replaceChildren();
-    const swept = window.AyTransitNotes?.clear();
+    const swept = Promise.all([window.AyTransitNotes?.clear(), window.AyNotes?.clear()]);
     if (readAccount()?.uid === uid) { writeAccount(null); setGuest(false); }
     cloud.user = null;
     return swept; // yeniden yüklemeden önce beklenir

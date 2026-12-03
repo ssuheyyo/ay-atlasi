@@ -17,8 +17,11 @@
 
   function place() {
     const p = typeof profileItem === 'function' ? profileItem()?.data : null;
-    return p ? { lat: +p.latitude, lon: +p.longitude, name: (p.city || '').split(',')[0] || 'Doğum yerin' } : { lat: 41.0082, lon: 28.9784, name: 'İstanbul' };
+    const has = v => v !== null && v !== undefined && v !== '' && Number.isFinite(+v);
+    return p && has(p.latitude) && has(p.longitude) ? { lat: +p.latitude, lon: +p.longitude, name: (p.city || '').split(',')[0] || 'Doğum yerin' } : { lat: 41.0082, lon: 28.9784, name: 'Örnek konum: İstanbul', sample: true };
   }
+  window.AySkyPlace = place;
+  const zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'cihaz saati';
   function riseSet(body, obs, dir, from) { try { return window.Astronomy.SearchRiseSet(window.Astronomy.Body[body], obs, dir, from, 1.2)?.date || null; } catch { return null; } }
 
   function hours() {
@@ -55,7 +58,7 @@
     const z = d => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
     const esc = s => String(s).replace(/[\\,;]/g, m => '\\' + m).replace(/\n/g, '\\n');
     const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Ay Atlasi//Gok olaylari//TR', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Ay Atlası · Gök olayları'];
-    list.forEach((x, i) => { lines.push('BEGIN:VEVENT', `UID:ay-atlasi-${x.type}-${x.date.getTime()}-${i}@ay-atlasi`, `DTSTAMP:${z(new Date())}`, `DTSTART:${z(x.date)}`, `DTEND:${z(new Date(x.date.getTime() + 3600e3))}`, `SUMMARY:${esc(x.title)}`, `DESCRIPTION:${esc(x.text)}`, 'END:VEVENT'); });
+    list.forEach(x => { lines.push('BEGIN:VEVENT', `UID:ay-atlasi-${x.type}-${x.body || 'ay'}-${x.type === 'ingress' ? x.sign : 'x'}-${new Date(Math.round((x.ref || x.date) / 6e4) * 6e4).toISOString().slice(0, 10)}@ay-atlasi`, `DTSTAMP:${z(new Date())}`, `DTSTART:${z(x.date)}`, `DTEND:${z(new Date(x.date.getTime() + 3600e3))}`, `SUMMARY:${esc(x.title)}`, `DESCRIPTION:${esc(x.text)}`, 'END:VEVENT'); });
     lines.push('END:VCALENDAR');
     return lines.join('\r\n');
   }
@@ -81,8 +84,9 @@
     return `<div class="card pad sky-pro"><div class="eyebrow">GÜNÜN SAATLERİ · ${e(h.pl.name.toLocaleUpperCase('tr-TR'))}</div>
 <div class="mt-stats"><div><b>${t(h.rise)} / ${t(h.set)}</b><small>Güneş doğuş / batış</small></div><div><b>${t(h.moonRise)} / ${t(h.moonSet)}</b><small>Ay doğuş / batış</small></div>${h.dayRuler ? `<div><b>${h.dayRuler[2]} ${e(h.dayRuler[1])}</b><small>Günün gezegeni</small></div>` : ''}${cur ? `<div><b>${cur.r[2]} ${e(cur.r[1])} saati</b><small>Şu an · ${t(cur.s)}–${t(cur.en)}</small></div>` : ''}</div>
 ${h.polar ? '<p class="ae-warn">Bu konumda bugün Güneş doğmuyor ya da batmıyor (kutup günü/gecesi); gezegen saatleri hesaplanamaz.</p>' : `<details class="sp-hours"><summary>24 gezegen saati</summary><div class="sp-grid">${h.list.map(x => `<div class="${x === cur ? 'now' : ''} ${x.day ? 'day' : 'night'}"><b>${x.r[2]} ${e(x.r[1])}</b><small>${t(x.s)}–${t(x.en)}</small><span>${e(HOUR_TXT[x.r[0]])}</span></div>`).join('')}</div><p class="hint">Gezegen saatleri eşit saat değildir: gündüz ve gece ayrı ayrı 12'ye bölünür. Sıra geleneksel Kaldani düzenidir.</p></details>`}
+<p class="hint">Saatler bu cihazın saat dilimine göredir (${e(zone())}).${h.pl.sample ? ' Kendi yerin için <button class="link-btn" data-nav="natal">doğum haritanı ekle ↗</button>' : ''}</p>
 <div class="ob-choice"><button class="soft-btn" data-sp-eph>${showEph ? 'Efemerisi gizle' : '▤ 30 günlük efemeris'}</button><button class="soft-btn" data-sp-ics>⇩ Gök olaylarını takvime ekle</button></div>
-${eph ? `<div class="ag-wrap"><table class="sp-eph"><thead><tr><th>Tarih (UT)</th>${eph.P.map(p => `<th title="${e(p[1])}">${p[2]}</th>`).join('')}</tr></thead><tbody>${eph.rows.map(r => `<tr><td>${r.date.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' })}</td>${r.lons.map((l, k) => `<td class="${r.retro[k] ? 'rx' : ''}">${signs[signIndex(l)][1]}︎${Math.floor(l % 30)}°${String(Math.floor((l % 1) * 60)).padStart(2, '0')}${r.retro[k] ? 'ℛ' : ''}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : ''}
+${eph ? `<div class="ag-wrap"><table class="sp-eph"><thead><tr><th>Tarih (UT)</th>${eph.P.map(p => `<th title="${e(p[1])}">${p[2]}</th>`).join('')}</tr></thead><tbody>${eph.rows.map(r => `<tr><td>${r.date.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', timeZone: 'UTC' })}</td>${r.lons.map((l, k) => `<td class="${r.retro[k] ? 'rx' : ''}">${signs[signIndex(l)][1]}︎${Math.floor(l % 30)}°${String(Math.floor((l % 1) * 60)).padStart(2, '0')}${r.retro[k] ? 'ℛ' : ''}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : ''}
 </div>`;
   }
 

@@ -13,7 +13,7 @@
     navigate = function (view) { if (typeof state !== 'undefined' && state.view !== view && !navigate._back) history.push(state.view); if (history.length > 30) history.shift(); return base.apply(this, arguments); };
   }
   App.addListener('backButton', () => {
-    const modal = document.querySelector('#searchModal, #shareModal, #gisModal, #onboard');
+    const modal = document.querySelector('#searchModal, #shareModal, #gisModal, #physModal, #onboard');
     if (modal) { if (modal.id !== 'onboard') modal.remove(); return; }
     if (document.querySelector('.atlas-overlay') && typeof featureState !== 'undefined' && featureState.libraryCard) { featureState.libraryCard = null; render(); return; }
     if (document.body.classList.contains('menu-open')) { document.getElementById('menuToggle')?.click(); return; }

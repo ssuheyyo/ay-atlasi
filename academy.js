@@ -80,7 +80,7 @@
   const rnd = n => { const b = new Uint32Array(1); crypto.getRandomValues(b); return b[0] % n; };
   const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   function makeQuestion(topic) {
-    const opts = (right, pool) => shuffle([right, ...shuffle(pool.filter(x => x !== right)).slice(0, 3)]);
+    const opts = (right, pool) => shuffle([right, ...shuffle([...new Set(pool)].filter(x => x !== right)).slice(0, 3)]);
     if (topic === 'element') { const i = rnd(12); return { q: `${signs[i][0]} hangi elementtedir?`, a: signs[i][2], o: opts(signs[i][2], ['ateş', 'toprak', 'hava', 'su']) }; }
     if (topic === 'modality') { const i = rnd(12); return { q: `${signs[i][0]} burcunun niteliği nedir?`, a: signs[i][3], o: shuffle(['Öncü', 'Sabit', 'Değişken']) }; }
     if (topic === 'ruler') { const i = rnd(12); return { q: `${signs[i][0]} burcunun (modern) yöneticisi hangisidir?`, a: SIGN[i][0], o: opts(SIGN[i][0], SIGN.map(x => x[0])) }; }
@@ -100,7 +100,7 @@
     if (!quiz) return `<p>Her test 10 sorudan oluşur ve her seferinde yeniden üretilir.</p><div class="ac-topics">${TOPICS.map(([k, l]) => `<button class="today-action" data-ac-quiz="${k}"><span class="ta-glyph">✦</span><b>${e(l)}</b><small>${best[k] !== undefined ? `En iyi: ${best[k]}/10` : 'Henüz denenmedi'}</small></button>`).join('')}</div>`;
     if (quiz.i >= quiz.qs.length) return `<div class="ac-result"><span class="ay-seal big fresh"></span><h2 class="card-title">${quiz.score}/10</h2><p>${quiz.score >= 9 ? 'Muhteşem! Gökyüzünü avucunun içi gibi biliyorsun.' : quiz.score >= 6 ? 'Çok iyi gidiyorsun; birkaç tur daha ve usta olacaksın.' : 'Güzel bir başlangıç. Ansiklopediye göz atıp tekrar dene.'}</p><div class="ob-choice"><button class="primary-btn" data-ac-quiz="${quiz.topic}">↻ Yeni test</button><button class="soft-btn" data-ac-back>Konulara dön</button></div></div>`;
     const q = quiz.qs[quiz.i];
-    return `<div class="ac-quiz"><div class="eyebrow">SORU ${quiz.i + 1} / 10 · DOĞRU ${quiz.score}</div><h2 class="ac-q">${e(q.q)}</h2><div class="ac-opts">${q.o.map(o => `<button class="soft-btn ac-opt ${quiz.answered ? (o === q.a ? 'right' : o === quiz.answered ? 'wrong' : '') : ''}" data-ac-ans="${e(o)}" ${quiz.answered ? 'disabled' : ''}>${e(o)}</button>`).join('')}</div>${quiz.answered ? `<button class="primary-btn" data-ac-next>${quiz.i === 9 ? 'Sonucu gör' : 'Sonraki soru →'}</button>` : ''}</div>`;
+    return `<div class="ac-quiz"><div class="eyebrow">SORU ${quiz.i + 1} / 10 · DOĞRU ${quiz.score}</div><h2 class="ac-q">${e(q.q)}</h2><div class="ac-opts">${q.o.map(o => `<button class="soft-btn ac-opt ${quiz.answered ? (o === q.a ? 'right' : o === quiz.answered ? 'wrong' : '') : ''}" data-ac-ans="${e(o)}" ${quiz.answered ? 'disabled' : ''}>${e(o)}</button>`).join('')}</div>${quiz.answered ? `<button class="primary-btn" data-ac-next>${quiz.i === 9 ? 'Sonucu gör' : 'Sonraki soru →'}</button>` : ''}<div class="ac-leave"><button class="link-btn" data-ac-back>← Konulara dön</button></div></div>`;
   }
 
   let tab = 'atlas';
@@ -127,7 +127,7 @@ ${tab === 'atlas' ? `<div class="atlas-filters ac-sec">${S.map(([k, l]) => `<but
     }
   });
 
-  window.AyAcademyTab = t => { tab = t; };
+  window.AyAcademyTab = (t, sec, planet) => { tab = t; if (sec) section = sec; if (planet) openPlanet = planet; };
   window.AY_VIEWS = Object.assign(window.AY_VIEWS || {}, { academy: renderAcademy });
   if (typeof navItems !== 'undefined' && !navItems.some(x => x[0] === 'academy')) {
     const i = navItems.findIndex(x => x[0] === 'symbols');

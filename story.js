@@ -108,7 +108,7 @@
     const ids = mystic.selected;
     const q = mystic.question?.trim();
     const sp = typeof spreadOf === 'function' ? spreadOf() : null;
-    const body = ids.map((id, i) => `${sp ? sp.positions[i][0] + ': ' : ''}${deck.find(x => x.id === id).name}`).join(' · ');
+    const body = ids.map((id, i) => `${sp ? sp.positions[i][0] + ': ' : ''}${deck.find(x => x.id === id).name}${mystic.orient?.[id] ? ' (ters)' : ''}`).join(' · ');
     const blob = await draw({ cards: ids, title: q || (sp ? sp.name : 'Tarot okumam'), subtitle: `${sp ? sp.name + ' · ' : ''}${dateLine()}`, body, question: '' });
     await deliver(blob, 'ay-atlasi-okuma.jpg');
   }
