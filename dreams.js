@@ -44,9 +44,16 @@ ${syms.length ? `<h3 class="ap-sub">Rüyandaki semboller</h3>${syms.map(k => `<p
     if (!v.date || !v.text.trim()) { toast('Rüyanın tarihini ve metnini yaz.'); return; }
     const tags = [...new Set((v.tags || '').split(/[\s,]+/).map(x => x.replace(/^#/, '').trim().toLocaleLowerCase('tr-TR')).filter(Boolean))].slice(0, 8);
     let moon = ''; try { const dt = new Date(v.date + 'T03:00:00'); const pts = skyAt(dt); moon = `${moonPhase(pts).name} · Ay ${signs[signIndex(pts[1].lon)][0]}'da`.replace("'da", (window.AY_SIGN_LOC?.[signIndex(pts[1].lon)] || '').replace(/^[^']+/, '')); } catch (_) {}
-    try { await save('dream', { date: v.date, title: v.title.trim(), text: v.text.trim(), tags, moon }); } catch (error) { toast(error.message); return; }
+    try { await save('dream', { date: v.date, title: v.title.trim(), text: v.text.trim(), tags, moon }); } catch (error) { window.AyRescue?.(ev.target, error); return; }
     writing = false; render(); toast('Rüyan Düş Defteri\'ne yazıldı ☾');
   });
+  const tagSeen = [];
+  window.AY_PLACE = Object.assign(window.AY_PLACE || {}, { dreams: {
+    // Etiket kişisel metindir: geçmişe adı değil, yalnız bu açılışta geçerli sırası yazılır.
+    get: () => { if (tagF && !tagSeen.includes(tagF)) tagSeen.push(tagF); return { t: tagF ? tagSeen.indexOf(tagF) : null }; },
+    set: v => { tagF = tagSeen[v?.t] || null; },
+    el: v => [...document.querySelectorAll('[data-dr-del]')].find(b => b.dataset.drDel === v.id)?.closest('.dr-item')
+  } });
   window.AY_VIEWS = Object.assign(window.AY_VIEWS || {}, { dreams: renderDreams });
   if (typeof navItems !== 'undefined' && !navItems.some(x => x[0] === 'dreams')) { const i = navItems.findIndex(x => x[0] === 'futureletter'); navItems.splice(i + 1, 0, ['dreams', '☾', 'Düş Defteri']); }
 })();

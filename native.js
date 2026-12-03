@@ -359,8 +359,8 @@
       try {
         const uid = cloud.user?.uid;
         document.body.inert = true;
-        await window.AySync.deleteAccount();
-        const swept = leave(uid);
+        let swept;
+        await window.AySync.deleteAccount(() => { swept = leave(uid); });
         try { if (isNative && configured) { await initialize(); await SocialLogin.logout({ provider: 'google' }); } } catch {}
         await swept;
         location.reload();

@@ -45,6 +45,18 @@
   const toRow = (item, uid) => ({ user_id: uid, id: item.id, kind: item.kind, data: item.data, updated: item.updated || 0, deleted: !!item.deleted });
   const fromRow = row => ({ id: row.id, kind: row.kind, data: row.data, updated: row.updated, deleted: row.deleted });
 
+  // Aynı günün iki ayrı çekimi: ilk çekilen kart + iki not. Aynı çekimse null (son yazan kazanır).
+  function oneCard(a, b) {
+    if (!a || !b || a.deleted || b.deleted || a.kind !== 'daily_card' || b.kind !== 'daily_card') return null;
+    const key = x => [Number(x.data.at) || 0, String(x.data.card)], [x, y] = [key(a), key(b)];
+    if (x[0] === y[0] && x[1] === y[1]) return null;
+    const [first, other] = x[0] < y[0] || (x[0] === y[0] && x[1] < y[1]) ? [a, b] : [b, a];
+    const n = first.data.note || '', m = other.data.note || '';
+    const has = (x, y) => `\n${x}\n`.includes(`\n${y}\n`); // aynı satırlar iki kez yazılmasın
+    const note = !m || has(n, m) ? n : !n || has(m, n) ? m : `${n}\n${m}`;
+    return { ...first, data: { ...first.data, ...(note ? { note } : {}) }, updated: Math.max(Date.now() / 1000, (a.updated || 0) + 0.001, (b.updated || 0) + 0.001) };
+  }
+
   async function allRemoteVersions(uid) {
     const out = [];
     for (let from = 0; ; from += PAGE) {
@@ -74,6 +86,18 @@
         const upload = local.items.filter(i => !remoteMap.has(i.id) || (i.updated || 0) > remoteMap.get(i.id));
         const downloadIds = remote.filter(r => !localMap.has(r.id) || (r.updated || 0) > (localMap.get(r.id).updated || 0)).map(r => r.id);
 
+        // Günün kartı iki cihazda ayrı ayrı çekildiyse ilk çekilen kalır, iki notun ikisi de korunur.
+        const clash = upload.filter(i => i.kind === 'daily_card' && !i.deleted && remoteMap.has(i.id)).map(i => i.id), joined = new Map();
+        for (let i = 0; i < clash.length; i += CHUNK) {
+          const { data, error } = await sb.from('items').select('id,kind,data,updated,deleted').eq('user_id', uid).in('id', clash.slice(i, i + CHUNK));
+          if (stop()) return;
+          if (error) throw error;
+          const cur = new Map((await box('export')).items.map(x => [x.id, x])); // beklerken yazılan not da sayılsın
+          for (const r of data) { const m = oneCard(cur.get(r.id), fromRow(r)); if (m) joined.set(m.id, m); }
+        }
+        upload.forEach((x, i) => { if (joined.has(x.id)) upload[i] = joined.get(x.id); });
+        if (joined.size) await box('import', { format: 'ay-atlasi-1', items: [...joined.values()] });
+
         for (let i = 0; i < upload.length; i += CHUNK) {
           const { error } = await sb.from('items').upsert(upload.slice(i, i + CHUNK).map(x => toRow(x, uid)));
           if (stop()) return;
@@ -86,7 +110,14 @@
           if (error) throw error;
           downloaded.push(...data.map(fromRow));
         }
+        const now = new Map((await box('export')).items.map(x => [x.id, x])), back = [];
+        downloaded.forEach((x, i) => { const m = oneCard(now.get(x.id), x); if (m) { downloaded[i] = m; back.push(m); } });
         if (downloaded.length) await box('import', { format: 'ay-atlasi-1', items: downloaded });
+        if (back.length) {
+          const { error } = await sb.from('items').upsert(back.map(x => toRow(x, uid)));
+          if (stop()) return;
+          if (error) throw error;
+        }
 
         // Ayarlar (tema, yıldız yoğunluğu, ad ...): tek satır, yine yeni olan kazanır.
         const { data: rs, error: se } = await sb.from('user_settings').select('settings,updated').eq('user_id', uid).maybeSingle();
@@ -107,7 +138,7 @@
         try { localStorage.setItem(LAST_KEY, String(state.lastSync)); } catch {}
         set('ok');
         // Buluttan yeni bir şey geldiyse ekranı yeniden çiz (açık sayfa güncellensin).
-        if (downloaded.length || settingsChanged) window.refreshAyState?.();
+        if (downloaded.length || joined.size || settingsChanged) window.refreshAyState?.();
       } catch (error) {
         if (!stop()) set(navigator.onLine === false ? 'offline' : 'error', message(error));
       }
@@ -132,6 +163,7 @@
     if (!sb || !uid || d.user !== uid) return;
     if (running) { again = true; return; } // süren tur eski hâli gönderebilir; bitince yeniden bak
     try {
+      if (d.type === 'item' && d.item.kind === 'daily_card') { syncNow(); return; } // önce buluttaki kartla karşılaştır
       if (d.type === 'item') {
         const { error } = await sb.from('items').upsert(toRow(d.item, uid)); if (error) throw error;
       } else if (d.type === 'settings') {
@@ -144,6 +176,12 @@
     } catch (error) { if (uid === userId) set(navigator.onLine === false ? 'offline' : 'error', message(error)); }
   });
 
+  // Hesap başka sekmede silindiyse bu sekmede de ekran ve yarım yazılar boşalır.
+  window.addEventListener('storage', ev => {
+    const uid = window.ayStorageUser?.();
+    if (!uid || ev.key !== window.ayStorageKey() || ev.newValue !== null) return;
+    document.body.inert = true; window.ayDraftForget?.(uid); location.reload();
+  });
   // Uygulama öne gelince, internet geri gelince ve açıkken dakikada bir: buluttan çek.
   window.addEventListener('online', () => syncNow());
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncNow(); });
@@ -201,7 +239,7 @@
 
   // Hesabı ve buluttaki TÜM verileri kalıcı olarak siler (App Store / Google Play şartı).
   // Sunucudaki delete_my_account() fonksiyonu yalnızca isteği yapanın hesabını siler.
-  async function deleteAccount() {
+  async function deleteAccount(before) {
     if (!sb || !userId) throw Error('Önce giriş yap.');
     const uid = userId;
     // İstek, ekranda görünen hesabın kendi anahtarıyla gider. Başka sekmede başka hesaba
@@ -212,7 +250,9 @@
     if (error) throw error;
     if (userId === uid) userId = null; // süren eşitleme silinen kutuyu yeniden yazmasın
     const key = `ay-atlasi-v1-user-${uid}`;
+    try { before?.(); } catch {} // saklı hesap kutudan önce silinir: öbür sekmeler yenilenince bu hesapla açılmasın
     try { localStorage.removeItem(key); localStorage.removeItem(LAST_KEY); localStorage.removeItem(`ay_tarot_resume-${uid}`); localStorage.removeItem(`ay_taslak-${uid}`); } catch {}
+    window.ayDraftForget?.(uid);
     await signOut();
   }
 

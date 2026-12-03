@@ -39,7 +39,6 @@
     return out.sort((x, y) => x.o - y.o);
   }
   const glyphs = p => signsOf(p).map(i => signs[i][1]).join('/');
-  const houseOf = (lon, c) => (signIndex(lon) - c.first + 12) % 12 + 1;
 
   function composite(A, B) {
     const mid = (x, y) => { let m = n360((x + y) / 2); if (Math.abs(x - y) > 180) m = n360(m + 180); return m; };
@@ -107,7 +106,11 @@
       const text = { belirsiz: 'Bu alan Ay\'ın yerine bağlı; doğum saati bilinmeden bir şey söylenemez.', sessiz: 'Bu alanda belirgin bir açı yok; burada ilişkiyi siz bilinçli olarak inşa edersiniz.', akıcı: 'Bu alanda doğal bir kolaylık var; birbirinizi zahmetsizce anlarsınız.', öğretici: 'Bu alanda sürtünme olabilir; ama tam da burada birbirinizi büyütürsünüz.', dengeli: 'Bu alanda hem kolaylık hem gerilim var; farkındalıkla güçlü bir denge kurulabilir.' }[word];
       return { label, desc, word, text, n: list.length, c };
     });
-    const houses = (from, to, toName) => to.profile?.unknownTime ? '' : from.points.slice(0, 10).filter(pt => !loose(pt)).map(pt => `<span>${pt.symbol} ${e(pt.name)} → ${houseOf(pt.lon, to)}. ev</span>`).join('');
+    // Evler seçilen ev sistemine göre; saati ya da yeri bilinmeyenin evi yoktur.
+    const E = window.AyAstroEngine, hA = E.housesFor(A), hB = E.housesFor(B);
+    const houses = (from, to) => from.points.slice(0, 10).filter(pt => !loose(pt)).map(pt => `<span>${pt.symbol} ${e(pt.name)} → ${to.houseOf(pt.lon)}. ev</span>`).join('');
+    const noteA = E.houseNote(hA), noteB = E.houseNote(hB);
+    const evNot = noteA === noteB || !hB.cusps ? noteA : !hA.cusps ? noteB : [[noteA, 'Senin evlerin: '], [noteB, `${name} adlı kişinin evleri: `]].filter(x => x[0]).map(x => x[1] + x[0]).join(' ');
     const comp = composite(A, B);
     const twoWay = x => `<div class="rl-asp"><b>Senin ${x.a.symbol} ${e(x.a.name)} ${x.g} ${e(name)} ${x.b.symbol} ${e(x.b.name)}</b> <small>${e(x.name)} · ${x.a.text || x.b.text ? 'yaklaşık' : x.o.toFixed(1) + '°'}</small>
 ${window.AySynText && window.AySynText(x.a.key, x.b.key, x.name) ? `<p class="rl-pair">${e(window.AySynText(x.a.key, x.b.key, x.name))}</p>` : ''}
@@ -121,7 +124,7 @@ ${A.profile?.unknownTime || B.profile?.unknownTime ? '<p class="hint">Doğum saa
 <p class="hint">Yüzde ya da puan yok: astroloji iki insanın "uyumlu" ya da "uyumsuz" olduğunu söyleyemez; yalnızca ilişkinin temalarını düşünmeye davet eder.</p>
 <button class="link-btn" data-rl-edit="${e(p.id)}">Düzenle</button> <button class="link-btn" data-rl-delete="${e(p.id)}">Bu kişiyi sil</button></div>
 <div class="card pad"><h2 class="card-title">✶ En belirgin bağlar</h2>${syn.slice(0, 10).map(twoWay).join('') || '<p class="hint">Yakın bir açı yok.</p>'}</div>
-<div class="two-col"><div class="card pad"><h2 class="card-title">⌂ Ev yerleşimleri</h2>${A.profile?.unknownTime && B.profile?.unknownTime ? '<p class="hint">Ev yerleşimleri için en az bir kişinin doğum saati gerekir.</p>' : `${!A.profile?.unknownTime ? `<h3 class="ap-sub">${e(name)} → senin evlerin</h3><div class="ta-sky">${houses(B, A)}</div>` : ''}${!B.profile?.unknownTime ? `<h3 class="ap-sub">Sen → ${e(name)} adlı kişinin evleri</h3><div class="ta-sky">${houses(A, B)}</div>` : ''}<p class="hint">Bir gezegenin karşı tarafın hangi evine düştüğü, o kişinin hayatının hangi alanını harekete geçirdiğini anlatır.</p>`}</div>
+<div class="two-col"><div class="card pad"><h2 class="card-title">⌂ Ev yerleşimleri</h2>${!hA.cusps && !hB.cusps ? '<p class="hint">Ev yerleşimleri için en az bir kişinin doğum saati gerekir.</p>' : `${hA.cusps ? `<h3 class="ap-sub">${e(name)} → senin evlerin</h3><div class="ta-sky">${houses(B, hA)}</div>` : ''}${hB.cusps ? `<h3 class="ap-sub">Sen → ${e(name)} adlı kişinin evleri</h3><div class="ta-sky">${houses(A, hB)}</div>` : ''}<p class="hint">Bir gezegenin karşı tarafın hangi evine düştüğü, o kişinin hayatının hangi alanını harekete geçirdiğini anlatır.${evNot ? ' ' + e(evNot) : ''}</p>`}</div>
 <div class="card pad"><h2 class="card-title">◎ Kompozit harita</h2><p class="hint">İlişkinin kendi haritası: iki haritadaki her gezegenin orta noktası.</p>${comp.pts.map(pt => `<div class="placement-row"><span>${pt.symbol} ${e(pt.name)}</span><b>${posText(pt)}</b></div>`).join('')}${comp.asc !== null ? `<div class="placement-row"><span>↗ Kompozit yükselen</span><b>${signText(comp.asc)}</b></div>` : ''}
 <p class="ap-dig">Kompozit Güneş ${e(signNames(comp.pts[0]))}: bu ilişkinin özü ${e(signsOf(comp.pts[0]).map(i => signs[i][4]).join(' ya da '))} etrafında döner.</p></div></div>
 ${window.AyWheel ? `<div class="card pad"><h2 class="card-title">◎ Çift çark</h2>${window.AyWheel.wheel(A, B.points, name)}</div>` : ''}<div class="card pad"><h2 class="card-title">▦ Açı matrisi</h2><div class="ag-wrap">${grid}</div><p class="hint">Satırlar senin, sütunlar ${e(name)} adlı kişinin gezegenleri.</p></div>
@@ -190,6 +193,10 @@ ${signPair(pairA, pairB)}`;
     if (ev.target.id === 'rlB') { pairB = +ev.target.value; render(); }
   });
 
+  window.AY_PLACE = Object.assign(window.AY_PLACE || {}, { relations: {
+    get: () => ({ p: picked }), set: v => { picked = v?.p || null; if (picked) close(); },
+    el: v => document.querySelector('.rl-head') || [...document.querySelectorAll('[data-rl-person]')].find(b => b.dataset.rlPerson === v.p)
+  } });
   window.AY_VIEWS = Object.assign(window.AY_VIEWS || {}, { relations: renderRelations });
   if (typeof navItems !== 'undefined' && !navItems.some(x => x[0] === 'relations')) {
     const i = navItems.findIndex(x => x[0] === 'compare');

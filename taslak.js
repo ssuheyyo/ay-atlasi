@@ -9,11 +9,14 @@
 (() => {
   if (typeof render !== 'function' || typeof state === 'undefined') return;
   const box = (uid = window.ayStorageUser?.()) => 'ay_taslak-' + (uid || 'misafir');
-  const read = k => { try { const v = JSON.parse(localStorage.getItem(k) || '{}'); return v && typeof v === 'object' ? v : {}; } catch (_) { return {}; } };
+  const mem = {}; // cihazda yer yoksa taslak, uygulama açık kaldıkça burada durur
+  const read = k => { if (mem[k]) return JSON.parse(JSON.stringify(mem[k])); try { const v = JSON.parse(localStorage.getItem(k) || '{}'); return v && typeof v === 'object' ? v : {}; } catch (_) { return {}; } };
   let warned = false;
+  const gone = {}; // silinen hesabın kutusu: yenilenene dek taslak yazılmaz
   const write = (k, all) => {
-    try { Object.keys(all).length ? localStorage.setItem(k, JSON.stringify(all)) : localStorage.removeItem(k); return true; }
-    catch (_) { if (!warned) { warned = true; toast('Taslak bu cihazda saklanamadı (yer dolu). Notunu kaydetmeden çıkma.'); } return false; }
+    if (gone[k]) return true;
+    try { Object.keys(all).length ? localStorage.setItem(k, JSON.stringify(all)) : localStorage.removeItem(k); delete mem[k]; return true; }
+    catch (_) { mem[k] = JSON.parse(JSON.stringify(all)); if (!warned) { warned = true; toast('Taslak bu cihazda saklanamadı (yer dolu). Notunu kaydetmeden çıkma.'); } return false; }
   };
   const drop = (k, name) => { const all = read(k); if (name in all) { delete all[name]; write(k, all); } };
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -36,7 +39,7 @@
     const empty = d.fresh ? d.fresh.every(n => !(v[n] || '').trim()) : same(v, d.base);
     if (empty) delete all[d.name]; else all[d.name] = { v, base: d.base, at: Date.now() };
     const ok = write(d.box, all);
-    mark(f, !empty && ok);
+    mark(f, !empty, ok ? undefined : 'Cihazda yer yok: yazdıkların yalnız uygulama açıkken durur. Kaydetmeden çıkma.');
   }
   function mark(f, on, text = 'Taslak bu cihazda duruyor; kaydetmeyi unutma.') {
     let el = f.querySelector('.taslak-durum');
@@ -45,14 +48,29 @@
     if (el.textContent !== text) el.textContent = text;
   }
 
+  const openForm = (k, name) => KINDS.map(x => x.find()).find(f => f?.taslak && f.taslak.box === k && f.taslak.name === name);
+  /* Her çizimden önce: ekrandaki kaydedilmemiş yazı taslakta mı? Taslak kutusu sekmeler arasında ortaktır;
+   * öbür sekme kendi notunu kaydederken bu sekmenin taslağını silmiş olabilir. */
+  function hold() {
+    const uid = window.ayStorageUser?.();
+    try { if (uid && localStorage.getItem(window.ayStorageKey()) === null) return; } catch (_) {} // hesap başka sekmede silinmiş
+    KINDS.forEach(kind => {
+      const f = kind.find(), d = f?.taslak; if (!d || d.held || d.done || d.box !== box()) return;
+      const v = values(f); if (d.fresh ? d.fresh.every(n => !(v[n] || '').trim()) : same(v, d.base)) return;
+      if (!same(read(d.box)[d.name]?.v, v) || !same(read(d.box)[d.name]?.base, d.base)) keep(f);
+    });
+  }
+
   // Her çizimden sonra: formu sahibine bağla, taslağı geri koy.
   function attach() {
     KINDS.forEach(kind => {
       const f = kind.find(); if (!f || f.taslak) return;
       const name = kind.name(f); if (!name) return;
       f.taslak = { box: box(), name, base: values(f), fresh: kind.fresh };
-      const d = read(f.taslak.box)[name]; if (!d?.v) return;
-      if (kind.fresh || same(d.base, f.taslak.base)) { fill(f, d.v); mark(f, true); return; }
+      const d = read(f.taslak.box)[name];
+      if (!d?.v) { delete failed[failKey(f)]; return; }
+      const again = () => failed[failKey(f)] && setTimeout(() => { if (f.isConnected && failed[failKey(f)] && !f.querySelector('.taslak-kurtar')) rescue(f, Error(failed[failKey(f)])); }, 0);
+      if (kind.fresh || same(d.base, f.taslak.base)) { fill(f, d.v); mark(f, true); again(); return; }
       if (same(d.v, f.taslak.base)) { drop(f.taslak.box, name); return; }
       conflict(f, d);
     });
@@ -70,7 +88,35 @@
   }
 
   // Geçmiş günden kalan not: o günün kartına eklensin mi?
-  function leftovers() {
+  // Kayıt yazılamadı: metin yerinde durur; kopyalanabilir ya da yeniden denenir.
+  const failed = {};
+  const failKey = f => f.taslak && f.taslak.box + '|' + f.taslak.name;
+  const said = f => fields(f).filter(x => x.tagName === 'TEXTAREA' || (x.type !== 'date' && x.value.trim())).map(x => x.value.trim()).filter(Boolean).join('\n\n');
+  function rescue(f, error, text, retry) {
+    const why = error?.message || 'Beklenmeyen bir sorun oldu.';
+    if (error?.stale) { toast(why); return; } // güncel kayıt ekranda, yazılan taslakta
+    if (f && failKey(f)) failed[failKey(f)] = why;
+    // Beklerken ekran yeniden çizildiyse aynı formun yenisini bul; form açık değilse kısa uyarı yeter (taslak durur).
+    if (f && !f.isConnected) f = f.taslak && KINDS.map(k => k.find()).find(x => x?.taslak && failKey(x) === failKey(f));
+    if (!f || f.taslak?.held) { toast(why); return; }
+    f.querySelector('.taslak-kurtar')?.remove();
+    const el = document.createElement('div'); el.className = 'taslak-bar taslak-kurtar'; el.setAttribute('role', 'alert');
+    el.innerHTML = '<p class="hint"></p><button type="button" class="soft-btn">⧉ Metni kopyala</button> <button type="button" class="soft-btn">Tekrar dene</button>';
+    el.querySelector('p').textContent = `Kaydedilemedi: ${/[.!?]$/.test(why) ? why : why + '.'} Yazdıkların burada duruyor.`;
+    const [copy, again] = el.querySelectorAll('button');
+    copy.onclick = async () => {
+      if (await window.AyCopyText?.(text ?? said(f))) { toast('Metin kopyalandı ✦'); return; }
+      const x = fields(f).find(y => y.tagName === 'TEXTAREA'); x?.focus(); x?.select(); toast('Kopyalanamadı. Metni seçtim; elle kopyala.');
+    };
+    again.onclick = retry || (() => (f.querySelector('button[type=submit]') || f.parentElement.querySelector('[data-ritual-save], [data-ritual="save"]'))?.click());
+    f.append(el); el.scrollIntoView({ block: 'nearest' });
+  }
+  window.AyRescue = rescue;
+  // Hesap bu cihazdan silinince bellekteki taslağı da unut.
+  window.ayDraftForget = uid => { const k = box(uid); gone[k] = 1; delete mem[k]; KINDS.forEach(x => { const f = x.find(); if (f?.taslak?.box === k) f.taslak.done = true; }); Object.keys(failed).filter(x => x.startsWith(k + '|')).forEach(x => delete failed[x]); };
+
+  window.ayLeftover = id => { leftovers('gun:' + id); const el = document.querySelector('.taslak-eski'); return el?.dataset.id === id ? el : null; };
+  function leftovers(first) {
     document.querySelector('.taslak-eski')?.remove();
     if (state.view !== 'home') {
       const name = { dreams: 'ruya', futureletter: 'mektup' }[state.view], b = document.querySelector('[data-dr-new],[data-fl-new]');
@@ -78,11 +124,12 @@
       return;
     }
     const k = box(), all = read(k), card = document.querySelector('.daily-card'); if (!card) return;
-    const name = Object.keys(all).find(n => { const it = n.startsWith('gun:') && state.items.find(x => x.id === n.slice(4) && !x.deleted); return it && it.data.date !== today(); });
+    const old = Object.keys(all).filter(n => { const it = n.startsWith('gun:') && state.items.find(x => x.id === n.slice(4) && !x.deleted); return it && it.data.date !== today(); });
+    const name = old.includes(first) ? first : old[0];
     if (!name) return;
     const it = state.items.find(x => x.id === name.slice(4)), text = (all[name].v?.ritualNote || '').trim();
     if (!text) { drop(k, name); return; }
-    const el = document.createElement('div'); el.className = 'card pad taslak-bar taslak-eski';
+    const el = document.createElement('div'); el.className = 'card pad taslak-bar taslak-eski'; el.dataset.id = it.id;
     el.innerHTML = `<p class="hint"></p><p class="taslak-metin"></p><button type="button" class="soft-btn">O günün kartına ekle</button> <button type="button" class="link-btn">Sil</button>`;
     el.querySelector('.hint').textContent = `${niceDate(it.data.date)} gününden kaydedilmemiş notun var:`;
     el.querySelector('.taslak-metin').textContent = text.slice(0, 300);
@@ -94,23 +141,24 @@
       const cur = state.items.find(x => x.id === it.id && !x.deleted); if (!cur) { add.disabled = false; return; }
       const old = (cur.data.note || '').trim(), base = (all[name].base?.ritualNote || '').trim();
       try { await save('daily_card', { ...cur.data, note: !old || old === base ? text : old === text ? old : `${old}\n${text}` }, cur.id); drop(k, name); render(); toast('Not o günün kartına eklendi ✦'); }
-      catch (error) { add.disabled = false; toast(error.message); }
+      catch (error) { add.disabled = false; rescue(el, error, text, () => add.click()); }
     };
     del.onclick = () => { if (confirm('Bu taslak silinsin mi?')) { drop(k, name); el.remove(); } };
     card.after(el);
   }
 
   const formOf = t => KINDS.map(k => k.find()).find(f => f?.taslak && f.contains(t));
-  const onEdit = ev => { const f = formOf(ev.target); if (!f) return; if (f.taslak.held) { f.querySelector('.taslak-bar')?.remove(); f.taslak.held = false; } keep(f); };
+  const onEdit = ev => { const f = formOf(ev.target); if (!f) return; f.taslak.done = false; if (f.taslak.held) { f.querySelector('.taslak-bar')?.remove(); f.taslak.held = false; } keep(f); };
   document.addEventListener('input', onEdit); document.addEventListener('change', onEdit);
   // Mektupta hazır tarih düğmeleri alanı kodla değiştirir.
   document.addEventListener('click', ev => { if (ev.target.closest('[data-fl-preset]')) setTimeout(() => { const f = document.getElementById('flForm'); if (f) keep(f); }, 0); });
   // "Vazgeç": yazılmış bir şey varsa önce sor, sonra taslağı da sil.
   document.addEventListener('click', ev => {
     const b = ev.target.closest('[data-dr-cancel],[data-fl-cancel]'), f = b && b.closest('form'); if (!f?.taslak) return;
-    if (!(f.taslak.name in read(f.taslak.box))) return;
+    const v = values(f), d = read(f.taslak.box)[f.taslak.name];
+    if (f.taslak.fresh.every(n => !(v[n] || '').trim())) { f.taslak.done = true; return; }
     if (!confirm('Yazdıkların silinsin mi?')) { ev.preventDefault(); ev.stopPropagation(); return; }
-    drop(f.taslak.box, f.taslak.name);
+    f.taslak.done = true; if (!d || same(d.v, v)) drop(f.taslak.box, f.taslak.name); // öbür sekmenin taslağı silinmez
   }, true);
 
   // Kayıt gerçekten yazıldı: o kaydın taslağı biter. Bu sırada yazılmaya devam edildiyse taslak durur.
@@ -118,17 +166,21 @@
     const { item, user } = ev.detail || {}; if (!item) return;
     const k = box(user), all = read(k), d = item.data || {}, trim = o => Object.fromEntries(Object.entries(o || {}).map(([a, b]) => [a, String(b ?? '').trim()]));
     const settle = (name, saved, fresh) => {
-      const t = all[name]; if (!t) return;
+      const t = all[name], f = openForm(k, name), now = f && trim(values(f)), was = trim(saved);
+      if (f && (item.deleted || (fresh || Object.keys(now)).every(n => (now[n] || '') === (was[n] || '')))) f.taslak.done = true;
+      else if (f && !fresh) f.taslak.base = Object.fromEntries(Object.keys(now).map(n => [n, saved[n] ?? '']));
+      if (!t) return;
       if (item.deleted) { delete all[name]; return; }
       const v = trim(t.v), s = trim(saved), only = fresh || Object.keys(v);
       if (only.every(n => (v[n] || '') === (s[n] || ''))) delete all[name]; else if (!fresh) t.base = saved;
     };
     if (item.kind === 'daily_card') settle('gun:' + item.id, { ritualNote: d.note || '' });
-    else if (item.kind === 'moon_cycle') Object.keys(all).filter(n => n.startsWith(`ay:${item.id}:`)).forEach(n => { const p = n.slice(`ay:${item.id}:`.length); settle(n, Object.fromEntries(Object.keys(all[n].v || {}).map(q => [q, d[p]?.[q] || '']))); });
+    else if (item.kind === 'moon_cycle') [...new Set([...Object.keys(all), document.getElementById('mbForm')?.taslak?.name || ''])].filter(n => n.startsWith(`ay:${item.id}:`)).forEach(n => { const p = n.slice(`ay:${item.id}:`.length), f = openForm(k, n); settle(n, Object.fromEntries(Object.keys(all[n]?.v || (f ? values(f) : {})).map(q => [q, d[p]?.[q] || '']))); });
     else if (item.deleted) return;
     else if (item.kind === 'dream') settle('ruya', { title: d.title, text: d.text }, ['title', 'text']);
     else if (item.kind === 'future_letter') settle('mektup', { title: d.title, body: d.body }, ['title', 'body']);
     else return;
+    Object.keys(failed).forEach(x => { if (x.startsWith(k + '|') && !(x.slice(k.length + 1) in all)) delete failed[x]; });
     write(k, all);
   });
 
@@ -136,6 +188,7 @@
   const base = render;
   render = function () {
     const a = document.activeElement, f = a && formOf(a), was = f && { name: f.taslak.name, box: f.taslak.box, id: idOf(a), s: a.selectionStart, e: a.selectionEnd };
+    hold();
     const out = base.apply(this, arguments);
     attach();
     if (was) {

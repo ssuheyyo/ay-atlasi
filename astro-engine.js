@@ -22,7 +22,8 @@
   const obliq = date => { const t = (date.getTime() / 864e5 + 2440587.5 - 2451545) / 36525; return 23.4392911 - 0.0130042 * t; };
   const raToLon = (ra, eps) => n360(Math.atan2(Math.sin(ra * R), Math.cos(ra * R) * Math.cos(eps * R)) / R);
 
-  function placidus(c) {
+  // off: seçilen zodyakın kayması. Yükselen ve MC zaten o zodyaktadır; ara başlangıçlar tropikal bulunur, aynı zodyaka getirilir.
+  function placidus(c, off = 0) {
     const p = c.profile, eps = obliq(c.date), phi = p.latitude * R;
     if (Math.abs(p.latitude) >= 90 - eps) throw Error('polar'); // kutup dairesi: gezegenler bazen hiç doğmaz ya da batmaz
     const ramc = n360(Astronomy.SiderealTime(c.date) * 15 + Number(p.longitude));
@@ -40,7 +41,7 @@
       throw Error('polar'); // yakınsamadı
     };
     const h11 = cusp(1 / 3, false), h12 = cusp(2 / 3, false), h2 = cusp(1 / 3, true), h3 = cusp(2 / 3, true);
-    const cs = [c.asc, h2, h3, n360(c.mc + 180), n360(h11 + 180), n360(h12 + 180), n360(c.asc + 180), n360(h2 + 180), n360(h3 + 180), c.mc, h11, h12];
+    const cs = [c.asc, h2, h3, n360(c.mc + 180), n360(h11 + 180), n360(h12 + 180), n360(c.asc + 180), n360(h2 + 180), n360(h3 + 180), c.mc, h11, h12].map((x, i) => i % 3 === 0 ? x : n360(x - off));
     // Evler sırayla tek bir tam tur oluşturmalı; kutup sınırında dizi dolanırsa Placidus geçersizdir.
     const turn = cs.reduce((s, x, i) => s + n360(cs[(i + 1) % 12] - x), 0);
     if (Math.abs(turn - 360) > 1e-6) throw Error('polar');
@@ -54,7 +55,7 @@
       const A = q(c.asc, ic), B = q(ic, dsc), C = q(dsc, c.mc), D = q(c.mc, c.asc);
       return [c.asc, c.asc + A / 3, c.asc + 2 * A / 3, ic, ic + B / 3, ic + 2 * B / 3, dsc, dsc + C / 3, dsc + 2 * C / 3, c.mc, c.mc + D / 3, c.mc + 2 * D / 3].map(n360);
     }
-    if (sys === 'placidus') { const off = window.AyZodiac ? window.AyZodiac.offset(c.date) : 0; return placidus(c).map((x, i) => i % 3 === 0 ? x : n360(x - off)); } // köşeler (1, 4, 7, 10) zaten yükselen/MC'den gelir
+    if (sys === 'placidus') { return placidus(c, window.AyZodiac ? window.AyZodiac.offset(c.date) : 0); }
     return Array.from({ length: 12 }, (_, i) => ((c.first + i) % 12) * 30);
   }
   const houseIn = (lon, cs) => { for (let i = 0; i < 12; i++) { const a = cs[i], b = cs[(i + 1) % 12]; if (n360(lon - a) < n360(b - a)) return i + 1; } return 1; };

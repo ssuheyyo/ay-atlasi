@@ -45,6 +45,7 @@
       const ok = document.execCommand('copy'); ta.remove(); return ok;
     } catch { return false; }
   }
+  window.AyCopyText = copyText;
   function shareModal(title, text) {
     document.getElementById('shareModal')?.remove();
     const m = document.createElement('div');

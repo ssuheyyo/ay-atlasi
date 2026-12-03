@@ -759,3 +759,13 @@ input[type="date"].date-bad { border-color: #e0707a !important; box-shadow: 0 0 
 /* Dar ekranda yıldızın dokunma alanı en az 24 piksel kalsın */
 @media (max-width: 600px) { .const-hit { r: 44px; } }
 @media (max-width: 360px) { .const-hit { r: 49px; } }
+
+/* Aramadan ya da bağlantıdan açılan kayıt kısa süre işaretlenir */
+.ay-bulundu { outline: 2px solid var(--gold); outline-offset: 3px; scroll-margin: 96px 0 24px; }
+.ts-filtre { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 18px; }
+.ts-filtre p { margin: 0; }
+.note-back { margin-bottom: 12px; }
+/* Açık kart üst çubuğun altında kalmasın (Kapat düğmesi telefonda çubuğun arkasındaydı) */
+body.card-open .content { z-index: 7; }
+body.card-open .tabbar { display: none; }
+@media (max-width: 780px) { body.card-open .content { z-index: 9; } }

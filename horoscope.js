@@ -276,6 +276,10 @@ ${body}
   });
   document.addEventListener('change', ev => { if (ev.target.id === 'numDate') { numDate = ev.target.value; render(); } });
 
+  window.AY_PLACE = Object.assign(window.AY_PLACE || {}, { horoscope: {
+    get: () => ({ a: active, t: tab }),
+    set: v => { if (signs[v?.a]) active = v.a; if (v?.t) tab = v.t; else if (v && tab === 'personal') tab = 'day'; }
+  } });
   window.AyHoroscopeSign = i => { active = i; if (tab === 'personal') tab = 'day'; };
   window.AY_VIEWS = Object.assign(window.AY_VIEWS || {}, { horoscope: renderHoroscope, numbers: renderNumbers });
   if (typeof navItems !== 'undefined') {

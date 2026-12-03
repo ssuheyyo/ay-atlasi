@@ -2,7 +2,7 @@
  * Ay Atlası — evrensel arama (ChatGPT listesi U01, U02).
  * Üst çubuktaki ⌕ düğmesi (ya da "/" tuşu) bir arama penceresi açar. Tek kutudan:
  * sayfalar, 78 kart (ad + anahtar kelimeler), burçlar, gezegenler, evler ve kendi
- * kayıtların (okuma soruları, günlük notları, Ay Defteri, mektup başlıkları, kişiler).
+ * kayıtların (okuma soruları, günlük notları, Ay Defteri, mektup başlıkları, kişiler, rüyalar). Kayıt sonucu o kaydın kendisini açar.
  * Türkçe karakterlere duyarsız: "kilic" → Kılıç, "basrahibe" → Başrahibe; İngilizce
  * karşılıklar da bulunur ("moon", "fool", "venus").
  */
@@ -47,11 +47,12 @@
     // Kişisel kayıtlar
     state.items.filter(x => !x.deleted).forEach(x => {
       const d = x.data || {};
-      if (x.kind === 'tarot_reading') out.push({ id: x.id, t: 'Okuman', icon: '◈', label: d.question || 'Soru yazılmamış', sub: d.date || '', key: norm(`${d.question} ${d.note}`), go: { nav: 'readings' } });
-      if (x.kind === 'daily_card' && d.note) out.push({ id: x.id, t: 'Notun', icon: '✎', label: d.note.slice(0, 70), sub: d.date, key: norm(d.note), go: { nav: 'calendar' } });
-      if (x.kind === 'moon_cycle') out.push({ id: x.id, t: 'Ay Defteri', icon: '☾', label: d.new?.niyet || 'Ay döngüsü', sub: d.cycle, key: norm(JSON.stringify(d)), go: { nav: 'moonbook' } });
-      if (x.kind === 'future_letter') out.push({ id: x.id, t: 'Mektup', icon: '✉', label: d.title || 'Kendime', sub: `açılış ${d.openOn}`, key: norm(d.title), go: { nav: 'futureletter' } });
-      if (x.kind === 'person') out.push({ id: x.id, t: 'Kişi', icon: '♡', label: d.name, sub: d.date, key: norm(d.name), go: { nav: 'relations' } });
+      if (x.kind === 'tarot_reading') out.push({ id: x.id, t: 'Okuman', icon: '◈', label: d.question || 'Soru yazılmamış', sub: d.date || '', key: norm(`${d.question} ${d.note}`), go: { open: () => window.AyGo('readings', { id: x.id }) } });
+      if (x.kind === 'daily_card' && d.note) out.push({ id: x.id, t: 'Notun', icon: '✎', label: d.note.slice(0, 70), sub: d.date, key: norm(d.note), go: { open: () => window.AyGo('calendar', { d: d.date, id: x.id }) } });
+      if (x.kind === 'moon_cycle') out.push({ id: x.id, t: 'Ay Defteri', icon: '☾', label: d.new?.niyet || 'Ay döngüsü', sub: d.cycle, key: norm(JSON.stringify(d)), go: { open: has => window.AyMoonbook.open(x.id, has) } });
+      if (x.kind === 'future_letter') out.push({ id: x.id, t: 'Mektup', icon: '✉', label: d.title || 'Kendime', sub: `açılış ${d.openOn}`, key: norm(d.title), go: { open: () => window.AyLetters.open(x.id) } });
+      if (x.kind === 'dream') out.push({ id: x.id, t: 'Düşün', icon: '☾', label: d.title || String(d.text || '').slice(0, 70) || 'İsimsiz rüya', sub: d.date || '', key: norm(`${d.title} ${d.text} ${(Array.isArray(d.tags) ? d.tags : []).join(' ')}`), go: { open: () => window.AyGo('dreams', { id: x.id }) } });
+      if (x.kind === 'person') out.push({ id: x.id, t: 'Kişi', icon: '♡', label: d.name, sub: d.date, key: norm(d.name), go: { open: () => window.AyGo('relations', { p: x.id }) } });
     });
     return out;
   }
@@ -75,14 +76,14 @@
   function go(x) {
     // Arama açıkken eşitleme kaydı kaldırmış olabilir.
     if (x.id && !state.items.some(y => y.id === x.id && !y.deleted)) { refresh(); window.toast?.('Bu kayıt artık yok.'); return; }
+    const said = query(document.getElementById('srInput')?.value || '');
     close();
-    if (x.go.card) { featureState.libraryCard = x.go.card; navigate('library'); }
-    else if (x.go.guide) { window.AyAcademyTab?.('guides'); window.AyOpenGuide?.(x.go.guide); navigate('academy'); }
-    else {
-      if (x.go.sign !== undefined) window.AyHoroscopeSign?.(x.go.sign);
-      if (x.go.atlas) window.AyAcademyTab?.('atlas', x.go.atlas, x.go.planet);
-      navigate(x.go.nav);
-    }
+    if (x.go.card) window.AyGo('library', { card: x.go.card });
+    else if (x.go.guide) window.AyGo('academy', { t: 'guides', g: x.go.guide });
+    else if (x.go.open) x.go.open(text => { const t = norm(text), w = said.split(' ').filter(Boolean); return !!w.length && w.every(k => hit(t, k)); });
+    else if (x.go.sign !== undefined) window.AyGo('horoscope', { a: x.go.sign });
+    else if (x.go.atlas) window.AyGo('academy', { t: 'atlas', s: x.go.atlas, p: x.go.planet });
+    else navigate(x.go.nav);
   }
   function refresh() {
     const inp = document.getElementById('srInput'); if (!inp) return;

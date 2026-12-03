@@ -127,6 +127,10 @@ ${tab === 'atlas' ? `<div class="atlas-filters ac-sec">${S.map(([k, l]) => `<but
     }
   });
 
+  window.AY_PLACE = Object.assign(window.AY_PLACE || {}, { academy: {
+    get: () => ({ t: tab, s: section, p: openPlanet, g: window.AyOpenGuide?.() ?? null }),
+    set: v => { if (!v) return; if (v.t) tab = v.t; if (v.s) section = v.s; if (v.p) openPlanet = v.p; if (v.g !== undefined) window.AyOpenGuide?.(v.g); }
+  } });
   window.AyAcademyTab = (t, sec, planet) => { tab = t; if (sec) section = sec; if (planet) openPlanet = planet; };
   window.AY_VIEWS = Object.assign(window.AY_VIEWS || {}, { academy: renderAcademy });
   if (typeof navItems !== 'undefined' && !navItems.some(x => x[0] === 'academy')) {

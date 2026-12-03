@@ -86,7 +86,6 @@ ${s ? `<div class="card pad sym-detail const-card">
     if (!b) return;
     event.stopPropagation();
     active = b.dataset.symbol;
-    if (typeof featureState !== 'undefined') featureState.libraryCard = null;
     if (state.view !== 'symbols') navigate('symbols'); else render();
     if (state.view === 'symbols') document.querySelector('.sym-detail')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
   }, true);

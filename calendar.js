@@ -10,7 +10,7 @@
   const e = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const WD = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
-  let monthOffset = 0, picked = null;
+  let monthOffset = 0, picked = null, pickedId = null;
 
   function phasesInMonth(y, m) {
     // Ay'ın dört ana evresinin bu aydaki günleri
@@ -39,6 +39,9 @@
       else if (x.kind === 'daily_card') dailyBy[x.data.date] = x;
       else if (x.kind === 'tarot_reading') { const d = x.data.date || iso(new Date(x.updated * 1000)); (readBy[d] = readBy[d] || []).push(x); }
     });
+    // Aynı güne ait birden çok kart varsa aranan kaydın kendisi gösterilir.
+    const pin = pickedId && state.items.find(x => x.id === pickedId && !x.deleted && x.kind === 'daily_card' && x.data.date === picked);
+    if (pin) dailyBy[picked] = pin;
     const ph = phasesInMonth(y, m);
     const cells = [];
     for (let i = 0; i < lead; i++) cells.push('<div class="cal-cell empty"></div>');
@@ -88,11 +91,20 @@ ${detail}
 
   document.addEventListener('click', ev => {
     const d = ev.target.closest('[data-cal-day]');
-    if (d) { picked = picked === d.dataset.calDay ? null : d.dataset.calDay; render(); return; }
+    if (d) { picked = picked === d.dataset.calDay ? null : d.dataset.calDay; pickedId = null; render(); return; }
     const mv = ev.target.closest('[data-cal-move]');
-    if (mv) { monthOffset = Math.min(0, monthOffset + Number(mv.dataset.calMove)); picked = null; render(); }
+    if (mv) { monthOffset = Math.min(0, monthOffset + Number(mv.dataset.calMove)); picked = pickedId = null; render(); }
   });
 
+  // Geri tuşu ve arama için yer: hangi ay, hangi gün (backbutton.js).
+  const months = s => { const now = new Date(), [y, m] = s.split('-').map(Number); return Math.min(0, (y - now.getFullYear()) * 12 + m - 1 - now.getMonth()); };
+  const valid = s => /^\d{4}-\d{2}(-\d{2})?$/.test(s || '') && !Number.isNaN(Date.parse(s.slice(0, 7) + '-01'));
+  window.AY_PLACE = Object.assign(window.AY_PLACE || {}, { calendar: {
+    get: () => { const now = new Date(); return { m: iso(new Date(now.getFullYear(), now.getMonth() + monthOffset, 1)).slice(0, 7), d: picked, id: pickedId }; },
+    set: v => { const d = valid(v?.d) ? v.d : null, m = valid(v?.m) ? v.m : d; picked = d; pickedId = d && v.id || null; monthOffset = m ? months(m) : 0; },
+    el: () => document.querySelector('.cal-detail')
+  } });
+  document.addEventListener('click', ev => { const b = ev.target.closest('[data-cal-open]'); if (b) window.AyGo('calendar', { d: b.dataset.calOpen, id: b.dataset.calId }); });
   window.AY_VIEWS = Object.assign(window.AY_VIEWS || {}, { calendar: renderCalendar });
   if (typeof navItems !== 'undefined' && !navItems.some(x => x[0] === 'calendar')) {
     const i = navItems.findIndex(x => x[0] === 'readings');
@@ -100,6 +112,6 @@ ${detail}
   }
   if (typeof navigate === 'function') {
     const baseNav = navigate;
-    navigate = function (v) { if (v !== 'calendar') { monthOffset = 0; picked = null; } return baseNav.apply(this, arguments); };
+    navigate = function (v) { if (v !== 'calendar') { monthOffset = 0; picked = pickedId = null; } return baseNav.apply(this, arguments); };
   }
 })();

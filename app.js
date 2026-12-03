@@ -14,7 +14,8 @@ const api=async(path,body)=>window.localApi(path,body);
 const live=kind=>state.items.filter(item=>item.kind===kind&&!item.deleted);
 function applyTheme(){document.body.dataset.theme=themes.some(t=>t.id===state.settings.theme)?state.settings.theme:'blue';document.body.dataset.starDensity=state.settings.star_density||1;document.body.classList.toggle('motion-off',state.settings.motion===false);window.updateStarfield?.()}
 function toast(message){const node=$('#toast');node.textContent=message;node.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>node.classList.remove('show'),3500)}
-async function save(kind,data,id){const {item}=await api('item',{kind,data,id});const i=state.items.findIndex(x=>x.id===item.id);if(i<0)state.items.push(item);else state.items[i]=item;render();return item}
+const NOTED=['daily_card','moon_cycle','tarot_reading'];
+async function save(kind,data,id,fresh){const had=id&&state.items.find(x=>x.id===id);let item;try{({item}=await api('item',{kind,data,id,fresh,was:id&&NOTED.includes(kind)?had?.updated||0:undefined}))}catch(error){if(error.stale)await init();throw error}const i=state.items.findIndex(x=>x.id===item.id);if(i<0)state.items.push(item);else state.items[i]=item;render();return item}
 async function remove(id){await api('delete',{id});state.items=state.items.filter(x=>x.id!==id);render()}
 function empty(message){return `<div class='empty'><span>✧</span><p>${esc(message)}</p></div>`}
 function header(eyebrow,title,description='',tools=''){return `<section class='page-head'><div class='page-head-orbit' aria-hidden='true'></div><div class='page-head-copy'><div class='eyebrow'>${eyebrow}</div><h1 class='page-title'>${title}</h1>${description?`<p class='page-sub'>${description}</p>`:''}</div>${tools?`<div class='head-tools'>${tools}</div>`:''}</section>`}

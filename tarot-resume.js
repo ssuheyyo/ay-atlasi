@@ -11,7 +11,7 @@
   // Eski sürümün ortak taslağının sahibi bilinemez: kimseye gösterilmez, 24 saati dolunca silinir.
   try { const o = JSON.parse(localStorage.getItem('ay_tarot_resume') || 'null'); if (o && !(Date.now() - o.at < 24 * 3600e3)) localStorage.removeItem('ay_tarot_resume'); } catch (_) {}
   const TTL = 24 * 3600e3;
-  const FIELDS = ['mode', 'spreadType', 'optA', 'optB', 'stage', 'question', 'note', 'spread', 'selected', 'revealed', 'orient', 'savedId'];
+  const FIELDS = ['mode', 'spreadType', 'optA', 'optB', 'stage', 'question', 'note', 'spread', 'selected', 'revealed', 'orient', 'savedId', 'savedNote'];
   const get = () => { try { return JSON.parse(localStorage.getItem(key()) || 'null'); } catch (_) { return null; } };
   const put = (v, k = key()) => { try { v ? localStorage.setItem(k, JSON.stringify(v)) : localStorage.removeItem(k); } catch (_) {} };
   let restored = false, last = '', savedSig = '';

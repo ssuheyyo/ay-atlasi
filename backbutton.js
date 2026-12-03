@@ -1,25 +1,150 @@
 /*
- * Ay Atlası — Android geri tuşu (ChatGPT listesi U08, mağaza için P0).
- * Sıra: açık pencere (kart ayrıntısı, arama, paylaş, tur...) varsa onu kapat → açık menü
- * varsa kapat → önceki sayfaya dön → ana sayfadaysan uygulamayı arka plana al.
+ * Ay Atlası — geri dönüş: Android geri tuşu (ChatGPT listesi U08) ve tarayıcının geri düğmesi.
+ * Sıra: açık pencere (arama, paylaş...) varsa onu kapat → açık kart varsa kapat (başka sayfadan
+ * gelindiyse oraya dön) → açık menü varsa kapat → önceki sayfaya, orada seçili olan güne/kayda dön →
+ * uygulamada ana sayfadaysan arka plana al, tarayıcıda siteden önceki sayfaya çık.
+ *
+ * Her sayfa "yerini" AY_PLACE'e kaydeder: get() o an seçili olanı verir, set(yer) onu geri kurar
+ * (set(null) sıfırlar), el(yer) aranan kaydın kutusunu bulur. Yer yalnız kimlik ve tarih taşır, metin taşımaz.
  */
 (() => {
-  const cap = window.Capacitor;
-  if (!cap?.isNativePlatform?.()) return;
-  const App = cap.registerPlugin('App');
-  const history = [];
-  if (typeof navigate === 'function') {
-    const base = navigate;
-    navigate = function (view) { if (typeof state !== 'undefined' && state.view !== view && !navigate._back) history.push(state.view); if (history.length > 30) history.shift(); return base.apply(this, arguments); };
+  if (typeof navigate !== 'function' || typeof state === 'undefined') return;
+  const cap = window.Capacitor, native = !!cap?.isNativePlatform?.();
+  const AT = window.AY_PLACE = window.AY_PLACE || {};
+  const base = navigate, lib = () => (typeof featureState !== 'undefined' ? featureState : {});
+  let note = null;    // karta bu nottan gelindi: { id, d: gün, s: imleç }
+  let arrived = null; // Kart Atlası'na bu kart açık gelindi
+
+  AT.library = {
+    get: () => (lib().libraryCard ? { card: lib().libraryCard, note: lib().noteCard === lib().libraryCard ? note : null, came: arrived === lib().libraryCard } : null),
+    set: v => { lib().libraryCard = v?.card || null; note = v?.note || null; lib().noteCard = note ? v.card : null; arrived = v?.came === false ? null : lib().libraryCard; }
+  };
+  const leaveLibrary = () => { lib().libraryCard = lib().noteCard = null; arrived = null; };
+  const get = view => { try { return AT[view]?.get?.() ?? null; } catch (_) { return null; } };
+  const set = (view, at) => { try { AT[view]?.set?.(at); } catch (_) {} };
+  const place = () => ({ view: state.view, at: get(state.view), y: window.scrollY });
+
+  /* ---------- Geçmiş: uygulamada kendi listemiz, tarayıcıda tarayıcının geçmişi ---------- */
+  const stack = [], seen = {};
+  let n = 0, prev = null, tmp = false; // tmp: ilk sayfada açılan pencere için geçici girdi
+  const write = (how, p) => { try { history[how]({ ay: n, place: p, prev, tmp }, ''); return true; } catch (_) { return false; } };
+  function push(here) {
+    if (native) { stack.push(here); if (stack.length > 30) stack.shift(); prev = here.view; return; }
+    if (tmp) { seen[n - 1] = here; tmp = false; prev = here.view; write('replaceState', null); return; } // geçici girdinin yerine geç
+    write('replaceState', here); seen[n] = here;
+    const was = prev; n++; prev = here.view;
+    if (!write('pushState', null)) { n--; prev = was; }
   }
-  App.addListener('backButton', () => {
-    const modal = document.querySelector('#searchModal, #shareModal, #gisModal, #physModal, #onboard');
-    if (modal) { if (modal.id !== 'onboard') modal.remove(); return; }
-    if (document.querySelector('.atlas-overlay') && typeof featureState !== 'undefined' && featureState.libraryCard) { featureState.libraryCard = null; render(); return; }
-    if (document.body.classList.contains('menu-open')) { document.getElementById('menuToggle')?.click(); return; }
-    const prev = history.pop();
-    if (prev) { navigate._back = true; try { navigate(prev); } finally { navigate._back = false; } return; }
-    if (state.view !== 'home') { navigate('home'); return; }
-    App.minimizeApp();
+  if (!native) try {
+    if (Number.isInteger(history.state?.ay)) { n = history.state.ay; prev = history.state.prev || null; tmp = !!history.state.tmp; }
+    else write('replaceState', null);
+    history.scrollRestoration = 'manual';
+  } catch (_) {}
+
+  navigate = function (view) {
+    const from = state.view;
+    if (from !== view) { push(place()); if (view !== 'library') leaveLibrary(); else { arrived = lib().libraryCard || null; lib().noteCard = null; } }
+    return base.apply(this, arguments);
+  };
+
+  // Kart kapandıysa "Notuma dön" ve "başka sayfadan gelindi" bilgisi biter.
+  const draw = render;
+  render = function () { if (!lib().libraryCard) { lib().noteCard = null; arrived = null; } const out = draw.apply(this, arguments); document.body.classList.toggle('card-open', !!document.querySelector('#content .atlas-overlay')); return out; };
+
+  // Aranan kaydı ekrana getir, kısa süre işaretle, klavye odağını ver.
+  function reveal(el) {
+    if (!el) return;
+    el.classList.add('ay-bulundu');
+    if (!el.matches('button, a, input, textarea')) el.tabIndex = -1;
+    el.focus({ preventScroll: true });
+    el.scrollIntoView({ block: el.offsetHeight > window.innerHeight * .7 ? 'start' : 'center' });
+    setTimeout(() => el.classList.remove('ay-bulundu'), 2600);
+  }
+  const soon = f => setTimeout(f, 0); // kapanan pencere odağı eski yerine verdikten sonra
+
+  // Bir sayfanın belli bir yerine git (arama, kart, takvim bağlantıları). Geri tuşu önceki yere döner.
+  window.AyGo = function (view, at = null) {
+    const here = place();
+    if (at?.note && here.view === 'home') here.at = { note: at.note };
+    set(view, at);
+    if (here.view !== view || at?.id || JSON.stringify(get(view)) !== JSON.stringify(here.at)) push(here);
+    if (view !== 'library') leaveLibrary();
+    base(view);
+    soon(() => { if (state.view === view && at) reveal(AT[view]?.el?.(at)); });
+  };
+  function show(p) {
+    const view = p?.view && (navItems.some(x => x[0] === p.view) || window.AY_VIEWS?.[p.view] || ['account', 'settings'].includes(p.view)) ? p.view : 'home', at = p?.view === view ? p.at : null;
+    set(view, at);
+    if (view !== 'library') leaveLibrary();
+    base(view);
+    soon(() => {
+      if (state.view !== view) return;
+      window.scrollTo(0, p?.y || 0);
+      if (view === 'home' && at?.note) focusNote(at.note);
+    });
+  }
+  function focusNote({ id, d, s }) {
+    const ta = document.getElementById('ritualNote');
+    if (!ta || document.querySelector('[data-ritual-save]')?.dataset.ritualSave !== id) { // gün döndü: o günün notu
+      const left = window.ayLeftover?.(id);
+      if (left) reveal(left); else if (state.items.some(x => x.id === id && !x.deleted)) window.AyGo('calendar', { d, id });
+      return;
+    }
+    const i = Number.isInteger(s) ? Math.min(s, ta.value.length) : ta.value.length;
+    ta.focus({ preventScroll: true }); try { ta.setSelectionRange(i, i); } catch (_) {}
+    ta.scrollIntoView({ block: 'center' });
+  }
+  // Kart Atlası'ndaki "Notuma dön"
+  document.addEventListener('click', ev => {
+    if (!ev.target.closest('[data-note-back]')) return;
+    if (prev === 'home') { if (native) pop(); else history.back(); return; }
+    const at = note || {};
+    navigate('home'); soon(() => focusNote(at));
+  });
+
+  /* ---------- Geri ---------- */
+  // Geri tuşu önce bunları kapatır. true: bir şey kapandı (ya da yanıt bekleyen pencere var), sayfa değişmesin.
+  function closeTop(canLeave) {
+    const modal = document.querySelector('#searchModal, #shareModal, #physModal');
+    if (modal) { modal.remove(); return true; }
+    const cancel = document.querySelector('#gisModal [data-gis-close], .atlas-overlay [data-fold-pick=""]');
+    if (cancel) { cancel.click(); return true; }
+    if (document.querySelector('#onboard, #guestModal')) return true;
+    const card = lib().libraryCard;
+    if (card && state.view === 'library' && document.querySelector('.atlas-overlay') && !(canLeave && arrived === card)) { lib().libraryCard = lib().noteCard = null; arrived = null; render(); return true; }
+    if (document.body.classList.contains('menu-open')) { document.getElementById('menuToggle')?.click(); return true; }
+    return false;
+  }
+  function pop() { const p = stack.pop(); prev = stack[stack.length - 1]?.view || null; if (p) show(p); return !!p; }
+  if (native) {
+    const App = cap.registerPlugin('App');
+    App.addListener('backButton', () => {
+      if (closeTop(stack.length > 0)) return;
+      if (pop()) return;
+      if (state.view !== 'home') { base('home'); return; }
+      App.minimizeApp();
+    });
+    return;
+  }
+  // Geçmişi olmayan ilk sayfada pencere açılınca Geri siteden çıkmasın, pencereyi kapatsın.
+  new MutationObserver(list => {
+    if (n || !list.some(m => [...m.addedNodes].some(x => x.matches?.('#searchModal, #shareModal, #physModal, #gisModal')))) return;
+    write('replaceState', seen[0] = place()); n = 1; tmp = true; prev = null;
+    if (!write('pushState', null)) { n = 0; tmp = false; }
+  }).observe(document.body, { childList: true });
+  window.addEventListener('popstate', ev => {
+    const s = ev.state;
+    if (!Number.isInteger(s?.ay) || s.ay === n) return;
+    const fwd = s.ay > n;
+    if (fwd) document.querySelectorAll('#searchModal, #shareModal, #physModal').forEach(x => x.remove());
+    else if (tmp) { // ilk sayfadaki pencere: Geri onu kapatır; zaten kapanmışsa siteden çıkar
+      const shut = closeTop(false); n = s.ay; prev = s.prev || null; tmp = false;
+      if (!shut) history.back();
+      return;
+    } else if (closeTop(true)) { history.go(n - s.ay); return; } // pencere kapandı; aynı yerde kal
+    seen[n] = place();
+    n = s.ay; prev = s.prev || null; tmp = !!s.tmp;
+    if (tmp) return;
+    show(seen[n] || s.place);
   });
 })();

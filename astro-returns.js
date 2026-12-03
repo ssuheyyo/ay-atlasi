@@ -65,8 +65,11 @@
     const unknown = !!c.profile?.unknownTime;
     const when = d => unknown ? `${d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })} civarı` : fmt(d);
     const sr = srChart(c), lr = unknown ? null : lunarReturn(c), pr = progressed(c);
-    const nh = lon => (signIndex(lon) - c.first + 12) % 12 + 1;
-    const srHouse = lon => sr.asc === null ? null : (signIndex(lon) - signIndex(sr.asc) + 12) % 12 + 1;
+    // Doğum haritasının ve dönüş haritasının evleri, seçilen ev sistemine göre.
+    const E = window.AyAstroEngine, hn = E.housesFor(c), nh = hn.houseOf;
+    const hs = sr.asc === null ? null : E.housesFor({ date: sr.t, points: sr.pts, asc: sr.asc, mc: sr.mc, first: signIndex(sr.asc), profile: c.profile }), srHouse = lon => hs ? hs.houseOf(lon) : null;
+    const nNot = E.houseNote(hn), sNot = hs ? E.houseNote(hs) : nNot;
+    const evNot = sNot === nNot ? nNot : [sNot && 'Dönüş haritası: ' + sNot, nNot && 'Doğum haritası: ' + nNot].filter(Boolean).join(' ');
     const srSunH = srHouse(sr.pts[0].lon), srMoonH = srHouse(sr.pts[1].lon);
     return `<div class="card pad astro-returns"><h2 class="card-title">☉ Dönüşler ve progresyonlar</h2>
 <div class="two-col">
@@ -74,11 +77,11 @@
 ${sr.asc !== null ? `<p class="ap-dig">${e(SRASC[signIndex(sr.asc)])}</p><p class="ap-dig"><b>SR yükselen ${e(signText(sr.asc))}</b>${unknown ? '' : ` — doğum haritanın ${nh(sr.asc)}. evine düşüyor: bu yıl ${e(houseTopics[nh(sr.asc) - 1].toLocaleLowerCase('tr-TR'))} temaları kişisel yılının çerçevesi.`}</p>
 <p class="ap-dig"><b>SR Güneş ${srSunH}. evde.</b> ${e(SRSUN[srSunH - 1])}</p><p class="ap-dig"><b>SR Ay ${srMoonH}. evde.</b> Yılın duygusal ihtiyacı: ${e(SRMOON[srMoonH - 1])}.</p>` : ''}
 <div class="ta-sky">${(unknown ? sr.pts.filter(p => p.key !== 'Moon') : sr.pts).map(p => `<span>${p.symbol} ${e(unknown ? srSigns(p, sr.t, c) : signs[signIndex(p.lon)][0])}${unknown ? '' : ` ${Math.floor(p.lon % 30)}°`}${sr.asc !== null ? ` · ${srHouse(p.lon)}` : ''}</span>`).join('')}</div>
-<p class="hint">${unknown ? 'Doğum saatin bilinmediği için dönüşün yükseleni, evleri, Ay\'ı ve Ay dönüşü gösterilmiyor; tarih öğlen saatine göre yaklaşıktır.' : 'Konum olarak doğum yerin kullanıldı.'} Güneş dönüşü haritası, o andan bir sonraki doğum gününe kadar geçerli kabul edilir.</p>
+<p class="hint">${unknown ? 'Doğum saatin bilinmediği için dönüşün yükseleni, evleri, Ay\'ı ve Ay dönüşü gösterilmiyor; tarih öğlen saatine göre yaklaşıktır.' : 'Konum olarak doğum yerin kullanıldı.'}${evNot ? ' ' + evNot : ''} Güneş dönüşü haritası, o andan bir sonraki doğum gününe kadar geçerli kabul edilir.</p>
 ${lr ? `<h3 class="ap-sub">Ay dönüşü · ${e(fmt(lr))}</h3><p class="ap-dig">Ay doğumdaki yerine her ~27,3 günde döner; bu an, önümüzdeki bir aylık duygusal döngünün başlangıcıdır. O sırada Ay ${e(signs[signIndex(c.points[1].lon)][0])} burcunda olacak.</p>` : ''}</div>
 <div><h3 class="ap-sub">İkincil progresyonlar · ${pr.age.toFixed(1)} yaş</h3>
-<p class="hint">Gün = yıl: doğumundan sonraki her gün, hayatının bir yılına karşılık gelir.</p>
-${pr.pts.map(p => `<div class="placement-row"><span>${p.symbol} Progres ${e(p.name)}</span><b>${e(unknown ? signNames(p) : signText(p.lon))}${unknown ? '' : ` · ${nh(p.lon)}. ev`}</b></div>`).join('')}
+<p class="hint">Gün = yıl: doğumundan sonraki her gün, hayatının bir yılına karşılık gelir.${nNot ? ' ' + nNot : ''}</p>
+${pr.pts.map(p => `<div class="placement-row"><span>${p.symbol} Progres ${e(p.name)}</span><b>${e(unknown ? signNames(p) : signText(p.lon))}${nh(p.lon) ? ` · ${nh(p.lon)}. ev` : ''}</b></div>`).join('')}
 <p class="ap-dig">${signsOf(pr.pts[1]).map(i => `<b>Progres Ay ${e(sure(pr.pts[1]) ? signs[i][0] : SIGN_IF[i])}${sure(pr.pts[1]) ? '.' : ':'}</b> ${e(PMOON[i])}`).join(' ')} Yaklaşık 2,5 yıl sürer.${pr.when && !unknown ? ` ${e(signs[pr.nextSign][0])} burcuna geçişi: ${e(pr.when.toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' }))}.` : ''}</p>${unknown ? '<p class="hint">Doğum saatin bilinmediği için progres Ay\'ın olası burçları ve evreleri gösteriliyor; geçiş tarihi gösterilmiyor.</p>' : ''}
 <p class="ap-dig"><b>Progres Güneş ${e(signNames(pr.pts[0]))}:</b> yaklaşık 30 yıllık kimlik döneminde ${e(signsOf(pr.pts[0]).map(i => signs[i][4]).join(' ya da '))} temaları öne çıkıyor${sure(pr.pts[0]) && sure(c.points[0]) && signIndex(pr.pts[0].lon) !== signIndex(c.points[0].lon) ? `; doğum Güneş'in ${e(signs[signIndex(c.points[0].lon)][0])} burcundan bu burca ilerledi` : ''}.</p>
 ${pr.phases.map(i => `<p class="ap-dig"><b>Progres Ay evresi · ${PH[i]}${pr.phases.length > 1 ? ' ise' : ''}:</b> 30 yıllık progres döngüsünde ${PH_TXT[i]}.</p>`).join('')}</div>
@@ -88,7 +91,7 @@ ${pr.phases.map(i => `<p class="ap-dig"><b>Progres Ay evresi · ${PH[i]}${pr.pha
     if (typeof state === 'undefined' || state.view !== 'natal' || !mystic.chart) return;
     const inner = document.querySelector('#content .content-inner');
     if (!inner || inner.querySelector('.astro-returns, .astro-returns-slot')) return;
-    const c = mystic.chart, key = chartKey(c) + ':' + Math.floor(Date.now() / 36e5);
+    const c = mystic.chart, key = chartKey(c) + ':' + (state.settings.house_system || '') + ':' + Math.floor(Date.now() / 36e5);
     // Ağır hesap: sayfa önce görünsün, kart hemen ardından eklensin.
     // Harita, anahtar ve yer birlikte tutulur: araya başka çizim girerse eski iş yeni sayfaya yazmaz.
     inner.insertAdjacentHTML('beforeend', '<div class="astro-returns-slot"></div>');

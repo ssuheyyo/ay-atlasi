@@ -169,7 +169,7 @@ ${isPast ? '' : '<label class="motion-setting mb-remind"><input id="mbRemind" ty
     const values = Object.fromEntries(new FormData(form));
     Object.keys(values).forEach(k => { values[k] = String(values[k]).trim(); });
     const data = { ...(entry?.data || {}), cycle: id.slice(5), [key]: values };
-    try { await save('moon_cycle', data, id); } catch (error) { toast(error.message); return; }
+    try { await save('moon_cycle', data, id); } catch (error) { window.AyRescue?.(form, error); return; }
     toast('Ay Defteri\'ne kaydedildi ☾');
   });
 
@@ -222,5 +222,15 @@ ${isPast ? '' : '<label class="motion-setting mb-remind"><input id="mbRemind" ty
     const baseNav = navigate;
     navigate = function (view) { if (view !== 'moonbook') { viewCycle = null; openPhase = null; } return baseNav.apply(this, arguments); };
   }
-  window.AyMoonbook = { cycleAt, cycleOf, PHASES, belongs, reschedule };
+  window.AY_PLACE = Object.assign(window.AY_PLACE || {}, { moonbook: {
+    get: () => ({ c: viewCycle, p: openPhase }),
+    set: v => { viewCycle = typeof v?.c === 'string' ? v.c : null; openPhase = PHASES[v?.p] ? v.p : null; },
+    el: () => document.querySelector('.mb-phase')
+  } });
+  // Aramadan: kaydın döngüsünü, sözcüğün geçtiği evre açık olarak göster.
+  function openEntry(id, has) {
+    const x = entryFor(id), p = PHASES.findIndex(ph => has?.(Object.values(x?.data?.[ph.key] || {}).join(' ')));
+    window.AyGo('moonbook', { c: entryOf(cycleAt(new Date()))?.id === id ? null : id, p: p < 0 ? null : p });
+  }
+  window.AyMoonbook = { cycleAt, cycleOf, PHASES, belongs, reschedule, open: openEntry };
 })();

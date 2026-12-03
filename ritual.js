@@ -14,6 +14,12 @@
   const e = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const dayKey = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
+  // Karttan bu nota dönülecek: hangi kayıt, imleç nerede.
+  function noteAt() {
+    const id = document.querySelector('[data-ritual-save]')?.dataset.ritualSave, it = state.items.find(x => x.id === id);
+    return it ? { id, d: it.data.date, s: document.getElementById('ritualNote')?.selectionStart } : null;
+  }
+
   function streak() {
     const days = new Set(live('daily_card').map(x => x.data.date));
     const d = new Date();
@@ -44,7 +50,7 @@
 <p class="ritual-question"><b>Kendine sor:</b> ${e(m.soru)}</p>
 <div class="form-field ritual-note"><label for="ritualNote">Bugünkü notun</label>
 <textarea id="ritualNote" rows="3" maxlength="1000" placeholder="Aklına gelen ilk şeyi yaz…">${e(daily.data.note || '')}</textarea></div>
-<div class="ritual-actions">${daily.data.note ? '<span class="ay-seal" title="Bugünün ritüeli tamamlandı" aria-label="Bugünün ritüeli tamamlandı"></span>' : ''}<button class="soft-btn" data-ritual-save="${e(daily.id)}">▣ Notu kaydet</button><button class="link-btn" data-open-card="${e(daily.data.card)}">Kartın tüm anlamı ↗</button></div>`);
+<div class="ritual-actions">${daily.data.note ? '<span class="ay-seal" title="Bugünün ritüeli tamamlandı" aria-label="Bugünün ritüeli tamamlandı"></span>' : ''}<button class="soft-btn" data-ritual-save="${e(daily.id)}">▣ Notu kaydet</button><button class="link-btn" data-open-card="${e(daily.data.card)}">Kartın tüm anlamı ↗</button>${daily.data.note ? `<button class="link-btn" data-cal-open="${e(daily.data.date)}" data-cal-id="${e(daily.id)}">Takvimim'de gör ↗</button>` : ''}</div>`);
   }
 
   document.addEventListener('click', async event => {
@@ -56,14 +62,11 @@
       try {
         await save('daily_card', { ...item.data, note: document.getElementById('ritualNote')?.value.trim() || '' }, item.id);
         toast('Notun günün kartına eklendi ✦');
-      } catch (error) { toast(error.message || 'Not kaydedilemedi.'); } finally { saveBtn.disabled = false; }
+      } catch (error) { window.AyRescue?.(document.querySelector('.ritual-note'), error); } finally { saveBtn.disabled = false; }
       return;
     }
     const open = event.target.closest('[data-open-card]');
-    if (open && typeof featureState !== 'undefined') {
-      featureState.libraryCard = open.dataset.openCard;
-      navigate('library');
-    }
+    if (open) window.AyGo('library', { card: open.dataset.openCard, note: open.closest('.ritual-actions') ? noteAt() : null });
   });
 
   if (typeof render === 'function') {

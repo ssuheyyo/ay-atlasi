@@ -96,10 +96,11 @@
   }
   // Gün değişimi ve saat dilimi değişimi (S16): uygulama açıkken gece yarısı geçerse ya da
   // telefon başka bir saat dilimine geçerse, uygulamaya dönüldüğünde "bugün" yeniden hesaplanır.
-  let stale = false, lastDay = today(), lastTz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  let stale = false, reload = false, lastDay = today(), lastTz = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const recheck = () => {
     if (document.hidden) return;
     const d = today(), tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    other();
     if (d === lastDay && tz === lastTz) { if (stale) refresh(); return; }
     if (typeof mystic !== 'undefined' && mystic.transitDate === lastDay) mystic.transitDate = d;
     lastDay = d; lastTz = tz;
@@ -111,11 +112,23 @@
   const dirty = () => [...document.querySelectorAll('#content input, #content textarea')].some(x => !SAFE.includes(x.id) && x.type !== 'file' && (x.type === 'checkbox' || x.type === 'radio' ? x.checked !== x.defaultChecked : x.value !== x.defaultValue)) || [...document.querySelectorAll('#content select')].some(x => x.selectedIndex !== Math.max(0, [...x.options].findIndex(o => o.defaultSelected)));
   function refresh() {
     if (!stale || /input|textarea|select/i.test(document.activeElement?.tagName || '') || dirty()) return;
-    stale = false; render();
+    stale = false; if (reload) { reload = false; window.refreshAyState(); } else render();
   }
   // Alandan çıkarken basılan düğmenin tıklaması kaybolmasın diye biraz beklenir.
   document.addEventListener('focusout', () => { if (stale) setTimeout(refresh, 700); });
-  if (typeof navigate === 'function') { const baseNav = navigate; navigate = function () { stale = false; return baseNav.apply(this, arguments); }; }
+  if (typeof navigate === 'function') { const baseNav = navigate; navigate = function () { stale = false; const out = baseNav.apply(this, arguments); if (reload) { reload = false; window.refreshAyState(); } return out; }; }
+  // Aynı kutu başka sekmede değiştiyse güncel kayıtları getir (yazı yazılıyorsa bitince).
+  async function other() {
+    const key = window.ayStorageKey();
+    try {
+      const { items } = await api('items'), { settings } = await api('settings');
+      const mine = new Map(state.items.filter(x => !x.deleted).map(x => [x.id, x.updated]));
+      if (key !== window.ayStorageKey() || (items.length === mine.size && items.every(x => mine.get(x.id) === x.updated) && JSON.stringify(settings) === JSON.stringify(state.settings))) return;
+      reload = stale = true; refresh();
+    } catch (_) {}
+  }
+  window.addEventListener('storage', ev => { if (ev.key === window.ayStorageKey()) other(); });
+  window.addEventListener('pageshow', ev => { if (ev.persisted) recheck(); });
   document.addEventListener('visibilitychange', recheck);
   window.addEventListener('focus', recheck);
   setInterval(recheck, 60000);

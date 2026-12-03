@@ -7,7 +7,7 @@
  */
 (() => {
   const e = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  let onlyFav = false, showCol = false;
+  let onlyFav = false, showCol = false, cardF = null;
   function stats() {
     const reads = live('tarot_reading'), dailies = live('daily_card');
     const count = {}, revs = { up: 0, rev: 0 };
@@ -31,6 +31,9 @@ ${showCol ? `<div class="ts-col">${deck.map(c => `<button class="ts-c ${seen.has
     const inner = document.querySelector('#content .content-inner');
     if (!inner || inner.querySelector('.ts-card')) return;
     const html = stats(); if (html) inner.querySelector('.readings-grid')?.insertAdjacentHTML('beforebegin', html);
+    // Karttan gelindi: yalnız o kartın çıktığı okumalar
+    const fc = cardF && deck.find(c => c.id === cardF), hits = fc ? window.AyCardReads(cardF) : [];
+    if (fc) inner.querySelector('.readings-grid')?.insertAdjacentHTML('beforebegin', `<div class="card pad ts-filtre"><p><b>${e(fc.name)}</b> ${hits.length ? `${hits.length} okumanda çıktı.` : 'hiçbir okumanda çıkmadı.'}</p><button class="soft-btn" data-ts-all>Bütün okumaları göster</button></div>`);
     // Yıldız düğmeleri
     const favs = new Set(state.settings.fav_readings || []);
     const reads = live('tarot_reading').sort((a, b) => b.updated - a.updated);
@@ -38,14 +41,23 @@ ${showCol ? `<div class="ts-col">${deck.map(c => `<button class="ts-c ${seen.has
       const del = card.querySelector('[data-delete-reading]'); const id = del?.dataset.deleteReading; if (!id) return;
       const on = favs.has(id);
       del.insertAdjacentHTML('beforebegin', `<button class="mini-btn ts-star ${on ? 'on' : ''}" data-ts-fav="${e(id)}" aria-pressed="${on}">${on ? '★' : '☆'} Favori</button> `);
-      if (onlyFav && !on) card.remove();
+      if ((onlyFav && !on) || (fc && !hits.includes(id))) card.remove();
     });
   }
   document.addEventListener('click', async ev => {
+    if (ev.target.closest('[data-ts-all]')) { cardF = null; render(); document.querySelector('.readings-grid')?.scrollIntoView({ block: 'start' }); return; }
+    const cr = ev.target.closest('[data-card-reads]'); if (cr) { window.AyGo('readings', { card: cr.dataset.cardReads }); return; }
     if (ev.target.closest('[data-ts-col]')) { showCol = !showCol; render(); return; }
     const f = ev.target.closest('[data-ts-fav]');
     if (f) { const set = new Set(state.settings.fav_readings || []); const id = f.dataset.tsFav; set.has(id) ? set.delete(id) : set.add(id); const { settings } = await window.localApi('settings', { fav_readings: [...set] }); state.settings = settings; render(); }
   });
+  window.AyCardReads = id => live('tarot_reading').filter(x => (x.data.cards || []).includes(id)).map(x => x.id);
+  window.AY_PLACE = Object.assign(window.AY_PLACE || {}, { readings: {
+    get: () => ({ card: cardF, fav: onlyFav }),
+    set: v => { cardF = v?.card || null; onlyFav = !!v?.fav; },
+    el: v => (v.card ? document.querySelector('.ts-filtre') : v.id && [...document.querySelectorAll('[data-delete-reading]')].find(b => b.dataset.deleteReading === v.id)?.closest('.saved-reading'))
+  } });
+  if (typeof navigate === 'function') { const baseNav = navigate; navigate = function (v) { if (v !== 'readings') cardF = null; return baseNav.apply(this, arguments); }; }
   document.addEventListener('change', ev => { if (ev.target.id === 'tsFav') { onlyFav = ev.target.checked; render(); } });
   if (typeof render === 'function') { const base = render; render = function () { const out = base.apply(this, arguments); enhance(); return out; }; }
 })();

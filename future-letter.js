@@ -50,7 +50,7 @@
   function renderFutureLetter() {
     const list = letters(), td = today();
     const ready = list.filter(x => x.data.openOn <= td), sealed = list.filter(x => x.data.openOn > td);
-    const r = reading && list.find(x => x.id === reading);
+    const r = reading && ready.find(x => x.id === reading); // mühürlü mektup hiçbir yoldan açılmaz
     return `${header('ZAMANDA BİR MEKTUP', 'Kendime Mektup ✉', 'Bugünkü sana, gelecekteki sana bir mektup yaz. Seçtiğin gün gelene kadar mühürlü kalır.')}
 ${r ? `<div class="card pad letter-card fl-read"><div class="eyebrow">${e(nice(r.data.written))} TARİHİNDEN · ${e(r.data.stamp || '')}</div><h2 class="card-title">${e(r.data.title || 'Kendime')}</h2><div class="fl-body">${e(r.data.body).replace(/\n/g, '<br>')}</div><p class="letter-sign">Geçmişteki sen ☾</p><div class="ob-choice"><button class="soft-btn" data-fl-close>Kapat</button><button class="link-btn" data-fl-del="${e(r.id)}">Mektubu sil</button></div></div>` : ''}
 ${writing ? `<div class="card pad fl-write letter-card"><form id="flForm"><div class="form-field"><label for="flTitle">Başlık</label><input name="title" id="flTitle" maxlength="60" placeholder="Örn. Bir yıl sonraki bana"></div>
@@ -62,12 +62,24 @@ ${ready.length ? `<div class="card pad"><h2 class="card-title">✉ Açılmaya ha
 <div class="card pad"><h2 class="card-title">⧗ Mühürlü mektuplar</h2>${sealed.length ? `<div class="fl-grid">${sealed.map(x => { const d = Math.ceil((new Date(x.data.openOn + 'T00:00:00') - new Date()) / DAY); return `<div class="fl-env"><span class="ay-seal"></span><b>${e(x.data.title || 'Kendime')}</b><small>${e(nice(x.data.openOn))} · ${d} gün kaldı</small><button class="link-btn" data-fl-del="${e(x.id)}">Sil</button></div>`; }).join('')}</div>` : '<p class="hint">Henüz mühürlü bir mektubun yok.</p>'}</div>`;
   }
 
+  // "Açıldı" işareti yazılamasa da mektup okunur.
+  async function opened(id) { const it = letters().find(x => x.id === id); if (it && !it.data.opened) try { await save('future_letter', { ...it.data, opened: today() }, it.id); } catch (_) {} }
+  // Aramadan: günü gelmişse aç; gelmemişse yalnız zarfını göster.
+  window.AyLetters.open = async id => {
+    const it = letters().find(x => x.id === id), ready = it && it.data.openOn <= today();
+    if (ready) await opened(id);
+    window.AyGo('futureletter', { r: ready ? id : null, id });
+  };
+  window.AY_PLACE = Object.assign(window.AY_PLACE || {}, { futureletter: {
+    get: () => ({ r: reading }), set: v => { reading = v?.r || null; },
+    el: v => (v.r ? document.querySelector('.fl-read') : [...document.querySelectorAll('.fl-env [data-fl-del]')].find(b => b.dataset.flDel === v.id)?.closest('.fl-env'))
+  } });
   document.addEventListener('click', async ev => {
     if (ev.target.closest('[data-fl-new]')) { writing = true; reading = null; render(); return; }
     if (ev.target.closest('[data-fl-cancel]')) { writing = false; render(); return; }
     if (ev.target.closest('[data-fl-close]')) { reading = null; render(); return; }
     const pr = ev.target.closest('[data-fl-preset]'); if (pr) { const v = pr.dataset.flPreset; const val = presetDate(isNaN(+v) ? v : +v); if (!val) return; document.getElementById('flDate').value = val; if (v === 'bday' && val.endsWith('-02-28') && bday().endsWith('-02-29')) toast('O yıl 29 Şubat yok; 28 Şubat seçildi.'); return; }
-    const op = ev.target.closest('[data-fl-open]'); if (op) { reading = op.dataset.flOpen; const it = letters().find(x => x.id === reading); if (it && !it.data.opened) await save('future_letter', { ...it.data, opened: today() }, it.id); render(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+    const op = ev.target.closest('[data-fl-open]'); if (op) { reading = op.dataset.flOpen; await opened(reading); render(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
     const del = ev.target.closest('[data-fl-del]'); if (del && confirm('Bu mektup kalıcı olarak silinsin mi?')) { reading = null; await remove(del.dataset.flDel); reconcile(); }
   });
   document.addEventListener('submit', async ev => {
@@ -76,7 +88,7 @@ ${ready.length ? `<div class="card pad"><h2 class="card-title">✉ Açılmaya ha
     const v = Object.fromEntries(new FormData(ev.target));
     if (!v.body.trim() || v.openOn <= today()) { toast('Gelecekte bir tarih seç ve mektubunu yaz.'); return; }
     let stamp = ''; try { const ph = moonPhase(skyAt(new Date())); stamp = ph.name; const d = live('daily_card').find(x => x.data.date === today()); if (d) stamp += ' · ' + deck.find(c => c.id === d.data.card)?.name; } catch (_) {}
-    try { await save('future_letter', { title: v.title.trim(), body: v.body.trim(), openOn: v.openOn, written: today(), stamp }); } catch (error) { toast(error.message); return; }
+    try { await save('future_letter', { title: v.title.trim(), body: v.body.trim(), openOn: v.openOn, written: today(), stamp }); } catch (error) { window.AyRescue?.(ev.target, error); return; }
     reconcile(true);
     writing = false; render();
     toast(`Mektubun ${nice(v.openOn)} tarihine kadar mühürlendi ✉`);

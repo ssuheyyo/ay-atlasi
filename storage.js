@@ -73,6 +73,7 @@
   window.ayNoteQueue = job => { const owner = activeKey, p = notes.then(() => closed ? false : job(() => !closed && owner === activeKey)); notes = p.catch(() => {}); return p; };
   // Çıkış: yeni plan kurulmaz; son iş, sıradaki her şey bittikten sonra çalışır.
   window.ayNoteQueue.close = last => { closed = true; return Promise.all([last(), notes.then(last)]); };
+  window.ayStorageKey = () => activeKey;
   window.ayStorageUser = () => activeKey === KEY ? null : activeKey.slice(KEY.length + 6);
   window.peekAyGuestData = () => { try { return JSON.parse(localStorage.getItem(KEY) || localStorage.getItem(OLD_KEY) || 'null'); } catch (_) { return null; } };
   function read(activeKey) {
@@ -107,7 +108,15 @@
     if (path === 'item') {
       if (!body || !body.kind || typeof body.data !== 'object') throw Error('Geçersiz kayıt');
       const item = { id: body.id || window.ayUuid(), kind: body.kind, data: body.data, updated: Date.now() / 1000, deleted: false };
-      const index = db.items.findIndex(x => x.id === item.id);
+      // İki cihaz aynı anda çekerse damgalar eşit kalmasın; eşitleme farkı görsün.
+      if (item.kind === 'daily_card') item.updated += Math.random() / 1e3;
+      // fresh: o günün kaydı başka sekmede açılmışsa yenisi yazılmaz, var olan döner.
+      const same = body.fresh && db.items.find(x => !x.deleted && x.kind === item.kind && (x.id === item.id || (item.data.date && x.data?.date === item.data.date)));
+      if (same) return { item: same, existed: true };
+      const index = db.items.findIndex(x => x.id === item.id), old = db.items[index];
+      // was: ekrandaki hâlin zamanı. Kayıt bu arada başka sekmede değiştiyse üstüne yazılmaz.
+      if (body.was !== undefined && old && !old.deleted && (old.updated || 0) > body.was) throw Object.assign(Error('Bu kayıt başka bir sekmede değişmiş. Güncel hâlini getirdim; yazdığın duruyor, kontrol edip yeniden kaydet.'), { stale: true });
+      if (old) item.updated = Math.max(item.updated, (old.updated || 0) + 0.001);
       if (index < 0) db.items.push(item); else db.items[index] = item;
       write(db); changed({ type: 'item', item }); return { item };
     }
