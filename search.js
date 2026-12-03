@@ -49,7 +49,7 @@
       const d = x.data || {};
       if (x.kind === 'tarot_reading') out.push({ id: x.id, t: 'Okuman', icon: '◈', label: d.question || 'Soru yazılmamış', sub: d.date || '', key: norm(`${d.question} ${d.note}`), go: { open: () => window.AyGo('readings', { id: x.id }) } });
       if (x.kind === 'daily_card' && d.note) out.push({ id: x.id, t: 'Notun', icon: '✎', label: d.note.slice(0, 70), sub: d.date, key: norm(d.note), go: { open: () => window.AyGo('calendar', { d: d.date, id: x.id }) } });
-      if (x.kind === 'moon_cycle') out.push({ id: x.id, t: 'Ay Defteri', icon: '☾', label: d.new?.niyet || 'Ay döngüsü', sub: d.cycle, key: norm(JSON.stringify(d)), go: { open: has => window.AyMoonbook.open(x.id, has) } });
+      if (x.kind === 'moon_cycle') out.push({ id: x.id, t: 'Ay Defteri', icon: '☾', label: d.new?.niyet || 'Ay döngüsü', sub: d.cycle, key: norm(JSON.stringify({ ...d, iz: undefined })), go: { open: has => window.AyMoonbook.open(x.id, has) } });
       if (x.kind === 'future_letter') out.push({ id: x.id, t: 'Mektup', icon: '✉', label: d.title || 'Kendime', sub: `açılış ${d.openOn}`, key: norm(d.title), go: { open: () => window.AyLetters.open(x.id) } });
       if (x.kind === 'dream') out.push({ id: x.id, t: 'Düşün', icon: '☾', label: d.title || String(d.text || '').slice(0, 70) || 'İsimsiz rüya', sub: d.date || '', key: norm(`${d.title} ${d.text} ${(Array.isArray(d.tags) ? d.tags : []).join(' ')}`), go: { open: () => window.AyGo('dreams', { id: x.id }) } });
       if (x.kind === 'person') out.push({ id: x.id, t: 'Kişi', icon: '♡', label: d.name, sub: d.date, key: norm(d.name), go: { open: () => window.AyGo('relations', { p: x.id }) } });

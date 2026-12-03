@@ -11,29 +11,102 @@
     return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
   };
   // Yedekten gelen kaydın gövdesi: türünün vazgeçilmez alanları yerinde mi? Bozuk satır sağlam kaydı ezmesin.
-  const isDay = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(Date.parse(v));
+  // Takvimde gerçekten olan gün (30 Şubat bazı tarayıcılarda sessizce 2 Mart sayılır).
+  const isDay = v => { if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return false; const d = new Date(v + 'T00:00:00Z'); return !isNaN(d) && d.toISOString().slice(0, 10) === v; };
+  const isCard = id => typeof id === 'string' && (typeof deck === 'undefined' || deck.some(c => c.id === id));
+  const isTime = v => typeof v === 'string' && /^([01]?\d|2[0-3]):[0-5]\d(:[0-5]\d(\.\d+)?)?$/.test(v);
+  const isPlace = d => [['latitude', 90], ['longitude', 180]].every(([k, max]) => d[k] === undefined || d[k] === null || (typeof d[k] !== 'object' && Number.isFinite(Number(d[k])) && Math.abs(Number(d[k])) <= max));
+  const isBirth = d => isDay(d.date) && (!!d.unknownTime || isTime(d.time)) && isPlace(d);
   const isZone = z => { try { new Intl.DateTimeFormat('en', { timeZone: z }); return true; } catch (_) { return false; } };
   const MUST = {
-    daily_card: d => isDay(d.date) && typeof d.card === 'string',
-    tarot_reading: d => Array.isArray(d.cards) && d.cards.every(x => typeof x === 'string') && (d.date === undefined || isDay(d.date)) && ['positions', 'reversed'].every(k => d[k] === undefined || Array.isArray(d[k])),
-    birth_profile: d => isDay(d.date) && (!!d.unknownTime || /^([01]?\d|2[0-3]):[0-5]\d/.test(d.time)) && !!d.timezone && isZone(d.timezone) && ['latitude', 'longitude'].every(k => d[k] === undefined || d[k] === null || (typeof d[k] !== 'object' && Number.isFinite(Number(d[k])))), person: d => isDay(d.date), mood: d => isDay(d.date),
+    daily_card: d => isDay(d.date) && isCard(d.card),
+    tarot_reading: d => Array.isArray(d.cards) && d.cards.every(isCard) && (d.date === undefined || isDay(d.date)) && (d.positions === undefined || Array.isArray(d.positions)) && (d.reversed === undefined || (Array.isArray(d.reversed) && d.reversed.every(isCard))),
+    birth_profile: d => isBirth(d) && !!d.timezone && isZone(d.timezone), person: d => isDay(d.date) && (!d.time || isTime(d.time)) && isPlace(d) && (!d.timezone || isZone(d.timezone)), mood: d => isDay(d.date),
+    moon_cycle: d => d.cycle === undefined || isDay(d.cycle),
     dream: d => typeof d.text === 'string' && (!d.date || isDay(d.date)) && (d.tags === undefined || Array.isArray(d.tags)),
-    future_letter: d => isDay(d.openOn) && typeof d.body === 'string'
+    future_letter: d => isDay(d.openOn) && typeof d.body === 'string' && ['written', 'opened'].every(k => !d[k] || typeof d[k] !== 'string' || isDay(d[k]))
   };
   const TEXTS = ['question', 'note', 'title', 'text', 'body', 'name', 'city'];
   function validData(kind, d) {
     if (!d || typeof d !== 'object' || Array.isArray(d)) return false;
     if (TEXTS.some(k => d[k] !== undefined && d[k] !== null && typeof d[k] !== 'string')) return false;
-    return !MUST[kind] || MUST[kind](d);
+    return JSON.stringify(d).length < 60000 && (!has(MUST, kind) || MUST[kind](d)); // tek dev satır bütün eşitlemeyi durdurmasın
   }
   // Yedekteki ayarlardan yalnız tanınan ve türü doğru olanlar alınır.
-  const plain = v => !!v && typeof v === 'object' && !Array.isArray(v), bool = v => typeof v === 'boolean', str = v => typeof v === 'string';
+  const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k), plain = v => !!v && typeof v === 'object' && !Array.isArray(v), bool = v => typeof v === 'boolean', str = v => typeof v === 'string';
   const SETTINGS = {
     display_name: str, theme: str, house_system: str, rulership: str, zodiac: str, reminder_time: v => str(v) && /^([01]\d|2[0-3]):[0-5]\d$/.test(v), star_density: Number.isFinite,
     motion: bool, reversed_cards: bool, onboarded: bool, onboard_resume: bool, reminder_on: bool, moon_reminders: bool, event_reminders: bool, transit_reminders: bool,
     fav_readings: v => Array.isArray(v) && v.every(str), academy_best: v => plain(v) && Object.values(v).every(Number.isFinite), reading_reviews: plain
   };
   const validSettings = s => Object.fromEntries(Object.entries(s).filter(([k, v]) => Object.prototype.hasOwnProperty.call(SETTINGS, k) && SETTINGS[k](v)));
+  /* Aynı kayıt iki cihazda ayrı ayrı düzenlenirse hiçbir not kaybolmasın.
+   * Her not alanı, onu hangi cihazın en son ne zaman yazdığını taşır (data.iz). Bir taraf öbürünün bütün yazımlarını
+   * görmüşse yeni olan geçerlidir; ikisi de görmemişse (çevrimdışı yazım) iki metin de kalır. Sonuç her cihazda aynıdır. */
+  const NOTED = ['daily_card', 'tarot_reading', 'moon_cycle'], OLD = 'eski';
+  const fieldsOf = (kind, d) => kind === 'moon_cycle' ? Object.keys(d).filter(k => k !== 'iz' && !k.includes('.') && plain(d[k])).flatMap(k => Object.keys(d[k]).map(q => `${k}.${q}`)) : ['note'];
+  const textAt = (d, p) => { const [k, ...q] = p.split('.'), v = q.length ? plain(d[k]) && has(d[k], q.join('.')) ? d[k][q.join('.')] : '' : d[k]; return typeof v === 'string' ? v : ''; };
+  const withText = (d, p, v) => { const [k, ...q] = p.split('.'); return { ...d, [k]: q.length ? { ...(plain(d[k]) ? d[k] : {}), [q.join('.')]: v } : v }; };
+  // Metnin kısa özeti: işaretleri tanımayan eski sürüm notu değiştirdiyse özet tutmaz; o yazım ayrı sayılır.
+  const sum = t => { let h = 5381; for (let i = 0; i < t.length; i++) h = (h * 33 ^ t.charCodeAt(i)) >>> 0; return h; };
+  const izAt = (x, p) => {
+    const d = x.data, t = textAt(d, p), o = plain(d.iz) && has(d.iz, p) && plain(d.iz[p]) ? d.iz[p] : null;
+    const e = o ? Object.entries(o).filter(([k, n]) => k !== '#' && Number.isFinite(n) && n < 1e15) : [];
+    if (o ? o['#'] !== sum(t) : t) return [...e.filter(v => v[0] !== OLD), [OLD, Math.round((x.updated || 0) * 1000)]];
+    return e;
+  };
+  const last = e => Math.max(0, ...e.map(v => v[1]));
+  const knows = (a, b) => b.every(([k, n]) => a.some(v => v[0] === k && v[1] >= n)); // a, b'nin bütün yazımlarını görmüş
+  const union = (a, b) => Object.fromEntries([...a, ...b].sort((v, w) => v[1] - w[1]));
+  const devices = {};
+  function deviceOf(box) {
+    const k = 'ay-atlasi-cihaz' + box.slice(KEY.length);
+    try { const v = localStorage.getItem(k) || devices[box] || window.ayUuid().slice(0, 8); devices[box] = v; localStorage.setItem(k, v); } catch (_) { devices[box] = devices[box] || window.ayUuid().slice(0, 8); }
+    return devices[box];
+  }
+  function marked(item, old, box) {
+    const d = { ...item.data }, was = old && !old.deleted && plain(old.data) ? old : { data: {} }, iz = {}; delete d.iz;
+    new Set([...fieldsOf(item.kind, d), ...fieldsOf(item.kind, was.data)]).forEach(p => {
+      const e = izAt(was, p), t = textAt(d, p), next = t === textAt(was.data, p) ? e : [...e, [deviceOf(box), Math.max(Date.now(), last(e) + 1)]];
+      if (next.length) iz[p] = { ...union(next, []), '#': sum(t) };
+    });
+    return Object.keys(iz).length ? { ...d, iz } : d;
+  }
+  // İki metin: eski yazılan önce; öbürünün yalnız burada olmayan satırları eklenir.
+  function both(n, m) {
+    const have = n.split('\n').reduce((c, l) => c.set(l, (c.get(l) || 0) + 1), new Map());
+    const more = m.split('\n').filter(l => { if (!l.trim()) return false; const c = have.get(l) || 0; if (c) have.set(l, c - 1); return !c; });
+    return [n, ...more].filter(Boolean).join('\n');
+  }
+  // Alan sırasından bağımsız yazım: veritabanı (jsonb) anahtarları kendi sırasına koyar.
+  const canon = v => Array.isArray(v) ? `[${v.map(canon).join()}]` : v && typeof v === 'object' ? `{${Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + canon(v[k])).join()}}` : String(JSON.stringify(v));
+  /* a ile b'nin birleşimi; yeni olanı almak yetiyorsa null. */
+  function merge(a, b) {
+    if (!a || !b || a.deleted || b.deleted || a.kind !== b.kind || !NOTED.includes(a.kind) || !plain(a.data) || !plain(b.data)) return null;
+    const key = x => [Number(x.data.at) || 0, String(x.data.card)], [x, y] = [key(a), key(b)], tie = (a.updated || 0) === (b.updated || 0);
+    if (tie && canon(a.data) === canon(b.data)) return null;
+    const firstA = x[0] < y[0] || (x[0] === y[0] && x[1] < y[1]), other = a.kind === 'daily_card' && (x[0] !== y[0] || x[1] !== y[1]);
+    // Aynı günün iki ayrı çekimi: ilk çekilen kart kalır. Aynı kayıtsa öbür alanlar yeni olandan gelir.
+    const aWins = other ? firstA : tie ? canon(a.data) > canon(b.data) : (a.updated || 0) > (b.updated || 0), [W, L] = aWins ? [a, b] : [b, a];
+    // Ayrı çekimlerde eski sürümün ortak işareti sıra göstermez; boş iz de "görmüş" sayılmaz.
+    const over = (v, u) => other ? u.length && !u.some(e => e[0] === OLD) && knows(v, u) : knows(v, u);
+    let d = W.data, changed = tie || (other && !(W.updated > (L.updated || 0))), joined = false; const iz = {};
+    new Set([...fieldsOf(W.kind, W.data), ...fieldsOf(W.kind, L.data)]).forEach(p => {
+      const w = textAt(W.data, p), l = textAt(L.data, p), vw = izAt(W, p), vl = izAt(L, p), u = union(vw, vl);
+      let t = w;
+      if (w === l) { if (!knows(vw, vl)) changed = true; }
+      else if (!over(vw, vl)) {
+        if (over(vl, vw)) t = l;
+        else { t = !other && (last(vl) < last(vw) || (last(vl) === last(vw) && l < w)) ? both(l, w) : both(w, l); if (w && l && t !== w && t !== l) joined = true; if (!knows(vw, vl)) changed = true; }
+      }
+      if (t !== w) { d = withText(d, p, t); changed = true; }
+      if (Object.keys(u).length) iz[p] = { ...u, '#': sum(t) };
+    });
+    if (!changed) return null;
+    const m = { ...W, data: Object.keys(iz).length ? { ...d, iz } : d, updated: Math.max(Date.now() / 1000, (a.updated || 0) + 0.001, (b.updated || 0) + 0.001) + Math.random() / 10 }; // iki cihaz ayrı şeyleri birleştirirse damgalar eşit kalmasın
+    return joined ? Object.defineProperty(m, 'joined', { value: true }) : m;
+  }
+  window.AyMerge = { kinds: NOTED, of: merge };
   const keyOf = uid => uid ? `${KEY}-user-${uid}` : KEY;
 
   /* Kalıcı saklama (yalnız uygulamada). Tarayıcı belleği (localStorage) iOS'ta yer
@@ -108,15 +181,16 @@
     if (path === 'item') {
       if (!body || !body.kind || typeof body.data !== 'object') throw Error('Geçersiz kayıt');
       const item = { id: body.id || window.ayUuid(), kind: body.kind, data: body.data, updated: Date.now() / 1000, deleted: false };
-      // İki cihaz aynı anda çekerse damgalar eşit kalmasın; eşitleme farkı görsün.
-      if (item.kind === 'daily_card') item.updated += Math.random() / 1e3;
       // fresh: o günün kaydı başka sekmede açılmışsa yenisi yazılmaz, var olan döner.
       const same = body.fresh && db.items.find(x => !x.deleted && x.kind === item.kind && (x.id === item.id || (item.data.date && x.data?.date === item.data.date)));
       if (same) return { item: same, existed: true };
       const index = db.items.findIndex(x => x.id === item.id), old = db.items[index];
       // was: ekrandaki hâlin zamanı. Kayıt bu arada başka sekmede değiştiyse üstüne yazılmaz.
       if (body.was !== undefined && old && !old.deleted && (old.updated || 0) > body.was) throw Object.assign(Error('Bu kayıt başka bir sekmede değişmiş. Güncel hâlini getirdim; yazdığın duruyor, kontrol edip yeniden kaydet.'), { stale: true });
+      if (NOTED.includes(item.kind) && plain(item.data)) item.data = marked(item, old, activeKey);
       if (old) item.updated = Math.max(item.updated, (old.updated || 0) + 0.001);
+      // İki cihaz aynı anda yazarsa damgalar eşit kalmasın; eşitleme farkı görsün.
+      if (NOTED.includes(item.kind)) item.updated += Math.random() / 10;
       if (index < 0) db.items.push(item); else db.items[index] = item;
       write(db); changed({ type: 'item', item }); return { item };
     }
@@ -134,9 +208,11 @@
       for (let item of body.items) {
         if (!item || typeof item.id !== 'string' || typeof item.kind !== 'string' || (strict ? (item.deleted !== undefined && typeof item.deleted !== 'boolean') || (!item.deleted && !validData(item.kind, item.data)) : typeof item.data !== 'object' || (!item.data && !item.deleted))) { skipped++; continue; }
         if (strict && !Number.isFinite(item.updated)) item = { ...item, updated: 0 };
+        if (strict && !item.deleted && item.updated > Date.now() / 1000 + 86400) item = { ...item, updated: Date.now() / 1000 }; // bozuk ileri damga sonraki düzenlemeyi kilitlemesin
         if (item.deleted) item = { ...item, data: {} }; // eski yedekteki silinmiş metin geri gelmesin
-        const index = db.items.findIndex(x => x.id === item.id);
-        if (index < 0) { db.items.push(item); merged++; }
+        const index = db.items.findIndex(x => x.id === item.id), mix = index >= 0 && merge(db.items[index], item);
+        if (mix) { db.items[index] = mix; merged++; }
+        else if (index < 0) { db.items.push(item); merged++; }
         else if ((item.updated || 0) > (db.items[index].updated || 0)) { db.items[index] = item; merged++; }
       }
       const when = strict && !Number.isFinite(body.settingsUpdated) ? 0 : body.settingsUpdated || 0;
