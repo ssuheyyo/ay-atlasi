@@ -50,7 +50,8 @@
       if (p.key === ascRuler) s += 3;
       if (!unknown && [1, 4, 7, 10].includes(house(p.lon))) s += 2;
       [all[0].lon, ...(loose(all[1]) ? [] : [all[1].lon]), ...(unknown ? [] : [c.asc])].forEach(l => { if (p.lon !== l && angleDiff(p.lon, l) <= 8) s += 2; });
-      P.forEach(q => { if (q !== p) { const d = angleDiff(p.lon, q.lon); if ([0, 60, 90, 120, 180].some(x => Math.abs(d - x) <= 6)) s += 0.5; } });
+      // Başka gezegenle açı: haritanın listelerindeki açı kuralıyla aynı (natalAspectTypes; saat bilinmiyorsa gün boyu geçerli olan, holds)
+      P.forEach(q => { if (q !== p && natalAspectTypes.some(([, x, o]) => holds(p, q, x, o))) s += 0.5; });
       score[p.key] = s;
     });
     const domKey = Object.entries(score).sort((a, b) => b[1] - a[1])[0][0], dom = P.find(p => p.key === domKey);

@@ -49,7 +49,7 @@
     const P = points.slice(0, 10);
     const cell = (a, b) => {
       const d = angleDiff(a.lon, b.lon);
-      for (const [name, exact, orb] of aspectTypes) if (holds(a, b, exact, orb)) return { name, orb: Math.abs(d - exact), near: !!(a.text || b.text) };
+      for (const [name, exact, orb] of natalAspectTypes) if (holds(a, b, exact, orb)) return { name, orb: Math.abs(d - exact), near: !!(a.text || b.text) };
       return null;
     };
     const glyph = { Kavuşum: '☌', Altmışlık: '⚹', Kare: '□', Üçgen: '△', Karşıt: '☍' };

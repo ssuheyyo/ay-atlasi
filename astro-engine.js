@@ -15,7 +15,7 @@
 (() => {
   const e = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const R = Math.PI / 180, n360 = x => ((x % 360) + 360) % 360;
-  const dm = x => `${Math.floor(x)}°${String(Math.round((x % 1) * 60)).padStart(2, '0')}′`;
+  const dm = x => `${Math.floor(x)}°${String(Math.floor((x % 1) * 60)).padStart(2, '0')}′`; // Neden panelindeki gibi aşağı kesilir (yuvarlama 1′ fark ve "4°60′" veriyordu)
 
   /* ---------- Ev sistemleri ---------- */
   const SYSTEMS = { whole: 'Tam Burç', placidus: 'Placidus', equal: 'Eşit Ev', porphyry: 'Porphyry' };
@@ -73,7 +73,9 @@
   const houseNote = h => h.fallbackReason === 'polar' ? 'Placidus bu enlemde hesaplanamıyor (kutup bölgesi); evler Tam Burç sistemine göre.' : h.effectiveSystem && h.effectiveSystem !== 'whole' ? `Evler seçtiğin ${SYSTEMS[h.effectiveSystem]} sistemine göre.` : '';
 
   /* ---------- Açılar ---------- */
-  const MAJOR = [['Kavuşum', 0, 8, '☌'], ['Altmışlık', 60, 5, '⚹'], ['Kare', 90, 7, '□'], ['Üçgen', 120, 7, '△'], ['Karşıt', 180, 8, '☍']];
+  // Majör açıların sınırı haritanın tek açı kuralından gelir (mystic.js natalAspectTypes).
+  const GLYPH = { Kavuşum: '☌', Altmışlık: '⚹', Kare: '□', Üçgen: '△', Karşıt: '☍' };
+  const MAJOR = natalAspectTypes.map(([name, ex, orb]) => [name, ex, orb, GLYPH[name]]);
   const MINOR = [['Yarım altmışlık', 30, 2, '⚺'], ['Yarım kare', 45, 2, '∠'], ['Bir buçuk kare', 135, 2, '⚼'], ['Quincunx', 150, 3, '⚻']];
   /* Doğum anındaki yön (dot: İzmir 13 Kasım 2026 15:00'te Merkür geri gidiyordu, ama sonraki 24 saatin toplamı ileri olduğu için
    * "retro doğan" değil sayılıyordu). Yön doğum anının 1 dk öncesi ve sonrasından ölçülür. Saat bilinmiyorsa günün başı ve sonu

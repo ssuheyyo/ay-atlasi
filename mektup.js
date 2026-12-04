@@ -123,19 +123,17 @@ ${card ? `<li>Günün kartı: ${e(card.name)}</li>` : ''}
     const day = today();
     const id = `letter-${day}`;
     const saved = state.items.find(x => x.id === id && !x.deleted);
-    // Eksik ya da bozuk kayıtlı mektup (eski yedekten ya da başka cihazdan gelmiş olabilir) yok sayılır; yeniden hesaplanıp üstüne yazılır.
-    let L = saved?.data && (window.ayValidData?.('sky_letter', saved.data) ?? true) ? saved.data : null;
-    // Genel satırlar gün boyunca aynı kalır; kişisel satır doğum haritası eklenir, değişir ya da silinirse hemen ona uyar.
-    const prof = typeof profileItem === 'function' ? profileItem()?.data : null, key = [day, window.AyZodiac?.sidereal?.(), JSON.stringify(prof || null)].join('|');
+    /* Mektup her zaman bu cihazda hesaplanır (o günün 09:00'u: gün boyu aynı kalır). Kayıtlı mektup yalnız "bugünün mektubu yazıldı"
+     * işaretidir; içeriği ekrana basılmaz (dot: yedekteki bugüne ait kayıtta 15 Ocak tarihi ve %180 aydınlık görünüyordu).
+     * Kişisel satır doğum haritası eklenir, değişir ya da silinirse hemen ona uyar. */
+    const prof = typeof profileItem === 'function' ? profileItem()?.data : null, key = [day, window.AyZodiac?.sidereal?.(), JSON.stringify(prof || null), Intl.DateTimeFormat().resolvedOptions().timeZone, new Date(day + 'T09:00:00').getTimezoneOffset()].join('|'); // saat dilimi değişirse yerel 09:00 da değişir (GPT)
     if (memoKey !== key) { try { memo = compute(day); memoKey = key; } catch (_) { memo = null; memoKey = ''; } }
-    // Mektup başka zodyakla yazıldıysa Ay'ın burcu seçili zodyaktan okunur.
-    if (L && memo && L.sid !== memo.sid) L = { ...L, moonSign: memo.moonSign, moonDeg: memo.moonDeg };
-    if (L && memo) L = { ...L, transit: memo.transit, personal: memo.personal, chart: memo.chart };
-    if (!L) {
-      if (!memo) return;
-      L = memo;
-      if (!saving) { saving = true; save('sky_letter', L, id).catch(() => {}).finally(() => { saving = false; }); }
-    }
+    const sane = d => !!d && d.day === day && (window.ayValidData?.('sky_letter', d) ?? false); // bugüne ait ve alanları geçerli
+    // Hesap bu cihazda olmuyorsa (beklenmez) yalnız tutarlı kayıt gösterilir; hiçbiri yoksa mektup atlanır.
+    const L = memo || (sane(saved?.data) ? saved.data : null);
+    if (!L) return;
+    // Kayıt yoksa ya da tutarsızsa (eski sürüm, yedek) doğrusu üstüne yazılır; başka cihazın tutarlı kaydına dokunulmaz (gidip gelme olmaz).
+    if (memo && !sane(saved?.data) && !saving) { saving = true; save('sky_letter', memo, id).catch(() => {}).finally(() => { saving = false; }); }
     const daily = live('daily_card').find(x => x.data.date === day);
     // Mektup yine de çizilemezse yalnız mektup atlanır; Bugün ekranının geri kalanı açılır.
     let html = ''; try { html = letterHtml(L, daily); } catch (err) { try { if (memo) html = letterHtml(memo, daily); } catch (_) {} console.warn('Gökyüzünün Mektubu çizilemedi:', err); }

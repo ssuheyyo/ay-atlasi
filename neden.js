@@ -109,11 +109,11 @@
       sure_.push(timeLine(window_(m => signIndex(houses(moved(c, m)).cusps[k - 1]) === i), 'evin başladığı burç'));
       meaning.push(`${k}. ev: ${houseTopics[k - 1]}. Başlangıcı ${signs[i][0]}: bu alanda ${signs[i][4]} temaları öne çıkabilir.`);
     } else if (key.startsWith('a:')) {
-      const a = natalAspects(P)[+key.slice(2)]; if (!a) return null;
-      const t = aspectTypes.find(x => x[0] === a.name), approx = !!(a.a.span || a.b.span || !sure(a.a) || !sure(a.b));
+      const a = natalAspects(P, natalAspectTypes)[+key.slice(2)]; if (!a) return null;
+      const t = natalAspectTypes.find(x => x[0] === a.name), approx = !!(a.a.span || a.b.span || !sure(a.a) || !sure(a.b));
       title = `${a.a.symbol} ${a.a.name} · ${a.name} · ${a.b.symbol} ${a.b.name}`; eyebrow = approx ? 'yaklaşık' : `${dm(a.orb)} sapma`;
       if (approx) calc.push(`Doğum saati bilinmediği için derece verilmez. Bu açı, doğduğun günün her saatinde ${t[1]}° ± ${t[2]}° içinde kaldığı için gösteriliyor.`);
-      else calc.push(`${a.a.name} ${inSign(a.a.lon)} ile ${a.b.name} ${inSign(a.b.lon)} arası ${num(angleDiff(a.a.lon, a.b.lon))}°.`, `${a.name} tam ${t[1]}°; sapma (orb) ${dm(a.orb)}. Bu açı için kabul edilen en çok sapma ${t[2]}°.`);
+      else calc.push(`${a.a.name} ${inSign(a.a.lon)} ile ${a.b.name} ${inSign(a.b.lon)} arası ${num(angleDiff(a.a.lon, a.b.lon))}°.`, `${a.name} tam ${t[1]}°; sapma (orb) ${dm(a.orb)}. Bu açı için kabul edilen en çok sapma ${t[2]}°; haritadaki bütün açı listeleri (özet, tablo, ayrıntı) aynı sınırı kullanır.`);
       if (!approx) { const f = m => { const d = at(c, m); return pos(a.a.key, d) - pos(a.b.key, d); }; sure_.push(timeLine(far(t[2] - a.orb, f) ? {} : window_(m => { const d = at(c, m); return Math.abs(angleDiff(pos(a.a.key, d), pos(a.b.key, d)) - t[1]) <= t[2]; }), 'bu açı', 'sınırın dışına çıkardı', 'sürerdi')); }
       else sure_.push('Açı olası her doğum saatinde geçerli; derecesi bilinmiyor.');
       meaning.push(`${a.a.domain.charAt(0).toLocaleUpperCase('tr-TR')}${a.a.domain.slice(1)} ile ${a.b.domain} arasında ${a.meaning}.`);
@@ -179,6 +179,13 @@
     c.points.forEach((p, i) => mark(rows[i], 'p:' + i, p.name));
     if (!unknown && !noPlace) { mark(rows[c.points.length], 'asc', 'Yükselen'); mark(rows[c.points.length + 1], 'mc', 'Tepe noktası'); }
     root.querySelectorAll('.aspects-grid .aspect-item').forEach((el, i) => mark(el, 'a:' + i, el.querySelector('b')?.textContent || 'Açı'));
+    // Ayrıntılı listedeki majör açılar da aynı kuraldan gelir; özete girmeyenlerin (en yakın 18'in dışı) sınırı da buradan açılır.
+    const all = natalAspects(c.points, natalAspectTypes);
+    root.querySelectorAll('.ae-asp .ae-row:not(.minor)').forEach(el => {
+      const s = el.querySelector('span')?.textContent || '', kind = (el.querySelector('small')?.textContent || '').split(' · ')[0];
+      const i = all.findIndex(a => a.name === kind && s.startsWith(`${a.a.symbol} ${a.a.name} `) && s.endsWith(` ${a.b.symbol} ${a.b.name}`));
+      if (i >= 0) mark(el, 'a:' + i, `${all[i].a.name} · ${all[i].name} · ${all[i].b.name}`);
+    });
     if (!unknown && !noPlace) {
       root.querySelectorAll('.houses-grid').forEach(g => [...g.children].forEach((el, i) => mark(el, 'h:' + i, `${i + 1}. ev`)));
       const keys = ['asc', 'dsc', 'mc', 'ic'], names = ['Yükselen', 'Alçalan', 'Tepe noktası', 'Gök tabanı'];
