@@ -56,13 +56,13 @@
     const domKey = Object.entries(score).sort((a, b) => b[1] - a[1])[0][0], dom = P.find(p => p.key === domKey);
     // Yapılar
     let pats = []; try { pats = window.AyAstroEngine.patterns(c, window.AyAstroEngine.aspects(c, true)); } catch (_) {}
-    // Retro doğanlar (bir gün sonraki boylamla)
-    const later = skyAt(new Date(c.date.getTime() + 864e5));
-    const retro = P.filter(p => !['Sun', 'Moon'].includes(p.key)).filter(p => { const l = later.find(x => x.key === p.key)?.lon; return l !== undefined && ((l - p.lon + 540) % 360) - 180 < 0; });
+    // Retro doğanlar: doğum anındaki yön (astro-engine motion). Saat bilinmiyor ve o gün yön değiştirdiyse kesin etiket verilmez.
+    const dir = P.filter(p => !['Sun', 'Moon'].includes(p.key)).map(p => [p, window.AyAstroEngine.motion(c, p.key)]);
+    const retro = dir.filter(x => x[1] === 'retro').map(x => x[0]), turning = dir.filter(x => x[1] === 'unsure').map(x => x[0]);
     // Yarımküre (saat biliniyorsa)
     let above = 0; if (!unknown) P.forEach(p => { if (house(p.lon) >= 7) above++; });
     const sys = unknown ? '' : window.AyAstroEngine.SYSTEMS[cs ? window.AyAstroEngine.housesFor(c).effectiveSystem : 'whole'] || 'Tam Burç';
-    return { unknown, unsure: all.filter(p => !sure(p)), el, elS, mdS, total, dom, pats, retro, above, sys, n: P.length };
+    return { unknown, unsure: all.filter(p => !sure(p)), el, elS, mdS, total, dom, pats, retro, turning, above, sys, n: P.length };
   }
 
   function card(c) {
@@ -76,11 +76,12 @@
       `Haritanın baskın gezegeni <b>${a.dom.symbol} ${e(a.dom.name)}</b>: ${e(a.dom.domain)} hayatında belirleyici bir rol oynuyor.`,
       ...(patNames.length ? [`Haritanda ${patNames.map(n => `<b>${e(n)}</b>`).join(', ')} yapısı var: ${e(a.pats[0].text)}`] : []),
       ...(a.retro.length ? [`${a.retro.length} gezegen retro doğmuş (${a.retro.map(p => e(p.name)).join(', ')}): bu gezegenlerin alanlarında içe dönük, sorgulayan ve kendi yolunu bulan bir tarzın var.`] : []),
+      ...(a.turning.length ? [`${a.turning.map(p => e(p.name)).join(', ')} doğduğun gün yön değiştirdi; doğum saatin bilinmediği için retro doğup doğmadığı kesin değil.`] : []),
       // Sayılan şey evlerdir (ufuk değil): ev sistemi değişince sayı da değişebilir, bu yüzden sistem ve sayı açıkça yazılır.
       ...(!a.unknown ? [`${e(a.sys)} sisteminde ${a.n} gök cisminden ${a.above} tanesi 7–12. evlerde (haritanın üst yarısı)` + (a.above >= 7 ? ': hayatını dış dünyada, ilişkilerde ve toplum içinde görünür biçimde yaşamaya yatkınsın.' : a.above <= 3 ? '; çoğu 1–6. evlerde: iç dünyan, özel hayatın ve kişisel gelişimin ön planda.' : ': dağılım dengeli, iç dünyanla dış dünyan arasında köprü kurabiliyorsun.')] : [])
     ];
     return `<div class="card pad syn-card letter-card"><div class="eyebrow">HARİTANIN SENTEZİ</div><h2 class="card-title">✧ Haritan tek bakışta</h2>
-<div class="hs-keys"><div><small>BASKIN ELEMENT</small><b>${e(dEl[0].toLocaleUpperCase('tr-TR') + dEl.slice(1))}</b><span>${dN}/${a.total} puan</span></div><div><small>NİTELİK</small><b>${e(dMod)}</b><span>${e(MOD[dMod][0].split(':')[0])}</span></div><div><small>BASKIN GEZEGEN</small><b>${a.dom.symbol} ${e(a.dom.name)}</b><span>${e(STRONG[a.dom.key] || '')}</span></div><div><small>RETRO DOĞAN</small><b>${a.retro.length}</b><span>${a.retro.length ? a.retro.map(p => e(p.name)).join(', ') : 'yok'}</span></div></div>
+<div class="hs-keys"><div><small>BASKIN ELEMENT</small><b>${e(dEl[0].toLocaleUpperCase('tr-TR') + dEl.slice(1))}</b><span>${dN}/${a.total} puan</span></div><div><small>NİTELİK</small><b>${e(dMod)}</b><span>${e(MOD[dMod][0].split(':')[0])}</span></div><div><small>BASKIN GEZEGEN</small><b>${a.dom.symbol} ${e(a.dom.name)}</b><span>${e(STRONG[a.dom.key] || '')}</span></div><div><small>RETRO DOĞAN</small><b>${a.retro.length}</b><span>${[a.retro.length ? a.retro.map(p => e(p.name)).join(', ') : '', a.turning.length ? `kesin değil: ${a.turning.map(p => e(p.name)).join(', ')}` : ''].filter(Boolean).join(' · ') || 'yok'}</span></div></div>
 ${lines.map(l => `<p>${l}</p>`).join('')}
 <div class="hs-duo"><section class="hs-sec"><h3 class="ap-sub">✦ En güçlü yanın</h3><p>${e(cap(STRONG[a.dom.key] || ''))}. Buna ${e(dEl)} elementinin ${e(ELNOUN[dEl])} eşlik ediyor.</p></section><section class="hs-sec"><h3 class="ap-sub">◐ Gelişim alanın</h3><p>${lack ? e(ELEM[wEl][1]) : `${e(dMod)} niteliğin gölgesi: ${e(MOD[dMod][1])} senin için bilinçli bir çalışma alanı.`}</p></section></div>
 <p class="hint">Puanlama açıktır: Güneş${c.profile?.unknownTime ? ' ve Ay' : ', Ay ve yükselen'} 2, diğer gezegenler 1 puan. Baskın gezegen kendi burcunda olma, ${c.noPlace ? 'Güneş/Ay\'la' : c.profile?.unknownTime ? 'Güneş\'le' : 'harita yöneticiliği, köşe evler, Güneş/Ay/yükselenle'} kavuşum ve açı sayısıyla bulunur${c.profile?.unknownTime && !c.noPlace ? ' (doğum saatin bilinmediği için Ay bu hesaba katılmaz)' : ''}.${a.unsure.length ? ` Burcu o gün değişen ${a.unsure.map(p => e(p.name)).join(', ')} element puanına katılmadı.` : ''} Tek bir evrensel yöntem yoktur; bu bir yorum aracıdır.</p></div>`;

@@ -75,6 +75,17 @@
   /* ---------- Açılar ---------- */
   const MAJOR = [['Kavuşum', 0, 8, '☌'], ['Altmışlık', 60, 5, '⚹'], ['Kare', 90, 7, '□'], ['Üçgen', 120, 7, '△'], ['Karşıt', 180, 8, '☍']];
   const MINOR = [['Yarım altmışlık', 30, 2, '⚺'], ['Yarım kare', 45, 2, '∠'], ['Bir buçuk kare', 135, 2, '⚼'], ['Quincunx', 150, 3, '⚻']];
+  /* Doğum anındaki yön (dot: İzmir 13 Kasım 2026 15:00'te Merkür geri gidiyordu, ama sonraki 24 saatin toplamı ileri olduğu için
+   * "retro doğan" değil sayılıyordu). Yön doğum anının 1 dk öncesi ve sonrasından ölçülür. Saat bilinmiyorsa günün başı ve sonu
+   * da bakılır: gezegen o gün yön değiştirdiyse sonuç 'unsure' (kesin etiket verilmez). Bir günde en çok bir duraklama olur. */
+  function motion(c, key) {
+    if (key === 'Sun' || key === 'Moon') return 'direct';
+    const dir = t => ((astronomyPosition(key, new Date(t + 6e4)) - astronomyPosition(key, new Date(t - 6e4)) + 540) % 360) - 180 < 0;
+    const p = c.profile || {};
+    if (!p.unknownTime || c.noPlace) return dir(c.date.getTime()) ? 'retro' : 'direct'; // yeri eksik haritada saat bilinir
+    const [a, b] = birthDay(p), ends = [a, b - 1].map(dir); // yerel günün gerçek sınırları (yaz saati gece yarısı geçişi dahil)
+    return ends[0] && ends[1] ? 'retro' : ends[0] || ends[1] ? 'unsure' : 'direct';
+  }
   function speeds(c) {
     const later = new Date(c.date.getTime() + 3600e3);
     return c.points.map(p => { const l2 = astronomyPosition(p.key, later); return ((l2 - p.lon + 540) % 360) - 180; });
@@ -154,7 +165,8 @@
     c.points.forEach((p, i) => {
       const r = rows[i]; if (!r) return;
       const b = r.querySelector('b');
-      if (sp[i] < 0) r.querySelector('span').insertAdjacentHTML('beforeend', ' <em class="ae-retro" title="Geri hareket">℞</em>');
+      const mo = motion(c, p.key);
+      if (mo !== 'direct') r.querySelector('span').insertAdjacentHTML('beforeend', mo === 'retro' ? ' <em class="ae-retro" title="Doğum anında geri hareket">℞</em>' : ' <em class="ae-retro" title="Doğduğun gün yön değiştirdi; saatin bilinmediği için retro olup olmadığı kesin değil">℞?</em>');
       if (b) b.textContent = unknown ? posText(p) : `${signText(p.lon)} · ${houseIn(p.lon, cs)}. ev`;
     });
     if (unknown) {
@@ -209,5 +221,5 @@ ${mids.length ? `<div class="card pad"><h2 class="card-title">◎ Orta noktalar<
     const base = render;
     render = function () { const out = base.apply(this, arguments); enhance(); addUnknownToggle(); return out; };
   }
-  window.AyAstroEngine = { SYSTEMS, housesFor, houseNote, cuspsFor, houseIn, moonSpan, aspects, patterns, midpoints };
+  window.AyAstroEngine = { SYSTEMS, housesFor, houseNote, cuspsFor, houseIn, moonSpan, aspects, patterns, midpoints, motion };
 })();
