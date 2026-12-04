@@ -24,10 +24,14 @@
     birth_profile: d => isBirth(d) && !!d.timezone && isZone(d.timezone), person: d => isDay(d.date) && (!d.time || isTime(d.time)) && isPlace(d) && (!d.timezone || isZone(d.timezone)), mood: d => isDay(d.date),
     moon_cycle: d => d.cycle === undefined || isDay(d.cycle),
     dream: d => typeof d.text === 'string' && (!d.date || isDay(d.date)) && (d.tags === undefined || Array.isArray(d.tags)),
-    future_letter: d => isDay(d.openOn) && typeof d.body === 'string' && ['written', 'opened'].every(k => !d[k] || typeof d[k] !== 'string' || isDay(d[k]))
+    future_letter: d => isDay(d.openOn) && typeof d.body === 'string' && ['written', 'opened'].every(k => !d[k] || typeof d[k] !== 'string' || isDay(d[k])),
+    // Gökyüzünün Mektubu türetilmiş kayıttır: eksikse alınmaz, Bugün ekranı o günün mektubunu yeniden hesaplar (dot: eksik Ay burcu ekranı bozuyordu).
+    sky_letter: d => isDay(d.day) && typeof d.phase === 'string' && Number.isInteger(d.moonSign) && d.moonSign >= 0 && d.moonSign < 12 && Number.isFinite(d.moonDeg) && d.moonDeg >= 0 && d.moonDeg < 30
+      && Number.isFinite(d.illum) && (d.sid === undefined || typeof d.sid === 'boolean') && (d.transit === undefined || d.transit === null || (plain(d.transit) && ['a', 'aSym', 'aDom', 'b', 'bSym', 'bDom', 'name', 'meaning'].every(k => typeof d.transit[k] === 'string')))
   };
   const TEXTS = ['question', 'note', 'title', 'text', 'body', 'name', 'city'];
   const KINDS = ['birth_profile', 'daily_card', 'dream', 'future_letter', 'mood', 'moon_cycle', 'person', 'sky_letter', 'tarot_reading']; // uygulamanın yazdığı bütün kayıt türleri
+  window.ayValidData = (kind, d) => validData(kind, d);
   function validData(kind, d) {
     if (!d || typeof d !== 'object' || Array.isArray(d)) return false;
     if (TEXTS.some(k => d[k] !== undefined && d[k] !== null && typeof d[k] !== 'string')) return false;

@@ -157,7 +157,7 @@
     list.push(noPlace ? 'Doğum yeri eksik: yükselen, MC ve evler hesaplanmadı.' : unknown ? 'Doğum yeri kayıtlı; saat bilinmediği için yükselen ve evlerde kullanılmadı.' : `Doğum yeri: ${e(p.city || '')}${p.city ? ' · ' : ''}${num(+p.latitude)}° enlem, ${num(+p.longitude)}° boylam.`);
     list.push(sid() ? `Zodyak: sideral. Bütün boylamlardan Lahiri ayanamsası (${num(window.AyZodiac.ayan(c.date))}°) çıkarılır.` : 'Zodyak: tropikal. Burçlar mevsimlere göre; 0° Koç ilkbahar ekinoksudur.');
     if (!unknown && !noPlace) list.push(`Ev sistemi: ${e(sysName(houses(c)))}.${houses(c).fallbackReason === 'polar' ? ' Placidus bu enlemde hesaplanamadığı için Tam Burç kullanıldı.' : ''}`);
-    list.push('Gezegenler Astronomy Engine ile bu cihazda, yer merkezli görünür konum olarak hesaplanır. Yükselen ve evler, deneme doğumlarında bağımsız bir hesapla karşılaştırıldı; fark 0,01°\'den azdı.');
+    list.push('Gezegenler Astronomy Engine ile bu cihazda, yer merkezli görünür konum olarak hesaplanır. Yükselen ve evler, 40 örnek doğumda bağımsız bir hesapla (Swiss Ephemeris) karşılaştırıldı: çoğunda fark 0,01°\'nin altındaydı, iki eski tarihli Placidus örneğinde yaklaşık 0,014–0,016° çıktı (ikisi de bir yay dakikasından, 0,017°, küçük). Bu bir örnek denetimdir; her doğum için garanti değildir.');
     list.push('Haritadaki bir sonuca (yerleşim, köşe, ev, açı) dokununca neden öyle çıktığını ve ne kadar kesin olduğunu görürsün.');
     return `<details class="letter-how neden-how"><summary>Bu harita nasıl hesaplandı?</summary><ul>${list.map(t => `<li>${t}</li>`).join('')}</ul></details>`;
   }

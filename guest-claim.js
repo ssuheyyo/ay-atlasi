@@ -70,7 +70,38 @@
     return (g.items || []).some(x => x && !x.deleted && x.kind !== 'sky_letter') || Object.keys(g.settings || {}).some(k => !PLAIN.includes(k) && g.settings[k] !== false && g.settings[k] !== '')
       || guestKeys().some(k => k.startsWith('ay_taslak') || k.startsWith('ay_tarot_resume'));
   }
+  /* Silme işareti kalıcıdır: her silmede yeni rastgele bir kimlik. Sekme açılışta gördüğü kimlikten farklısını görürse
+   * (storage olayıyla hemen; olayı kaçırdıysa öne gelince) silme olmuştur. Saate bakılmaz: saat geri/ileri alınsa da çalışır.
+   * dot: öbür sekmede yazılı taslak bazı denemelerde geri kalıyordu. */
   const SIGNAL = 'ay_misafir_silindi';
+  let seen = null; try { seen = localStorage.getItem(SIGNAL); } catch (_) {}
+  let sealed = false;
+  const mine = {}; // bu sekmenin misafir anahtarlarına en son yazdığı değer
+  // Misafir yazımları izlenir; sekme mühürlenince (silme duyuldu) hiçbiri yazılmaz: bekleyen taslak, kayıt ya da alan "change" olayı silineni geri yazamaz.
+  if (typeof Storage !== 'undefined') {
+    const set = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (k, v) {
+      const g = this === localStorage && (guestKey(String(k)) || (k === 'ay_zodiac' && !window.ayStorageUser?.())); // misafirin zodyak seçimi de
+      if (g && sealed) return;
+      const out = set.call(this, k, v); if (g) mine[k] = String(v); // yazılamadıysa (yer dolu) "benim yazdığım" sayılmaz
+      return out;
+    };
+  }
+  // Sayfa yenilenmeden önce: yazım kapalı, alanlar boş (tarayıcının form geri yüklemesi eski yazıyı geri koymasın), dokunuş kilitli.
+  function leave() {
+    sealed = true;
+    document.querySelectorAll('textarea, input').forEach(x => { if (!['file', 'checkbox', 'radio', 'hidden', 'button', 'submit'].includes(x.type)) x.value = ''; });
+    document.body.inert = true; location.reload();
+  }
+  // Başka sekme sildi. Bu sekmenin silmeden SONRA yazdığı ve hâlâ öyle duran değerler kalıntıdır (öncekileri silme zaten götürdü);
+  // başka sekmenin yeni kaydı farklı değer taşıdığı için ona dokunulmaz.
+  function heard(v) {
+    if (sealed || !v || v === seen) return;
+    seen = v;
+    Object.entries(mine).forEach(([k, val]) => { try { if (localStorage.getItem(k) === val) localStorage.removeItem(k); } catch (_) {} delete mine[k]; });
+    if (window.ayStorageUser?.()) return; // hesap açık: ekranda misafir yok, yenilemeye gerek yok (kalıntı yine de temizlendi)
+    leave();
+  }
   async function wipe() {
     await window.ayStorageReady; // telefonun kalıcı deposundan geri yükleme bitmiş olsun
     const here = !window.ayStorageUser?.(); // ekranda misafir kutusu açık mı
@@ -79,15 +110,22 @@
     keys.forEach(k => { try { localStorage.removeItem(k); } catch (_) {} });
     // Uygulamada kayıtların kalıcı kopyası da beklenerek silinir; yoksa açılışta geri yüklenirdi.
     const cap = window.Capacitor;
+    if (here) sealed = true; // bu sekme de yenilenecek: arada bekleyen hiçbir iş misafir kutusuna yazamasın
     if (cap?.isNativePlatform?.()) {
-      const Prefs = cap.registerPlugin('Preferences'), once = async () => { const { keys: saved } = await Prefs.keys(); await Promise.all(saved.filter(guestKey).map(key => Prefs.remove({ key }))); };
-      try { await once(); } catch (_) { try { await once(); } catch (_) { alert('Kayıtların bir kopyası telefonun deposundan silinemedi. Uygulamayı yeniden açıp yine sil.'); } }
+      // Silinip silinmediği yeniden okunarak denetlenir; daha önce gönderilmiş bir kopyalama silmeden sonra varmış olabilir.
+      const Prefs = cap.registerPlugin('Preferences'), left = async () => (await Prefs.keys()).keys.filter(guestKey);
+      let rest = ['?'];
+      for (let i = 0; i < 3 && rest.length; i++) { try { await Promise.all((await left()).map(key => Prefs.remove({ key }))); rest = await left(); } catch (_) { rest = ['?']; } }
+      if (rest.length) alert('Kayıtların bir kopyası telefonun deposundan silinemedi. Uygulamayı yeniden açıp yine sil.');
     }
-    try { localStorage.setItem(SIGNAL, String(Date.now())); localStorage.removeItem(SIGNAL); } catch (_) {} // öbür sekmeler
+    seen = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10); // kendi silmesini yeniden işlemez
+    try { localStorage.setItem(SIGNAL, seen); } catch (_) {} // öbür sekmeler (kalıcı işaret)
     return here;
   }
   // Başka sekmede silindiyse ve bu sekme misafirdeyse yenilenir: açık form ya da yarım açılım silineni geri yazmasın.
-  window.addEventListener('storage', ev => { if (ev.key === SIGNAL && ev.newValue && !window.ayStorageUser?.()) { document.body.inert = true; location.reload(); } });
+  window.addEventListener('storage', ev => { if (ev.key === SIGNAL && ev.newValue) heard(ev.newValue); });
+  const late = () => { if (!document.hidden) try { heard(localStorage.getItem(SIGNAL)); } catch (_) {} };
+  window.addEventListener('pageshow', late); window.addEventListener('focus', late); document.addEventListener('visibilitychange', late);
   document.addEventListener('click', async event => {
     const b = event.target.closest('#guestWipeBtn'); if (!b) return;
     const here = !window.ayStorageUser?.();
@@ -98,7 +136,7 @@
     b.disabled = true;
     try {
       // Ekran misafirdeyse sayfa yenilenir: bellekte, açık formda ya da yarım açılımda hiçbir şey kalmaz.
-      if (await wipe()) { document.body.inert = true; location.reload(); return; }
+      if (await wipe()) { leave(); return; }
       window.refreshAyState?.(); toast('Bu cihazdaki misafir verileri silindi.');
     } catch (error) { b.disabled = false; toast(error.message || 'Silinemedi.'); }
   });
