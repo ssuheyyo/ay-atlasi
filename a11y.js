@@ -15,13 +15,14 @@
       if (!(n instanceof HTMLElement)) continue;
       const modal = n.matches?.('.atlas-overlay') ? n : n.querySelector?.('.atlas-overlay');
       if (modal) {
-        focusStack.push(document.activeElement);
+        const a = document.activeElement, key = a?.dataset?.neden, same = key ? `[data-neden="${CSS.escape(key)}"]` : '';
+        focusStack.push([a, same, same ? [...document.querySelectorAll(same)].indexOf(a) : -1]); // yeniden çizilirse aynı yerdeki aynı sonuç bulunur
         modal.setAttribute('role', modal.getAttribute('role') || 'dialog');
         modal.setAttribute('aria-modal', 'true');
         setTimeout(() => modal.querySelector('input, button, [tabindex]')?.focus({ preventScroll: true }), 40);
       }
     }
-    for (const m of muts) for (const n of m.removedNodes) if (n instanceof HTMLElement && (n.matches?.('.atlas-overlay') || n.querySelector?.('.atlas-overlay'))) { let to = focusStack.pop(); while (to && !to.isConnected) to = focusStack.pop(); to?.focus({ preventScroll: true }); }
+    for (const m of muts) for (const n of m.removedNodes) if (n instanceof HTMLElement && (n.matches?.('.atlas-overlay') || n.querySelector?.('.atlas-overlay'))) { let to; while (focusStack.length && !to) { const [el, same, i] = focusStack.pop(); to = el?.isConnected ? el : same ? document.querySelectorAll(same)[i] || null : null; } to?.focus({ preventScroll: true }); }
   });
   obs.observe(document.body, { childList: true, subtree: true });
   document.addEventListener('keydown', ev => {

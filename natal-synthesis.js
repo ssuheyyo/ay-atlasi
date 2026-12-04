@@ -61,7 +61,8 @@
     const retro = P.filter(p => !['Sun', 'Moon'].includes(p.key)).filter(p => { const l = later.find(x => x.key === p.key)?.lon; return l !== undefined && ((l - p.lon + 540) % 360) - 180 < 0; });
     // Yarımküre (saat biliniyorsa)
     let above = 0; if (!unknown) P.forEach(p => { if (house(p.lon) >= 7) above++; });
-    return { unknown, unsure: all.filter(p => !sure(p)), el, elS, mdS, total, dom, pats, retro, above, n: P.length };
+    const sys = unknown ? '' : window.AyAstroEngine.SYSTEMS[cs ? window.AyAstroEngine.housesFor(c).effectiveSystem : 'whole'] || 'Tam Burç';
+    return { unknown, unsure: all.filter(p => !sure(p)), el, elS, mdS, total, dom, pats, retro, above, sys, n: P.length };
   }
 
   function card(c) {
@@ -75,7 +76,8 @@
       `Haritanın baskın gezegeni <b>${a.dom.symbol} ${e(a.dom.name)}</b>: ${e(a.dom.domain)} hayatında belirleyici bir rol oynuyor.`,
       ...(patNames.length ? [`Haritanda ${patNames.map(n => `<b>${e(n)}</b>`).join(', ')} yapısı var: ${e(a.pats[0].text)}`] : []),
       ...(a.retro.length ? [`${a.retro.length} gezegen retro doğmuş (${a.retro.map(p => e(p.name)).join(', ')}): bu gezegenlerin alanlarında içe dönük, sorgulayan ve kendi yolunu bulan bir tarzın var.`] : []),
-      ...(!a.unknown ? [a.above >= 7 ? 'Gezegenlerin çoğu ufkun üstünde: hayatını dış dünyada, ilişkilerde ve toplum içinde görünür biçimde yaşamaya yatkınsın.' : a.above <= 3 ? 'Gezegenlerin çoğu ufkun altında: iç dünyan, özel hayatın ve kişisel gelişimin ön planda.' : 'Gezegenlerin ufkun üstü ve altına dengeli dağılmış: iç dünyanla dış dünyan arasında köprü kurabiliyorsun.'] : [])
+      // Sayılan şey evlerdir (ufuk değil): ev sistemi değişince sayı da değişebilir, bu yüzden sistem ve sayı açıkça yazılır.
+      ...(!a.unknown ? [`${e(a.sys)} sisteminde ${a.n} gök cisminden ${a.above} tanesi 7–12. evlerde (haritanın üst yarısı)` + (a.above >= 7 ? ': hayatını dış dünyada, ilişkilerde ve toplum içinde görünür biçimde yaşamaya yatkınsın.' : a.above <= 3 ? '; çoğu 1–6. evlerde: iç dünyan, özel hayatın ve kişisel gelişimin ön planda.' : ': dağılım dengeli, iç dünyanla dış dünyan arasında köprü kurabiliyorsun.')] : [])
     ];
     return `<div class="card pad syn-card letter-card"><div class="eyebrow">HARİTANIN SENTEZİ</div><h2 class="card-title">✧ Haritan tek bakışta</h2>
 <div class="hs-keys"><div><small>BASKIN ELEMENT</small><b>${e(dEl[0].toLocaleUpperCase('tr-TR') + dEl.slice(1))}</b><span>${dN}/${a.total} puan</span></div><div><small>NİTELİK</small><b>${e(dMod)}</b><span>${e(MOD[dMod][0].split(':')[0])}</span></div><div><small>BASKIN GEZEGEN</small><b>${a.dom.symbol} ${e(a.dom.name)}</b><span>${e(STRONG[a.dom.key] || '')}</span></div><div><small>RETRO DOĞAN</small><b>${a.retro.length}</b><span>${a.retro.length ? a.retro.map(p => e(p.name)).join(', ') : 'yok'}</span></div></div>
@@ -87,7 +89,7 @@ ${lines.map(l => `<p>${l}</p>`).join('')}
     if (typeof state === 'undefined' || state.view !== 'natal' || !mystic.chart) return;
     const inner = document.querySelector('#content .content-inner');
     if (!inner || inner.querySelector('.syn-card')) return;
-    const c = mystic.chart, key = chartKey(c) + ':' + (state.settings.house_system || '') + (state.settings.rulership || '');
+    const c = mystic.chart, key = [chartKey(c), state.settings.house_system || '', state.settings.rulership || ''].join('|');
     let html; try { html = memo.get(key) || card(c); memo.set(key, html); } catch (err) { console.warn('Harita sentezi:', err); return; }
     const anchor = inner.querySelector('.natal-overview');
     if (anchor) anchor.insertAdjacentHTML('afterend', html);

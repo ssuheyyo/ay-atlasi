@@ -27,6 +27,7 @@
     future_letter: d => isDay(d.openOn) && typeof d.body === 'string' && ['written', 'opened'].every(k => !d[k] || typeof d[k] !== 'string' || isDay(d[k]))
   };
   const TEXTS = ['question', 'note', 'title', 'text', 'body', 'name', 'city'];
+  const KINDS = ['birth_profile', 'daily_card', 'dream', 'future_letter', 'mood', 'moon_cycle', 'person', 'sky_letter', 'tarot_reading']; // uygulamanın yazdığı bütün kayıt türleri
   function validData(kind, d) {
     if (!d || typeof d !== 'object' || Array.isArray(d)) return false;
     if (TEXTS.some(k => d[k] !== undefined && d[k] !== null && typeof d[k] !== 'string')) return false;
@@ -204,9 +205,15 @@
     if (path === 'import' || path === 'restore') {
       const strict = path === 'restore'; let skipped = 0;
       if (!['ay-atlasi-1', 'lunara-defter-1', 'piksel-defter-1'].includes(body?.format) || !Array.isArray(body.items)) throw Error('Desteklenmeyen yedek dosyası');
-      let merged = 0;
+      // Kullanıcının seçtiği dosyada yalnız Ay Atlası'nın kayıt türleri alınır (dot: başka uygulamanın yapılacak işi yedek diye yüklenebiliyordu).
+      const ours = x => !!x && KINDS.includes(x.kind);
+      let merged = 0, foreign = 0;
+      const fine = item => !(!item || typeof item.id !== 'string' || typeof item.kind !== 'string' || (strict ? (item.deleted !== undefined && typeof item.deleted !== 'boolean') || (!item.deleted && !validData(item.kind, item.data)) : typeof item.data !== 'object' || (!item.data && !item.deleted)));
+      // Kayıtların hiçbiri alınamıyorsa dosyanın ayarları da yazılmaz (bozuk ya da başka uygulamanın dosyası tema vb. değiştirmesin).
+      if (strict && (body.items.length ? !body.items.some(x => ours(x) && fine(x)) : body.format !== 'ay-atlasi-1')) throw Error(body.items.some(ours) ? 'Bu yedekteki kayıtların hiçbiri okunamadı. Hiçbir şey yüklenmedi.' : 'Bu dosyada Ay Atlası\'nın kullandığı bir kayıt yok; başka bir uygulamanın ya da çok eski bir sürümün yedeği olabilir. Hiçbir şey yüklenmedi.');
       for (let item of body.items) {
-        if (!item || typeof item.id !== 'string' || typeof item.kind !== 'string' || (strict ? (item.deleted !== undefined && typeof item.deleted !== 'boolean') || (!item.deleted && !validData(item.kind, item.data)) : typeof item.data !== 'object' || (!item.data && !item.deleted))) { skipped++; continue; }
+        if (strict && item && typeof item.kind === 'string' && !ours(item)) { foreign++; continue; }
+        if (!fine(item)) { skipped++; continue; }
         if (strict && !Number.isFinite(item.updated)) item = { ...item, updated: 0 };
         if (strict && !item.deleted && item.updated > Date.now() / 1000 + 86400) item = { ...item, updated: Date.now() / 1000 }; // bozuk ileri damga sonraki düzenlemeyi kilitlemesin
         if (item.deleted) item = { ...item, data: {} }; // eski yedekteki silinmiş metin geri gelmesin
@@ -217,7 +224,7 @@
       }
       const when = strict && !Number.isFinite(body.settingsUpdated) ? 0 : body.settingsUpdated || 0;
       if (body.settings && typeof body.settings === 'object' && when >= (db.settingsUpdated || 0)) { const got = strict ? validSettings(body.settings) : body.settings; if (!strict || Object.keys(got).length) { Object.assign(db.settings, got); db.settingsUpdated = when || Date.now(); } }
-      write(db); changed({ type: 'import' }); return { merged, skipped };
+      write(db); changed({ type: 'import' }); return { merged, skipped, foreign };
     }
     throw Error('Bilinmeyen işlem: ' + path);
   }
