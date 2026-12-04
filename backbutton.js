@@ -105,7 +105,7 @@
   /* ---------- Geri ---------- */
   // Geri tuşu önce bunları kapatır. true: bir şey kapandı (ya da yanıt bekleyen pencere var), sayfa değişmesin.
   function closeTop(canLeave) {
-    const modal = document.querySelector('#searchModal, #shareModal, #physModal');
+    const modal = [...document.querySelectorAll('#searchModal, #shareModal, #physModal, #nedenModal')].pop(); // üstteki önce
     if (modal) { modal.remove(); return true; }
     const cancel = document.querySelector('#gisModal [data-gis-close], .atlas-overlay [data-fold-pick=""]');
     if (cancel) { cancel.click(); return true; }

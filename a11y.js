@@ -7,7 +7,7 @@
  * Dokunma alanları ve hareket azaltma native.css'te.
  */
 (() => {
-  let lastFocus = null;
+  const focusStack = []; // iç içe pencerelerde her biri kapanınca odak onu açan yere döner
   const toast = document.querySelector('.toast, #toast');
   if (toast) { toast.setAttribute('role', 'status'); toast.setAttribute('aria-live', 'polite'); }
   const obs = new MutationObserver(muts => {
@@ -15,13 +15,13 @@
       if (!(n instanceof HTMLElement)) continue;
       const modal = n.matches?.('.atlas-overlay') ? n : n.querySelector?.('.atlas-overlay');
       if (modal) {
-        lastFocus = document.activeElement;
+        focusStack.push(document.activeElement);
         modal.setAttribute('role', modal.getAttribute('role') || 'dialog');
         modal.setAttribute('aria-modal', 'true');
         setTimeout(() => modal.querySelector('input, button, [tabindex]')?.focus({ preventScroll: true }), 40);
       }
     }
-    for (const m of muts) for (const n of m.removedNodes) if (n instanceof HTMLElement && (n.matches?.('.atlas-overlay') || n.querySelector?.('.atlas-overlay')) && lastFocus?.isConnected) { lastFocus.focus({ preventScroll: true }); lastFocus = null; }
+    for (const m of muts) for (const n of m.removedNodes) if (n instanceof HTMLElement && (n.matches?.('.atlas-overlay') || n.querySelector?.('.atlas-overlay'))) { let to = focusStack.pop(); while (to && !to.isConnected) to = focusStack.pop(); to?.focus({ preventScroll: true }); }
   });
   obs.observe(document.body, { childList: true, subtree: true });
   document.addEventListener('keydown', ev => {

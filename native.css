@@ -769,3 +769,13 @@ input[type="date"].date-bad { border-color: #e0707a !important; box-shadow: 0 0 
 body.card-open .content { z-index: 7; }
 body.card-open .tabbar { display: none; }
 @media (max-width: 780px) { body.card-open .content { z-index: 9; } }
+
+/* Neden bu sonuç? (neden.js) */
+.neden-hedef { cursor: pointer; }
+.neden-how { text-align: left; }
+.neden-hedef:hover, .neden-hedef:focus-visible { outline: 1px solid var(--gold); outline-offset: 2px; }
+.neden-card { width: min(560px, 100%); max-height: 86vh; overflow: auto; }
+.neden-card h3 { margin: 14px 0 4px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--gold); }
+.neden-card ul { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.7; }
+.neden-card p { font-size: 13px; }
+

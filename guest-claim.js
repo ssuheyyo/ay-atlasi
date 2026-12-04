@@ -59,5 +59,48 @@
     }
     return { added: add.length, skipped: all.length - add.length };
   }
-  window.AyGuest = { claimable, settle, claim, declined: uid => localStorage.getItem(NO + uid) === '1', decline: uid => localStorage.setItem(NO + uid, '1') };
+  /* Ortak cihaz için: misafirken tutulan her şey (kayıtlar, ayarlar, taslaklar, yarım açılım) bu cihazdan silinir.
+   * Hesapların kutularına ve buluta dokunulmaz. Misafir seçimi (giriş ekranı bir daha sorulmasın) kalır. */
+  const GUEST_KEYS = ['ay-atlasi-v1', 'lunara-defter-v1', 'ay_taslak-misafir', 'ay_tarot_resume', 'ay-atlasi-cihaz', CLAIMS];
+  const guestKey = k => GUEST_KEYS.includes(k) || k.startsWith(OLD_FLAG) || k === 'ay_tarot_resume-misafir' || k.startsWith('ay_tarot_resume-misafir\n');
+  function guestKeys() { const out = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && guestKey(k)) out.push(k); } } catch (_) {} return out; }
+  const PLAIN = ['theme', 'motion', 'star_density', 'onboarded', 'onboard_resume', 'zodiac', 'house_system', 'rulership'];
+  function hasData() {
+    const g = window.peekAyGuestData?.() || {};
+    return (g.items || []).some(x => x && !x.deleted && x.kind !== 'sky_letter') || Object.keys(g.settings || {}).some(k => !PLAIN.includes(k) && g.settings[k] !== false && g.settings[k] !== '')
+      || guestKeys().some(k => k.startsWith('ay_taslak') || k.startsWith('ay_tarot_resume'));
+  }
+  const SIGNAL = 'ay_misafir_silindi';
+  async function wipe() {
+    await window.ayStorageReady; // telefonun kalıcı deposundan geri yükleme bitmiş olsun
+    const here = !window.ayStorageUser?.(); // ekranda misafir kutusu açık mı
+    if (here) await window.AyNotes?.clear(); // misafirin planlanmış ve gelmiş kişisel bildirimleri de gitsin
+    const keys = guestKeys(); if (here) keys.push('ay_zodiac'); // misafirin zodyak seçimi (hesap açıkken o hesabındır)
+    keys.forEach(k => { try { localStorage.removeItem(k); } catch (_) {} });
+    // Uygulamada kayıtların kalıcı kopyası da beklenerek silinir; yoksa açılışta geri yüklenirdi.
+    const cap = window.Capacitor;
+    if (cap?.isNativePlatform?.()) {
+      const Prefs = cap.registerPlugin('Preferences'), once = async () => { const { keys: saved } = await Prefs.keys(); await Promise.all(saved.filter(guestKey).map(key => Prefs.remove({ key }))); };
+      try { await once(); } catch (_) { try { await once(); } catch (_) { alert('Kayıtların bir kopyası telefonun deposundan silinemedi. Uygulamayı yeniden açıp yine sil.'); } }
+    }
+    try { localStorage.setItem(SIGNAL, String(Date.now())); localStorage.removeItem(SIGNAL); } catch (_) {} // öbür sekmeler
+    return here;
+  }
+  // Başka sekmede silindiyse ve bu sekme misafirdeyse yenilenir: açık form ya da yarım açılım silineni geri yazmasın.
+  window.addEventListener('storage', ev => { if (ev.key === SIGNAL && ev.newValue && !window.ayStorageUser?.()) { document.body.inert = true; location.reload(); } });
+  document.addEventListener('click', async event => {
+    const b = event.target.closest('#guestWipeBtn'); if (!b) return;
+    const here = !window.ayStorageUser?.();
+    const text = here
+      ? 'Bu cihazda misafirken tuttuğun bütün kayıtlar, ayarlar ve kaydedilmemiş taslaklar kalıcı olarak silinecek. Saklamak istiyorsan önce yedeği indir. Silinsin mi?'
+      : 'Bu cihazda misafirken tutulmuş kayıtlar ve taslaklar kalıcı olarak silinecek. Hesabındaki kayıtlar etkilenmez. Misafir kayıtları seninse önce Hesabım\'dan hesabına ekleyebilirsin. Silinsin mi?';
+    if (!confirm(text)) return;
+    b.disabled = true;
+    try {
+      // Ekran misafirdeyse sayfa yenilenir: bellekte, açık formda ya da yarım açılımda hiçbir şey kalmaz.
+      if (await wipe()) { document.body.inert = true; location.reload(); return; }
+      window.refreshAyState?.(); toast('Bu cihazdaki misafir verileri silindi.');
+    } catch (error) { b.disabled = false; toast(error.message || 'Silinemedi.'); }
+  });
+  window.AyGuest = { claimable, settle, claim, hasData, wipe, declined: uid => localStorage.getItem(NO + uid) === '1', decline: uid => localStorage.setItem(NO + uid, '1') };
 })();
