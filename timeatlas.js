@@ -100,7 +100,8 @@
         const target = n360(x.np.lon + (ASP.find(a => a[0] === x.an)[1]) * (1));
         let t = fromMs; const orb = TB.find(b => b[0] === x.tk)[3];
         const f = tt => Math.min(Math.abs(sdiff(pos(x.tk, tt), n360(x.np.lon + ASP.find(a => a[0] === x.an)[1]))), Math.abs(sdiff(pos(x.tk, tt), n360(x.np.lon - ASP.find(a => a[0] === x.an)[1]))));
-        for (let k = 0; k < 400 && f(t - DAY) <= orb; k++) t -= DAY;
+        // Geri tarama en çok ~4 yıl (Plüton gibi yavaş, retro döngülü transitler); sınıra dayanırsa başlangıç "ya da daha önce" yazılır (GPT).
+        let k = 0; for (; k < 1500 && f(t - DAY) <= orb; k++) t -= DAY; if (k === 1500) x.startCut = true;
         const fe = tt => Math.min(Math.abs(sdiff(exact(x.tk, tt), n360(x.np.lon + ASP.find(a => a[0] === x.an)[1]))), Math.abs(sdiff(exact(x.tk, tt), n360(x.np.lon - ASP.find(a => a[0] === x.an)[1])))) - orb;
         x.start = fe(t - DAY) > 0 && fe(t) <= 0 ? root(fe, t - DAY, t, undefined, undefined, 3e4) : t; x.startedBefore = true;
       }
@@ -109,6 +110,11 @@
     tCache.set(ck, out);
     return out;
   }
+
+  // Ekrana alınacak aralık. Tarama kesin anları kaçırmamak için pencerenin biraz ötesine (en çok bir gün) bakar; ekrana yalnız aralık
+  // girer (dot): aralıktan sonra başlayan transit çıkar, kesinleşme ve bitiş aralıkla sınırlanır (aralık dışındaki bitiş null =
+  // "dönem sonrasında sürüyor"). fullEnd gerçek bitiştir (süre ve ilerleme için, tarih olarak gösterilmez). Önbellekteki nesneler değişmez.
+  const clip = (list, to) => list.filter(x => x.start <= to).map(x => ({ ...x, fullEnd: x.end, exacts: x.exacts.filter(t => t <= to), end: x.end !== null && x.end > to ? null : x.end }));
 
   const sentence = x => `${x.tn} ${x.np.name === 'Yükselen' || x.np.name === 'MC' ? x.np.name + "'e" : 'natal ' + x.np.name + "'e"} ${x.an.toLocaleLowerCase('tr-TR')} yapıyor: ${TDOM[x.tk]}, senin ${x.np.domain} alanına dokunuyor. Bu açı ${x.am}.`;
 
@@ -119,19 +125,20 @@
     if (!prof) return `${header('KİŞİSEL ZAMAN', 'Zaman Atlası ⧗', 'Kişisel transitlerin ve zaman yolculuğu.')}<div class="card pad"><p>Zaman Atlası doğum haritanla çalışır.</p><button class="primary-btn" data-nav="natal">✷ Doğum haritamı ekle</button></div>`;
     let c; try { c = buildChart(prof.data); } catch (err) { return `${header('KİŞİSEL ZAMAN', 'Zaman Atlası ⧗', '')}${empty('Harita hesaplanamadı.')}`; }
     const hf = window.AyAstroEngine.housesFor(c), hNote = window.AyAstroEngine.houseNote(hf);
-    const now = Date.now(), from = now - 3 * DAY;
-    const all = transits(c, from, range + 3).filter(x => !onlySlow || x.slow);
+    const now = Date.now(), from = now - 3 * DAY, span = (range + 3) * DAY, winEnd = from + span; // winEnd = şimdi + seçili gün
+    // Yalnız seçili aralıkla kesişen transitler (clip); pencere başlamadan biten de çıkar (çizelgede kenarda kalmasın, GPT).
+    const all = clip(transits(c, from, range + 3), winEnd).filter(x => (!onlySlow || x.slow) && (x.end === null || x.end >= from)).map(x => ({ ...x, exacts: x.exacts.filter(t => t >= from) }));
     const active = all.filter(x => x.start <= now && (x.end === null || x.end >= now));
     const upcoming = all.filter(x => x.start > now);
-    const span = (range + 3) * DAY;
     const pct = t => Math.max(0, Math.min(100, (t - from) / span * 100));
-    const row = x => `<div class="ta-row ${x.slow ? 'slow' : ''}"><div class="ta-label"><b>${x.ts} ${x.ag} ${e(x.np.symbol)}</b><small>${e(x.tn)} ${e(x.an.toLocaleLowerCase('tr-TR'))} ${e(x.np.name)}</small></div><div class="ta-track"><i style="left:${pct(x.start)}%;width:${Math.max(.8, pct(x.end ?? from + span) - pct(x.start))}%"></i>${x.exacts.map(t => `<em style="left:${pct(t)}%" title="${e(fmtD(new Date(t)))}">◆</em>`).join('')}</div></div>`;
+    const row = x => `<div class="ta-row ${x.slow ? 'slow' : ''}"><div class="ta-label"><b>${x.ts} ${x.ag} ${e(x.np.symbol)}</b><small>${e(x.tn)} ${e(x.an.toLocaleLowerCase('tr-TR'))} ${e(x.np.name)}</small></div><div class="ta-track"><i style="left:${Math.min(pct(x.start), 99.2)}%;width:${Math.max(.8, pct(x.end ?? from + span) - Math.min(pct(x.start), 99.2))}%"></i>${x.exacts.map(t => `<em style="left:${pct(t)}%" title="${e(fmtD(new Date(t)))}">◆</em>`).join('')}</div></div>`;
     const card = x => {
-      const dur = Math.round(((x.end ?? (now + range * DAY)) - x.start) / DAY);
-      const prog = x.end ? Math.round(Math.max(0, Math.min(1, (now - x.start) / (x.end - x.start))) * 100) : null;
-      return `<div class="ta-item ${x.slow ? 'slow' : ''}"><div class="ta-ring" style="--p:${prog ?? 0}"><span>${x.ts}</span></div><div><b>${e(x.tn)} ${x.ag} ${e(x.np.name)}</b> <small class="ta-kind">${x.slow ? 'uzun dönem' : 'kısa dönem'} · ${dur} gün</small>
+      // Süre ve ilerleme gerçek bitişle (bitiş aralık dışında olsa da; tarih olarak gösterilmez)
+      const atLeast = !x.fullEnd || x.startCut, dur = (atLeast ? Math.floor : Math.round)(((x.fullEnd ?? winEnd) - x.start) / DAY); // "en az" aşağı yuvarlanır (GPT)
+      const prog = x.fullEnd ? Math.round(Math.max(0, Math.min(1, (now - x.start) / (x.fullEnd - x.start))) * 100) : null;
+      return `<div class="ta-item ${x.slow ? 'slow' : ''}"><div class="ta-ring" style="--p:${prog ?? 0}"><span>${x.ts}</span></div><div><b>${e(x.tn)} ${x.ag} ${e(x.np.name)}</b> <small class="ta-kind">${x.slow ? 'uzun dönem' : 'kısa dönem'}${atLeast && dur < 1 ? '' : ` · ${atLeast ? 'en az ' : ''}${dur} gün`}</small>
 <p>${e(sentence(x))}</p>
-<small class="ta-dates">${x.startedBefore ? 'Başladı' : 'Başlangıç'}: ${fmtD(new Date(x.start))} · ${x.exacts.length ? `${c.profile?.unknownTime ? 'Yaklaşık kesinleşme' : 'Kesinleşme'}: ${x.exacts.map(t => fmtD(new Date(t))).join(', ')}` : 'Bu dönemde tam kesinleşmiyor'} · ${x.end ? `Bitiş: ${fmtD(new Date(x.end))}` : 'Dönem sonrasında sürüyor'}</small></div></div>`;
+<small class="ta-dates">${x.startedBefore ? 'Başladı' : 'Başlangıç'}: ${fmtD(new Date(x.start))}${x.startCut ? ' ya da daha önce' : ''} · ${x.exacts.length ? `${c.profile?.unknownTime ? 'Yaklaşık kesinleşme' : 'Kesinleşme'}: ${x.exacts.map(t => fmtD(new Date(t))).join(', ')}` : 'Bu dönemde tam kesinleşmiyor'} · ${x.end ? `Bitiş: ${fmtD(new Date(x.end))}` : 'Dönem sonrasında sürüyor'}</small></div></div>`;
     };
 
     // Zaman yolculuğu
@@ -175,7 +182,7 @@ ${travelHtml}
     const i = navItems.findIndex(x => x[0] === 'natal');
     navItems.splice(i + 1, 0, ['timeatlas', '⏳', 'Zaman Atlası']);
   }
-  window.AyTimeAtlas = { transits, natalPoints };
+  window.AyTimeAtlas = { transits, natalPoints, clip };
 })();
 
 /* Kişisel transit bildirimleri (ChatGPT listesi T12): uzun dönem transitlerin (Jüpiter–Plüton)
