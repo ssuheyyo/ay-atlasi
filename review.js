@@ -31,13 +31,11 @@
   }
   document.addEventListener('click', async ev => {
     const b = ev.target.closest('[data-rv]'); if (!b) return;
-    // Kutunun güncel hâlinden: başka sekmede ya da eşitlemeyle gelen değerlendirme ekrandaki eski kopyayla silinmesin.
-    const id = b.dataset.rv, all = { ...((await window.localApi('settings')).settings.reading_reviews || {}) };
-    const val = all[id] === b.dataset.rvVal ? '' : b.dataset.rvVal;
-    if (val) all[id] = val; else delete all[id];
-    const { settings } = await window.localApi('settings', { reading_reviews: all });
+    // Yalnız bu okumanın değerlendirmesi, kutunun içinde tek adımda değişir: başka sekmede ya da eşitlemeyle gelen
+    // başka okumanın değerlendirmesi silinmez (önce ekrandaki kopya, sonra okunan liste bütün olarak yazılıyordu; GPT).
+    const { settings, value } = await window.localApi('setting_at', { path: 'reading_reviews/' + b.dataset.rv, value: b.dataset.rvVal, toggle: true });
     state.settings = settings; render();
-    toast(val ? 'Değerlendirmen kaydedildi ✦' : 'Değerlendirme kaldırıldı');
+    toast(value ? 'Değerlendirmen kaydedildi ✦' : 'Değerlendirme kaldırıldı');
   });
   if (typeof render === 'function') { const base = render; render = function () { const out = base.apply(this, arguments); enhance(); return out; }; }
 })();

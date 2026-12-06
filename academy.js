@@ -122,7 +122,7 @@ ${tab === 'atlas' ? `<div class="atlas-filters ac-sec">${S.map(([k, l]) => `<but
     if (an && quiz && !quiz.answered) { quiz.answered = an.dataset.acAns; if (quiz.answered === quiz.qs[quiz.i].a) quiz.score++; try { window.Capacitor?.isNativePlatform?.() && window.Capacitor.registerPlugin('Haptics').impact({ style: quiz.answered === quiz.qs[quiz.i].a ? 'LIGHT' : 'HEAVY' }); } catch {} render(); return; }
     if (ev.target.closest('[data-ac-next]') && quiz) {
       quiz.i++; quiz.answered = null;
-      if (quiz.i >= quiz.qs.length) { const best = { ...((await window.localApi('settings')).settings.academy_best || {}) }; if ((best[quiz.topic] ?? -1) < quiz.score) { best[quiz.topic] = quiz.score; const { settings } = await window.localApi('settings', { academy_best: best }); state.settings = settings; } }
+      if (quiz.i >= quiz.qs.length) { const { settings } = await window.localApi('setting_at', { path: 'academy_best/' + quiz.topic, value: quiz.score }); state.settings = settings; } // büyük olan kalır; tek adımda, başka konunun skoru silinmez (GPT)
       render();
     }
   });

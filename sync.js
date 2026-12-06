@@ -143,20 +143,26 @@
    * Birleştirme kutunun o anki hâliyle yapılır: eşitleme sürerken değişen ayar da sayılır. null: hesap değişti, tur durdu. */
   async function syncSettings(uid, box, stop) {
     let changed = false;
-    // Yazdıktan sonra satır yeniden okunur: başka cihaz aynı anda yazdıysa onun değişikliği ezilmiş olabilir, yeniden birleşir (GPT).
-    for (let round = 0; round < 3; round++) {
+    /* Koşullu yazım: satır okuduğumuz hâliyle duruyorsa yazılır (updated aynıysa). Arada başka cihaz yazdıysa yazım olmaz;
+     * satır yeniden okunur ve birleşir. Eskiden düz yazılıyordu: iki cihaz da "tamam" derken geç yazan, öbürünün az önce
+     * yazdığı ayarı bulutta eziyordu (GPT 17. tur). Damgayı tanımayan eski sürüm hâlâ düz yazar; onun yazdığı da sonraki turda birleşir. */
+    for (let round = 0; round < 5; round++) {
       const { data: rs, error: se } = await sb.from('user_settings').select('settings,updated').eq('user_id', uid).maybeSingle();
       if (stop()) return null;
       if (se) throw se;
       const r = await box('merge_settings', { settings: rs?.settings || {}, updated: rs?.updated || 0, empty: !rs });
       changed = changed || r.changed;
-      if (!r.differs) break;
-      // Bulutun zamanından büyük: damgayı tanımayan eski sürüm cihaz da birleşik satırı yeni sayıp indirsin (GPT).
-      const { error } = await sb.from('user_settings').upsert({ user_id: uid, settings: r.settings, updated: Math.ceil(Math.max(r.updated || 0, (Number(rs?.updated) || 0) + 1, 1)) }); // sütun bigint: kesirli damga reddedilirdi (GPT)
+      if (!r.differs) return changed;
+      // Bulutun zamanından büyük (eski sürüm cihaz da birleşik satırı yeni sayıp indirsin); tam sayı (sütun bigint; GPT).
+      const updated = Math.ceil(Math.max(r.updated || 0, (Number(rs?.updated) || 0) + 1, 1));
+      const { data, error } = rs
+        ? await sb.from('user_settings').update({ settings: r.settings, updated }).eq('user_id', uid).eq('updated', rs.updated).select('updated')
+        : await sb.from('user_settings').insert({ user_id: uid, settings: r.settings, updated }).select('updated');
       if (stop()) return null;
-      if (error) throw error;
+      if (error && error.code !== '23505') throw error; // 23505: ilk satırı aynı anda başka cihaz açtı; yeniden oku
+      if (!error && data?.length) return changed;
     }
-    return changed;
+    return changed; // çok yoğun yarış: sıradaki eşitleme yeniden dener
   }
 
   function message(error) {

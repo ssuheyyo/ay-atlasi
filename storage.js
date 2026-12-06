@@ -246,13 +246,32 @@
     const write = data => writeBox(activeKey, data);
     const changed = detail => { if (!silent) emit({ ...detail, user: activeKey === KEY ? null : activeKey.slice(KEY.length + 6) }); };
     if (path === 'items') return { items: db.items.filter(x => !x.deleted) };
+    const saveSettings = next => {
+      const now = Math.ceil(Math.max(Date.now(), (db.settingsUpdated || 0) + 1));
+      db.settings = stamped({ settings: db.settings, updated: db.settingsUpdated || 0 }, next, now); db.settingsUpdated = now;
+      write(db); changed({ type: 'settings', settings: { ...db.settings }, updated: db.settingsUpdated });
+    };
     if (path === 'settings') {
-      if (body) {
-        const now = Math.ceil(Math.max(Date.now(), (db.settingsUpdated || 0) + 1));
-        db.settings = stamped({ settings: db.settings, updated: db.settingsUpdated || 0 }, { ...db.settings, ...body }, now); db.settingsUpdated = now;
-        write(db); changed({ type: 'settings', settings: { ...db.settings }, updated: db.settingsUpdated });
-      }
+      if (body) saveSettings({ ...db.settings, ...body });
       return { settings: { ...db.settings }, updated: db.settingsUpdated || 0 };
+    }
+    /* Tek değerlendirme, favori ya da akademi skoru: okuma ve yazma aynı adımda. Eskiden ekran listeyi okuyup bütününü geri
+     * yazıyordu; arada eşitlemeyle gelen başka okumanın değerlendirmesi "silindi" sayılıp siliniyordu (GPT 17. tur).
+     * body: { path: 'reading_reviews/<id>' | 'fav_readings/<id>' | 'academy_best/<konu>', value, toggle } */
+    if (path === 'setting_at') {
+      const [k, sub] = splitPath(String(body?.path || ''));
+      if (sub === undefined) throw Error('Geçersiz ayar yolu');
+      const next = { ...db.settings }, v = body.value, empty = v === undefined || v === null || v === '' || v === false;
+      let now;
+      if (MAPS[k] === 'set') { const s = new Set(Array.isArray(next[k]) ? next[k].filter(str) : []); now = body.toggle ? !s.has(sub) : !empty; now ? s.add(sub) : s.delete(sub); next[k] = [...s]; }
+      else {
+        const m = { ...(plain(next[k]) ? next[k] : {}) }, cur = m[sub];
+        now = MAPS[k] === 'max' ? (Number.isFinite(v) ? Math.max(Number.isFinite(cur) ? cur : -Infinity, v) : cur) : (empty || (body.toggle && cur === v) ? undefined : v);
+        if (now === undefined) delete m[sub]; else m[sub] = now;
+        next[k] = m;
+      }
+      if (canon(valAt(db.settings, body.path)) !== canon(valAt(next, body.path))) saveSettings(next);
+      return { settings: { ...db.settings }, updated: db.settingsUpdated || 0, value: now };
     }
     // Eşitleme: buluttaki ayarlar bu cihazınkilerle yol yol birleşir. differs: bulut güncellenmeli; changed: bu cihaz değişti.
     if (path === 'merge_settings') {
