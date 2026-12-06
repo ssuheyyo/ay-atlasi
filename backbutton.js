@@ -57,7 +57,17 @@
 
   // Kart kapandıysa "Notuma dön" ve "başka sayfadan gelindi" bilgisi biter.
   const draw = render;
-  render = function () { if (!lib().libraryCard) { lib().noteCard = null; arrived = null; } const out = draw.apply(this, arguments); document.body.classList.toggle('card-open', !!document.querySelector('#content .atlas-overlay')); return out; };
+  render = function () { if (!lib().libraryCard) { lib().noteCard = null; arrived = null; } const out = draw.apply(this, arguments); document.body.classList.toggle('card-open', !!document.querySelector('#content .atlas-overlay')); keepHere(); return out; };
+  /* Bulunulan girdi de güncel tutulur (seçili ay ve gün, süzgeç, kaydırma): yenilemede sayfanın yalnız adı değil o anki yeri de gelir
+   * (GPT 17. tur: Takvimim'de seçilen gün ve önceki ay yenilemede kayboluyordu). Tarayıcı başka girdideyken (pencere kapatılıp
+   * geri dönülürken) ya da geçici girdide yazılmaz. */
+  let saveT = 0;
+  function keepHere() {
+    if (native) return;
+    clearTimeout(saveT);
+    saveT = setTimeout(() => { try { if (!restore && !tmp && history.state?.ay === n) write('replaceState', place()); } catch (_) {} }, 300);
+  }
+  if (!native) window.addEventListener('scroll', keepHere, { passive: true });
 
   // Aranan kaydı ekrana getir, kısa süre işaretle, klavye odağını ver.
   function reveal(el) {
