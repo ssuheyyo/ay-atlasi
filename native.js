@@ -253,6 +253,13 @@
 
   const cloud = { status: 'ready', user: readAccount(), error: '', emailDeliveryMaintenance: true, message, loginWithGoogle, signOut, syncNow };
   window.AyCloud = cloud;
+  // Başka sekmede bu hesaptan çıkılınca bu sekme de kayıtları kapatır (GPT: ikinci sekme okumaları ve hesap adını göstermeye devam ediyordu).
+  window.addEventListener('storage', ev => {
+    if (ev.key !== ACCOUNT_KEY || ev.newValue !== null || !cloud.user) return;
+    let old = null; try { old = JSON.parse(ev.oldValue || 'null'); } catch {}
+    if (old?.uid && old.uid !== cloud.user.uid) return;
+    document.body.inert = true; location.reload();
+  });
   // Açılışta: hesap varsa hemen onun kutusundan oku (ekran doğru verilerle çizilsin),
   // ardından oturumu doğrula ve arka planda eşitle.
   if (cloud.user?.sbId) window.setAyStorageUser?.(cloud.user.sbId);

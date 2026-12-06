@@ -28,7 +28,7 @@
   document.addEventListener('keydown', ev => {
     if (ev.key !== 'Escape') return;
     const m = document.querySelector('#searchModal, #shareModal, #gisModal, #physModal');
-    if (m) { m.remove(); return; }
+    if (m) { const x = m.querySelector('[data-gis-close]'); if (x) x.click(); else m.remove(); return; } // Google penceresi Vazgeç'ten kapanır: bekleyen giriş iptal edilir, düğme açılır
     if (document.querySelector('.atlas-overlay') && typeof featureState !== 'undefined' && featureState.libraryCard) { featureState.libraryCard = null; render(); return; }
     if (document.body.classList.contains('menu-open')) document.getElementById('menuToggle')?.click();
   });

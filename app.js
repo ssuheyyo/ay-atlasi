@@ -34,4 +34,19 @@ function bindSettingsView(){
   $('#importFile')?.addEventListener('change',async event=>{const file=event.target.files?.[0];if(!file)return;const uid=window.ayStorageUser(),box=window.ayStorageFor(uid);try{const data=JSON.parse(await file.text());if(window.ayStorageUser()!==uid)throw Error('Bu sırada hesap değişti; yedek yüklenmedi. Dosyayı yeniden seç.');const {skipped,foreign}=await box('restore',data);if(window.ayStorageUser()!==uid)return;const items=(await box('items')).items,settings=(await box('settings')).settings;if(window.ayStorageUser()!==uid)return;state.items=items;state.settings=settings;mystic.location=null;render();toast(`Yedek içe aktarıldı${skipped?` · ${skipped} bozuk kayıt atlandı`:''}${foreign?` · Ay Atlası'na ait olmayan ${foreign} kayıt alınmadı`:''}`)}catch(error){toast(error instanceof SyntaxError?'Bu dosya bir Ay Atlası yedeği değil.':error.message)}finally{event.target.value=''}})
 }
 async function init(){try{state.items=(await api('items')).items;state.settings=(await api('settings')).settings;render()}catch(error){$('#content').innerHTML=empty('Uygulama başlatılamadı: '+error.message)}}
-window.refreshAyState=init;
+// Arka plan eşitlemesi ekranı yeniden çizerken yazılmakta olan form kaybolmasın (GPT: doğum formuna yazılan ad siliniyordu).
+// Kişinin değiştirdiği bir alanı olan formun tüm alanları yeni çizimde geri konur; dokunulmamış formlar buluttan gelenle güncellenir.
+window.refreshAyState=(()=>{// Yalnız kendi taslağı olmayan formlar: rüya, mektup, Ay Defteri, kişi formu taslak.js / relations.js ile korunur, hesap formu hiç tutulmaz.
+const KEEP=['birthForm','compareForm'],fieldKey=x=>(x.name||x.id)+(x.type==='radio'?'='+x.value:'');
+const dirty=x=>x.type==='checkbox'||x.type==='radio'?x.checked!==x.defaultChecked:x.tagName==='SELECT'?[...x.options].some(o=>o.selected!==o.defaultSelected):x.value!==x.defaultValue;
+function keepTyping(fn){return async(...args)=>{
+  const who=window.ayStorageUser?.()||'';
+  const forms=[...document.querySelectorAll('#content form[id]')].filter(f=>KEEP.includes(f.id)).map(f=>[f.id,[...f.elements].filter(x=>(x.name||x.id)&&!/^(submit|button|reset|file)$/.test(x.type))]).filter(([,els])=>els.some(dirty)).map(([id,els])=>[id,JSON.stringify(els[0]?.form?.dataset||{}),els.map(x=>[fieldKey(x),x.value,x.checked])]);
+  const a=document.activeElement,focus=a?.form?.id&&forms.some(([id])=>id===a.form.id)?[a.form.id,fieldKey(a),a.selectionStart,a.selectionEnd]:null;
+  const out=await fn(...args);
+  if((window.ayStorageUser?.()||'')!==who)return out; // hesap değiştiyse eski kutunun yazısı yeni hesaba taşınmaz
+  const back=new Set();
+  for(const [id,ds,vals] of forms){const f=document.getElementById(id);if(!f||JSON.stringify(f.dataset)!==ds)continue; /* aynı kaydın formu değilse dokunma */back.add(id);const els=[...f.elements];for(const [k,v,ch] of vals){const x=els.find(y=>fieldKey(y)===k);if(!x)continue;if(x.type==='checkbox'||x.type==='radio')x.checked=ch;else x.value=v}}
+  if(focus&&back.has(focus[0])){const x=[...(document.getElementById(focus[0])?.elements||[])].find(y=>fieldKey(y)===focus[1]);if(x){x.focus({preventScroll:true});try{if(focus[2]!=null)x.setSelectionRange(focus[2],focus[3])}catch(_){}}}
+  return out}}
+return keepTyping(init)})();

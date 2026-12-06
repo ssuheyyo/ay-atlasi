@@ -105,7 +105,7 @@
       if (ev.key === 'ArrowDown') { sel = Math.min(sel + 1, list.length - 1); paint(inp.value); ev.preventDefault(); }
       else if (ev.key === 'ArrowUp') { sel = Math.max(sel - 1, 0); paint(inp.value); ev.preventDefault(); }
       else if (ev.key === 'Enter' && list[sel]) go(list[sel]);
-      else if (ev.key === 'Escape') close();
+      else if (ev.key === 'Escape') { ev.stopPropagation(); close(); } // yalnız arama kapanır; alttaki pencere (ör. Google girişi) açık kalır
     });
     paint(''); setTimeout(() => inp.focus(), 30);
   }
