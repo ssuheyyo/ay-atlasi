@@ -11,6 +11,14 @@
 
   function owners() {
     const map = Object.assign(Object.create(null), json(CLAIMS) || {});
+    // Sahiplik yazılıp kopya yazılmadan uygulama kapandıysa (GPT): sahibin kutusu duruyor ama kaydı içermiyorsa o sahiplik
+    // gerçekleşmemiştir, kayıt yeniden önerilir. Kutu yoksa (hesaptan çıkılmış) bilinemez: güvenli taraf, sahiplik sürer.
+    const has = Object.create(null);
+    for (const id of Object.keys(map)) {
+      const uid = map[id];
+      if (!(uid in has)) { const b = json(`ay-atlasi-v1-user-${uid}`); has[uid] = b ? new Set((b.items || []).map(x => x?.id)) : null; }
+      if (has[uid] && !has[uid].has(id)) delete map[id];
+    }
     // Eski sürüm misafir kayıtlarını sormadan kopyalıyordu; o kopyaları sahibine bağla.
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
@@ -53,9 +61,15 @@
     const all = claimable();
     const add = all.filter(x => !ids.has(x.id) && !(x.kind === 'birth_profile' && hasProfile) && !(x.kind === 'daily_card' && days.has(x.data?.date)));
     if (add.length) {
-      await box('import', { format: 'ay-atlasi-1', items: add });
+      // Önce sahiplik yazılır, sonra kopya: depo doluysa sahiplik yazılamaz ve hiçbir şey kopyalanmaz. Eskiden kopya
+      // yazılıp sahiplik yazılamayınca aynı kayıt başka hesaba da öneriliyordu (GPT). Kopya yazılamazsa sahiplik geri alınır.
       const map = owners(); add.forEach(x => { map[x.id] = uid; });
-      localStorage.setItem(CLAIMS, JSON.stringify(map));
+      try { localStorage.setItem(CLAIMS, JSON.stringify(map)); } catch (_) { throw Error('Cihazın depolama alanı dolu; aktarım yapılmadı. Ayarlardan yedek alıp yer açtıktan sonra yeniden dene.'); }
+      try { await box('import', { format: 'ay-atlasi-1', items: add }); }
+      catch (error) {
+        try { const back = json(CLAIMS) || {}; add.forEach(x => { if (back[x.id] === uid) delete back[x.id]; }); localStorage.setItem(CLAIMS, JSON.stringify(back)); } catch (_) {}
+        throw error;
+      }
     }
     return { added: add.length, skipped: all.length - add.length };
   }
@@ -64,10 +78,11 @@
   const GUEST_KEYS = ['ay-atlasi-v1', 'lunara-defter-v1', 'ay_taslak-misafir', 'ay_tarot_resume', 'ay-atlasi-cihaz', CLAIMS];
   const guestKey = k => GUEST_KEYS.includes(k) || k.startsWith(OLD_FLAG) || k === 'ay_tarot_resume-misafir' || k.startsWith('ay_tarot_resume-misafir\n');
   function guestKeys() { const out = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && guestKey(k)) out.push(k); } } catch (_) {} return out; }
-  const PLAIN = ['theme', 'motion', 'star_density', 'onboarded', 'onboard_resume', 'zodiac', 'house_system', 'rulership'];
+  const PLAIN = ['theme', 'motion', 'star_density', 'onboarded', 'onboard_resume', 'zodiac', 'house_system', 'rulership', 'iz']; // iz: ayarların eşitleme damgaları
+  const blank = v => v == null || v === false || v === '' || (typeof v === 'object' && !Object.keys(v).length); // boş [] ve {} veri sayılmaz (GPT)
   function hasData() {
     const g = window.peekAyGuestData?.() || {};
-    return (g.items || []).some(x => x && !x.deleted && x.kind !== 'sky_letter') || Object.keys(g.settings || {}).some(k => !PLAIN.includes(k) && g.settings[k] !== false && g.settings[k] !== '')
+    return (g.items || []).some(x => x && !x.deleted && x.kind !== 'sky_letter') || Object.keys(g.settings || {}).some(k => !PLAIN.includes(k) && !blank(g.settings[k]))
       || guestKeys().some(k => k.startsWith('ay_taslak') || k.startsWith('ay_tarot_resume'));
   }
   /* Silme işareti kalıcıdır: her silmede yeni rastgele bir kimlik. Sekme açılışta gördüğü kimlikten farklısını görürse
