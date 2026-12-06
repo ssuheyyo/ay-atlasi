@@ -54,6 +54,7 @@
     return out.sort((a, b) => a.t - b.t);
   }
 
+  let moonUntil = 0;
   function moonPanel() {
     const now = Date.now(), A = window.Astronomy;
     let age = null, illum = null, growing = null;
@@ -79,6 +80,10 @@
         voc = `<div class="mt-voc ${active ? 'on' : ''}"><b>${active ? '◌ Ay şu an boşlukta' : '◌ Sıradaki boşluk dönemi'}</b><p>${fmt(lastA.t)} → ${fmt(nextIn.t)}</p><small>Son açı: ☽ ${lastA.g} ${lastA.sym} ${e(lastA.name)}. Geleneksel olarak yeni başlangıçlar yerine tamamlama, dinlenme ve gözden geçirme için uygun sayılır.</small></div>`;
       }
     }
+    // Panel ilk değişeceği ana dek geçerli: saat başı, sıradaki evre (yeni ay, dolunay, dördünler), burç geçişi, açı ya da boşluk sınırı
+    // (GPT 17. tur: saatlik önbellek yeni aydan sonra bir saate dek "29 gün · küçülüyor" gösteriyordu).
+    let q = null; try { q = A.SearchMoonQuarter(new Date(now))?.time?.date?.getTime(); } catch (_) {}
+    moonUntil = Math.min(...[(Math.floor(now / H) + 1) * H, q, nextIn?.t?.getTime(), upcoming[0]?.t?.getTime(), ...asp.map(a => a.t.getTime())].filter(t => Number.isFinite(t) && t > now));
     return `<div class="card pad moon-tools"><div class="eyebrow">AY BUGÜN</div>
 <div class="mt-stats">${age !== null ? `<div><b>${Math.floor(Math.round(age * 24) / 24)} gün ${Math.round(age * 24) % 24} saat</b><small>Ay yaşı</small></div>` : ''}${illum !== null ? `<div><b>%${illum.toFixed(1)}</b><small>Aydınlanma · ${growing ? 'büyüyor' : 'küçülüyor'}</small></div>` : ''}<div><b>${signs[signIndex(pos('Moon', now))][1]} ${e(signs[signIndex(pos('Moon', now))][0])} ${Math.floor(pos('Moon', now) % 30)}°</b><small>Ay'ın konumu</small></div></div>
 ${voc}
@@ -117,16 +122,15 @@ ${voc}
 <p class="hint">Jüpiter yaklaşık 12 yılda bir döner: büyüme, fırsat ve anlam arayışının yeni bir döngüsü.</p></div>` };
   }
 
-  // Hesaplar ağır olduğu için önbellek: Ay paneli saatte bir, döngüler her harita için bir kez.
+  // Hesaplar ağır olduğu için önbellek: Ay paneli ilk değişeceği ana dek (en çok bir saat), döngüler her harita için bir kez.
   const memo = {};
   const zone = () => ':' + Intl.DateTimeFormat().resolvedOptions().timeZone; // saatler cihazın saat diliminde yazılır
-  const cached = (key, fn) => (memo[key] ??= fn());
   function enhance() {
     if (typeof state === 'undefined') return;
     const inner = document.querySelector('#content .content-inner');
     if (!inner) return;
     if (state.view === 'lunar' && !inner.querySelector('.moon-tools')) {
-      try { const head = inner.querySelector('.moon-overview'); const html = cached('moon:' + Math.floor(Date.now() / 36e5) + zone(), moonPanel); if (head) head.insertAdjacentHTML('afterend', html); else inner.insertAdjacentHTML('beforeend', html); } catch (_) {}
+      try { const head = inner.querySelector('.moon-overview'); const k = 'moon' + zone(); if (!(Date.now() < memo[k]?.until)) memo[k] = { html: moonPanel(), until: moonUntil }; const html = memo[k].html; if (head) head.insertAdjacentHTML('afterend', html); else inner.insertAdjacentHTML('beforeend', html); } catch (_) {}
     }
     if (state.view === 'natal' && mystic.chart && !inner.querySelector('.astro-cycles, .astro-cycles-slot')) {
       inner.insertAdjacentHTML('beforeend', '<div class="astro-cycles-slot"></div>');
