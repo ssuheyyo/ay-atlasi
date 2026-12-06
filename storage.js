@@ -44,7 +44,7 @@
   const SETTINGS = {
     display_name: str, theme: str, house_system: str, rulership: str, zodiac: str, reminder_time: v => str(v) && /^([01]\d|2[0-3]):[0-5]\d$/.test(v), star_density: Number.isFinite,
     motion: bool, reversed_cards: bool, onboarded: bool, onboard_resume: bool, reminder_on: bool, moon_reminders: bool, event_reminders: bool, transit_reminders: bool,
-    fav_readings: v => Array.isArray(v) && v.every(str), academy_best: v => plain(v) && Object.values(v).every(Number.isFinite), reading_reviews: plain
+    fav_readings: v => Array.isArray(v) && v.every(str), academy_best: v => plain(v) && Object.values(v).every(Number.isFinite), reading_reviews: plain, iz: plain
   };
   const validSettings = s => Object.fromEntries(Object.entries(s).filter(([k, v]) => Object.prototype.hasOwnProperty.call(SETTINGS, k) && SETTINGS[k](v)));
   /* Aynı kayıt iki cihazda ayrı ayrı düzenlenirse hiçbir not kaybolmasın.
@@ -114,6 +114,79 @@
     return joined ? Object.defineProperty(m, 'joined', { value: true }) : m;
   }
   window.AyMerge = { kinds: NOTED, of: merge };
+
+  /* Ayarlar iki cihazda ayrı ayrı değişirse hiçbiri kaybolmasın (GPT 13. tur #5).
+   * Eskiden bütün ayar nesnesi tek parça eşitleniyordu: telefonda bir okumayı değerlendirip bilgisayarda temayı
+   * değiştirince, sonra yazanın nesnesi öbürünü siliyordu. Artık her ayar ve her değerlendirme, favori, akademi skoru
+   * kendi damgasını taşır (settings.iz: yol → [zaman, değerin özeti]); birleştirmede her yol için yeni olan kalır.
+   * Kaldırılan değerlendirmenin damgası kalır (silme izi), öbür cihazdaki eski değer geri gelmez. Akademi skorunda büyük olan kalır.
+   * Özet tutmuyorsa değer damgayı tanımayan eski bir sürümde değişmiştir: o tarafın genel ayar zamanı geçerli sayılır. */
+  const MAPS = { reading_reviews: 'map', fav_readings: 'set', academy_best: 'max' };
+  const splitPath = p => { const i = p.indexOf('/'); return i > 0 && has(MAPS, p.slice(0, i)) ? [p.slice(0, i), p.slice(i + 1)] : [p, undefined]; };
+  const pathsOf = s => Object.keys(s || {}).filter(k => k !== 'iz').flatMap(k => !has(MAPS, k) ? [k]
+    : MAPS[k] === 'set' ? (Array.isArray(s[k]) ? s[k].filter(str).map(x => `${k}/${x}`) : []) : (plain(s[k]) ? Object.keys(s[k]).map(x => `${k}/${x}`) : []));
+  function valAt(s, p) {
+    const [k, sub] = splitPath(p);
+    if (sub === undefined) return has(s, k) ? s[k] : undefined;
+    const v = s[k];
+    if (MAPS[k] === 'set') return Array.isArray(v) && v.includes(sub) ? true : undefined;
+    return plain(v) && has(v, sub) ? v[sub] : undefined;
+  }
+  function put(o, p, v) {
+    if (v === undefined) return;
+    const [k, sub] = splitPath(p);
+    if (sub === undefined) { o[k] = v; return; }
+    if (MAPS[k] === 'set') { if (v === true) (o[k] = Array.isArray(o[k]) ? o[k] : []).push(sub); }
+    else (o[k] = plain(o[k]) ? o[k] : {})[sub] = v;
+  }
+  const izOf = s => plain(s?.iz) ? s.iz : {};
+  const goodIz = e => Array.isArray(e) && Number.isFinite(e[0]) && e[0] >= 0 && e[0] < 1e15 && Number.isFinite(e[1]);
+  // side: { settings, updated }. Damgası olmayan değer: tarafın genel ayar zamanı; hiç olmayan değer: 0.
+  function stampAt(side, p) {
+    const s = side.settings || {}, e = izOf(s)[p], v = valAt(s, p);
+    if (goodIz(e) && e[1] === sum(canon(v))) return e[0];
+    return v === undefined && !goodIz(e) ? 0 : Math.max(0, Number(side.updated) || 0);
+  }
+  // Harita ve kümelerin biçimi sabit: favoriler sıralı (iki cihaz aynı sonucu yazsın), boşalan anahtar boş kalır.
+  function shaped(out, ...from) {
+    for (const k of Object.keys(MAPS)) if (from.some(s => s && has(s, k))) out[k] = out[k] ?? (MAPS[k] === 'set' ? [] : {});
+    if (Array.isArray(out.fav_readings)) out.fav_readings = [...new Set(out.fav_readings)].sort();
+    return out;
+  }
+  // Silme izi süresiz tutulmaz (ayar satırı bulutta 50 KB ile sınırlı; GPT): 180 günden eski izler düşer.
+  const OLD_MARK = 180 * 864e5, keep = (v, t) => v !== undefined || t > Date.now() - OLD_MARK;
+  function mergeSettings(a, b) {
+    const A = a.settings || {}, B = b.settings || {}, out = {}, iz = {};
+    const paths = new Set([...pathsOf(A), ...pathsOf(B), ...Object.keys(izOf(A)), ...Object.keys(izOf(B))]);
+    let top = Math.max(Number(a.updated) || 0, Number(b.updated) || 0);
+    for (const p of paths) {
+      const va = valAt(A, p), vb = valAt(B, p), ta = stampAt(a, p), tb = stampAt(b, p), [k, sub] = splitPath(p);
+      let v;
+      if (MAPS[k] === 'max' && sub !== undefined) v = [va, vb].filter(Number.isFinite).reduce((x, y) => Math.max(x, y), -Infinity);
+      else v = ta !== tb ? (ta > tb ? va : vb) : va === undefined ? vb : vb === undefined ? va : canon(va) >= canon(vb) ? va : vb;
+      if (v === -Infinity) v = undefined;
+      put(out, p, v);
+      // Damgası 0 olan (hiç değişmemiş varsayılan) değer de işaretlenir: sonradan genel zamanı alıp buluttakini ezmesin (GPT).
+      const t = Math.max(ta, tb); if (keep(v, t)) { iz[p] = [t, sum(canon(v))]; top = Math.max(top, t); }
+    }
+    shaped(out, A, B);
+    if (Object.keys(iz).length) out.iz = iz;
+    return { settings: out, updated: top };
+  }
+  // Bu cihazda yazılan ayar: yalnız değişen yollar yeni damga alır. Damgasız eski değerler önceki ayar zamanıyla damgalanır.
+  function stamped(prev, next, now) {
+    const P = prev.settings || {}, out = shaped({ ...next }, P, next), iz = {};
+    delete out.iz;
+    for (const p of new Set([...pathsOf(P), ...pathsOf(out), ...Object.keys(izOf(P))])) {
+      const a = valAt(P, p), b = valAt(out, p), t = stampAt(prev, p);
+      // Kesirli damga: saatleri farklı iki cihaz aynı "önceki + 1" damgasını üretmesin (eşitlikte silme kayboluyordu; GPT).
+      if (canon(a) !== canon(b)) iz[p] = [Math.max(now, t + 1) + Math.random(), sum(canon(b))];
+      else if (keep(b, t)) iz[p] = [t, sum(canon(b))];
+    }
+    if (Object.keys(iz).length) out.iz = iz;
+    return out;
+  }
+  const sameSettings = (x, y) => canon(x || {}) === canon(y || {});
   const keyOf = uid => uid ? `${KEY}-user-${uid}` : KEY;
 
   /* Kalıcı saklama (yalnız uygulamada). Tarayıcı belleği (localStorage) iOS'ta yer
@@ -174,8 +247,19 @@
     const changed = detail => { if (!silent) emit({ ...detail, user: activeKey === KEY ? null : activeKey.slice(KEY.length + 6) }); };
     if (path === 'items') return { items: db.items.filter(x => !x.deleted) };
     if (path === 'settings') {
-      if (body) { Object.assign(db.settings, body); db.settingsUpdated = Date.now(); write(db); changed({ type: 'settings', settings: { ...db.settings }, updated: db.settingsUpdated }); }
+      if (body) {
+        const now = Math.max(Date.now(), (db.settingsUpdated || 0) + 1);
+        db.settings = stamped({ settings: db.settings, updated: db.settingsUpdated || 0 }, { ...db.settings, ...body }, now); db.settingsUpdated = now;
+        write(db); changed({ type: 'settings', settings: { ...db.settings }, updated: db.settingsUpdated });
+      }
       return { settings: { ...db.settings }, updated: db.settingsUpdated || 0 };
+    }
+    // Eşitleme: buluttaki ayarlar bu cihazınkilerle yol yol birleşir. differs: bulut güncellenmeli; changed: bu cihaz değişti.
+    if (path === 'merge_settings') {
+      const remote = { settings: plain(body?.settings) ? body.settings : {}, updated: Number(body?.updated) || 0 };
+      const m = mergeSettings({ settings: db.settings, updated: db.settingsUpdated || 0 }, remote), here = !sameSettings(m.settings, db.settings);
+      if (here) { db.settings = m.settings; db.settingsUpdated = Math.max(m.updated, db.settingsUpdated || 0); write(db); changed({ type: 'settings', settings: { ...db.settings }, updated: db.settingsUpdated }); }
+      return { settings: { ...db.settings }, updated: db.settingsUpdated || 0, changed: here, differs: !!body?.empty || !sameSettings(db.settings, remote.settings) };
     }
     if (path === 'replace_settings') {
       if (!body || typeof body.settings !== 'object') throw Error('Geçersiz ayarlar');
@@ -234,8 +318,18 @@
         else if (index < 0) { db.items.push(item); merged++; }
         else if ((item.updated || 0) > (db.items[index].updated || 0)) { db.items[index] = item; merged++; }
       }
-      const when = strict && !Number.isFinite(body.settingsUpdated) ? 0 : body.settingsUpdated || 0;
-      if (body.settings && typeof body.settings === 'object' && when >= (db.settingsUpdated || 0)) { const got = strict ? validSettings(body.settings) : body.settings; if (!strict || Object.keys(got).length) { Object.assign(db.settings, got); db.settingsUpdated = when || Date.now(); } }
+      // Ayarlar yol yol birleşir (yukarıdaki mergeSettings): dosyadaki daha yeni ayar alınır, bu cihazda sonradan değişen kalır.
+      // Kullanıcının dosyasındaki ileri tarihli damga sonraki değişiklikleri kilitlemesin: şimdiye çekilir.
+      let when = strict && !Number.isFinite(body.settingsUpdated) ? 0 : Number(body.settingsUpdated) || 0;
+      if (strict) when = Math.min(when, Date.now());
+      if (body.settings && typeof body.settings === 'object') {
+        let got = strict ? validSettings(body.settings) : body.settings;
+        if (strict && got.iz) got = { ...got, iz: Object.fromEntries(Object.entries(got.iz).filter(([, e]) => goodIz(e)).map(([k, e]) => [k, [Math.min(e[0], Date.now()), e[1]]])) };
+        if (!strict || Object.keys(got).filter(k => k !== 'iz').length) {
+          const m = mergeSettings({ settings: db.settings, updated: db.settingsUpdated || 0 }, { settings: got, updated: when });
+          if (!sameSettings(m.settings, db.settings)) { db.settings = m.settings; db.settingsUpdated = Math.max(m.updated, db.settingsUpdated || 0) || Date.now(); }
+        }
+      }
       write(db); changed({ type: 'import' }); return { merged, skipped, foreign };
     }
     throw Error('Bilinmeyen işlem: ' + path);

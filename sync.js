@@ -38,6 +38,7 @@
   let wanted = null;          // Bağlanması gereken hesap; oturum henüz okunamadıysa userId boş kalır.
   let running = null;
   let again = false;
+  let settingsRun = null;     // yalnız ayar birleştirmesi (ayar değişince); tam eşitleme önce onun bitmesini bekler
 
   function set(status, error = '') {
     state.status = status; state.error = error;
@@ -61,6 +62,7 @@
   async function syncNow() {
     if (!sb) return;
     if (!userId && !(wanted && await reattach())) return;
+    while (settingsRun && !running) await settingsRun.catch(() => {}); // aktarım gibi "bulut okundu" bekleyenler yarım turla yetinmesin
     if (running) { again = true; return running; }
     running = (async () => {
       // Bu tur baştan sona tek hesaba aittir: kutu, satırlar ve sorgular uid'ye sabitlenir.
@@ -117,20 +119,9 @@
           if (error) throw error;
         }
 
-        // Ayarlar (tema, yıldız yoğunluğu, ad ...): tek satır, yine yeni olan kazanır.
-        const { data: rs, error: se } = await sb.from('user_settings').select('settings,updated').eq('user_id', uid).maybeSingle();
-        if (stop()) return;
-        if (se) throw se;
-        const localUpdated = local.settingsUpdated || 0;
-        let settingsChanged = false;
-        if (!rs || localUpdated > (rs.updated || 0)) {
-          const { error } = await sb.from('user_settings').upsert({ user_id: uid, settings: local.settings, updated: localUpdated || Date.now() });
-          if (stop()) return;
-          if (error) throw error;
-        } else if ((rs.updated || 0) > localUpdated) {
-          await box('replace_settings', rs);
-          settingsChanged = true;
-        }
+        // Ayarlar (tema, ad, okuma değerlendirmeleri, favoriler ...): tek satır, ama yol yol birleşir (storage.js mergeSettings).
+        const settingsChanged = await syncSettings(uid, box, stop);
+        if (settingsChanged === null) return;
 
         state.lastSync = Date.now();
         try { localStorage.setItem(LAST_KEY, String(state.lastSync)); } catch {}
@@ -146,6 +137,26 @@
       if (again) { again = false; syncNow(); }
     });
     return running;
+  }
+
+  /* Buluttaki ayar satırı bu cihazdakiyle birleşir; sonuç buluttakinden farklıysa geri yazılır.
+   * Birleştirme kutunun o anki hâliyle yapılır: eşitleme sürerken değişen ayar da sayılır. null: hesap değişti, tur durdu. */
+  async function syncSettings(uid, box, stop) {
+    let changed = false;
+    // Yazdıktan sonra satır yeniden okunur: başka cihaz aynı anda yazdıysa onun değişikliği ezilmiş olabilir, yeniden birleşir (GPT).
+    for (let round = 0; round < 3; round++) {
+      const { data: rs, error: se } = await sb.from('user_settings').select('settings,updated').eq('user_id', uid).maybeSingle();
+      if (stop()) return null;
+      if (se) throw se;
+      const r = await box('merge_settings', { settings: rs?.settings || {}, updated: rs?.updated || 0, empty: !rs });
+      changed = changed || r.changed;
+      if (!r.differs) break;
+      // Bulutun zamanından büyük: damgayı tanımayan eski sürüm cihaz da birleşik satırı yeni sayıp indirsin (GPT).
+      const { error } = await sb.from('user_settings').upsert({ user_id: uid, settings: r.settings, updated: Math.max(r.updated || 0, (Number(rs?.updated) || 0) + 1, 1) });
+      if (stop()) return null;
+      if (error) throw error;
+    }
+    return changed;
   }
 
   function message(error) {
@@ -166,7 +177,11 @@
       if (d.type === 'item') {
         const { error } = await sb.from('items').upsert(toRow(d.item, uid)); if (error) throw error;
       } else if (d.type === 'settings') {
-        const { error } = await sb.from('user_settings').upsert({ user_id: uid, settings: d.settings, updated: d.updated }); if (error) throw error;
+        // Buluttaki satır doğrudan ezilmez: öbür cihazın bu arada yazdığı ayar (ör. bir değerlendirme) kaybolmasın.
+        // Art arda değişiklikler sırayla birleştirilir; tam eşitleme sürerken başlamaz (yukarıda), o tur ayarları da kapsar.
+        const p = settingsRun = (settingsRun || Promise.resolve()).catch(() => {})
+          .then(() => syncSettings(uid, window.ayStorageFor(uid, true), () => uid !== userId)).then(ch => { if (ch) window.refreshAyState?.(); });
+        try { await p; } finally { if (settingsRun === p) settingsRun = null; }
       } else if (d.type === 'import') { syncNow(); return; }
       if (uid !== userId) return;
       state.lastSync = Date.now();

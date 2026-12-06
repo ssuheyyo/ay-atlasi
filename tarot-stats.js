@@ -49,7 +49,7 @@ ${showCol ? `<div class="ts-col">${deck.map(c => `<button class="ts-c ${seen.has
     const cr = ev.target.closest('[data-card-reads]'); if (cr) { window.AyGo('readings', { card: cr.dataset.cardReads }); return; }
     if (ev.target.closest('[data-ts-col]')) { showCol = !showCol; render(); return; }
     const f = ev.target.closest('[data-ts-fav]');
-    if (f) { const set = new Set(state.settings.fav_readings || []); const id = f.dataset.tsFav; set.has(id) ? set.delete(id) : set.add(id); const { settings } = await window.localApi('settings', { fav_readings: [...set] }); state.settings = settings; render(); }
+    if (f) { const set = new Set((await window.localApi('settings')).settings.fav_readings || []); const id = f.dataset.tsFav; set.has(id) ? set.delete(id) : set.add(id); const { settings } = await window.localApi('settings', { fav_readings: [...set] }); state.settings = settings; render(); }
   });
   window.AyCardReads = id => live('tarot_reading').filter(x => (x.data.cards || []).includes(id)).map(x => x.id);
   window.AY_PLACE = Object.assign(window.AY_PLACE || {}, { readings: {

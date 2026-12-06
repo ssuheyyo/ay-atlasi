@@ -1,7 +1,7 @@
 /*
  * Ay Atlası — okumaları sonradan değerlendirme (ChatGPT listesi K19).
  * Okumalar sayfasında her kayıtlı okumanın altına: "Bu okuma nasıl çıktı?" →
- * ✓ İsabetli / ◐ Kısmen / ✗ Değil. Seçim ayarlarda (reading_reviews) saklanır ve eşitlenir —
+ * ✓ İsabetli / ◐ Kısmen / ✗ Değil. Seçim ayarlarda (reading_reviews) saklanır ve her değerlendirme ayrı eşitlenir (storage.js mergeSettings) —
  * okumanın kendisi değişmez, tarihi kaymaz;
  * aynı düğmeye tekrar basmak değerlendirmeyi kaldırır. Okumalar sayfasının başına, değerlendirilen
  * okumaların dağılımı eklenir. Yeni okumalar için 3 gün sonra küçük bir hatırlatma görünür.
@@ -31,7 +31,8 @@
   }
   document.addEventListener('click', async ev => {
     const b = ev.target.closest('[data-rv]'); if (!b) return;
-    const id = b.dataset.rv, all = { ...reviews() };
+    // Kutunun güncel hâlinden: başka sekmede ya da eşitlemeyle gelen değerlendirme ekrandaki eski kopyayla silinmesin.
+    const id = b.dataset.rv, all = { ...((await window.localApi('settings')).settings.reading_reviews || {}) };
     const val = all[id] === b.dataset.rvVal ? '' : b.dataset.rvVal;
     if (val) all[id] = val; else delete all[id];
     const { settings } = await window.localApi('settings', { reading_reviews: all });
