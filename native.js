@@ -236,7 +236,7 @@
     if (typeof state !== 'undefined') state.items = [];
     document.getElementById('content')?.replaceChildren();
     const swept = Promise.all([window.AyTransitNotes?.clear(), window.AyNotes?.clear()]);
-    if (readAccount()?.uid === uid) { writeAccount(null); setGuest(false); }
+    if (readAccount()?.uid === uid) { writeAccount(null); setGuest(false); try { localStorage.removeItem('ay_zodiac'); } catch {} } // hesabın zodyak seçimi çıkıştan sonra misafire kalmasın; misafirin kendi seçimi ayarlarından geri kurulur (GPT)
     cloud.user = null;
     return swept; // yeniden yüklemeden önce beklenir
   }
