@@ -11,8 +11,10 @@
   const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const nice = s => new Date(s + 'T12:00:00').toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
   const letters = () => (typeof state !== 'undefined' ? state.items.filter(x => x.kind === 'future_letter' && !x.deleted && /^\d{4}-\d{2}-\d{2}$/.test(x.data?.openOn)) : []).sort((a, b) => a.data.openOn.localeCompare(b.data.openOn));
-  const PRESETS = [['1 ay', 30], ['3 ay', 91], ['6 ay', 182], ['1 yıl', 365], ['Doğum günüm', 'bday'], ['Yeni yılda', 'ny']];
+  // Sayılar takvim ayı: 31 Ocak'tan "1 ay" 28 Şubat'tır (eskiden 30 gün eklenip 2 Mart çıkıyordu; dot). Ayın son günü yoksa son günü alınır.
+  const PRESETS = [['1 ay', 1], ['3 ay', 3], ['6 ay', 6], ['1 yıl', 12], ['Doğum günüm', 'bday'], ['Yeni yılda', 'ny']];
   const dayPlus = n => { const d = new Date(); d.setDate(d.getDate() + n); return iso(d); };
+  const monthsPlus = n => { const d = new Date(), y = d.getFullYear(), m = d.getMonth() + n, last = new Date(y, m + 1, 0).getDate(); return iso(new Date(y, m, Math.min(d.getDate(), last))); };
   let writing = false, reading = null;
 
   const bday = () => profileItem?.()?.data?.date;
@@ -20,7 +22,7 @@
     const now = new Date();
     if (v === 'ny') return `${now.getFullYear() + 1}-01-01`;
     if (v === 'bday') { const b = bday(); if (!b) return null; const [, m, d] = b.split('-'); let y = now.getFullYear(); const at = () => m === '02' && d === '29' && new Date(y, 1, 29).getMonth() !== 1 ? `${y}-02-28` : `${y}-${m}-${d}`; if (at() <= today()) y++; return at(); }
-    return dayPlus(v);
+    return monthsPlus(v);
   }
 
   const Notes = window.Capacitor?.isNativePlatform?.() ? window.Capacitor.registerPlugin('LocalNotifications') : null;
@@ -55,8 +57,8 @@
 ${r ? `<div class="card pad letter-card fl-read"><div class="eyebrow">${e(nice(r.data.written))} TARİHİNDEN · ${e(r.data.stamp || '')}</div><h2 class="card-title">${e(r.data.title || 'Kendime')}</h2><div class="fl-body">${e(r.data.body).replace(/\n/g, '<br>')}</div><p class="letter-sign">Geçmişteki sen ☾</p><div class="ob-choice"><button class="soft-btn" data-fl-close>Kapat</button><button class="link-btn" data-fl-del="${e(r.id)}">Mektubu sil</button></div></div>` : ''}
 ${writing ? `<div class="card pad fl-write letter-card"><form id="flForm"><div class="form-field"><label for="flTitle">Başlık</label><input name="title" id="flTitle" maxlength="60" placeholder="Örn. Bir yıl sonraki bana"></div>
 <div class="form-field"><label for="flBody">Mektubun</label><textarea name="body" id="flBody" rows="9" maxlength="5000" required placeholder="Sevgili gelecekteki ben,&#10;&#10;Bugün..."></textarea></div>
-<div class="form-field"><label id="flWhen">Ne zaman açılsın?</label><div class="atlas-filters" role="group" aria-labelledby="flWhen">${PRESETS.map(([l, v]) => `<button type="button" class="mini-btn" data-fl-preset="${v}"${v === 'bday' && !bday() ? ' disabled' : ''}>${l}</button>`).join('')}</div>${bday() ? '' : '<p class="hint">“Doğum günüm” için önce <button type="button" class="link-btn" data-nav="natal">doğum haritanı ekle ↗</button></p>'}<input name="openOn" id="flDate" type="date" min="${dayPlus(1)}" aria-label="Açılış tarihi" value="${presetDate(91)}" required></div>
-<p class="hint">Mektup yalnızca sana açıktır. Seçtiğin güne kadar içeriği görünmez${Notes ? '; o sabah bildirim gelir' : ''}.</p>
+<div class="form-field"><label id="flWhen">Ne zaman açılsın?</label><div class="atlas-filters" role="group" aria-labelledby="flWhen">${PRESETS.map(([l, v]) => `<button type="button" class="mini-btn" data-fl-preset="${v}"${v === 'bday' && !bday() ? ' disabled' : ''}>${l}</button>`).join('')}</div>${bday() ? '' : '<p class="hint">“Doğum günüm” için önce <button type="button" class="link-btn" data-nav="natal">doğum haritanı ekle ↗</button></p>'}<input name="openOn" id="flDate" type="date" min="${dayPlus(1)}" aria-label="Açılış tarihi" value="${presetDate(3)}" required></div>
+<p class="hint">Mektup yalnızca sana açıktır. Seçtiğin güne kadar içeriği görünmez; o gün Ay Atlası'nı açınca burada açılır${Notes ? '. Bildirimlere izin verdiysen o sabah hatırlatırım; bildirim gelmese de mektup yerinde bekler' : ''}.</p>
 <div class="ob-choice"><button class="primary-btn" type="submit">✉ Mühürle</button><button class="soft-btn" type="button" data-fl-cancel>Vazgeç</button></div></form></div>` : `<div class="card pad"><button class="primary-btn" data-fl-new>✎ Yeni mektup yaz</button></div>`}
 ${ready.length ? `<div class="card pad"><h2 class="card-title">✉ Açılmaya hazır</h2><div class="fl-grid">${ready.map(x => `<button class="fl-env open" data-fl-open="${e(x.id)}"><span class="ay-seal"></span><b>${e(x.data.title || 'Kendime')}</b><small>${e(nice(x.data.written))} → bugün açılabilir</small></button>`).join('')}</div></div>` : ''}
 <div class="card pad"><h2 class="card-title">⧗ Mühürlü mektuplar</h2>${sealed.length ? `<div class="fl-grid">${sealed.map(x => { const d = Math.round((Date.parse(x.data.openOn + 'T00:00:00Z') - Date.parse(td + 'T00:00:00Z')) / DAY); /* takvim günü: yaz saati değişen gün 23/25 saattir (GPT: 1 Kasım New York'ta "2 gün") */ return `<div class="fl-env"><span class="ay-seal"></span><b>${e(x.data.title || 'Kendime')}</b><small>${e(nice(x.data.openOn))} · ${d} gün kaldı</small><button class="link-btn" data-fl-del="${e(x.id)}">Sil</button></div>`; }).join('')}</div>` : '<p class="hint">Henüz mühürlü bir mektubun yok.</p>'}</div>`;

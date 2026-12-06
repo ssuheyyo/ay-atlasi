@@ -63,7 +63,7 @@
       for (let nx; last && (nx = A.SearchMoonPhase(0, new Date(last.date.getTime() + DAY), 31)) && nx.date.getTime() <= now;) last = nx;
       age = (now - last.date.getTime()) / DAY;
       const ill = A.Illumination(A.Body.Moon, new Date(now)); illum = ill.phase_fraction * 100;
-      growing = sdiff(pos('Moon', now), pos('Sun', now)) > 0;
+      growing = A.MoonPhase(new Date(now)) < 180; // yaşla aynı hesap: yeni ay anında ikisi ayrışmasın (GPT 14. tur, ~46 sn)
     } catch (_) {}
     const ingr = moonIngresses(now, 72);
     const asp = moonAspects(now - 36 * H, 84);
