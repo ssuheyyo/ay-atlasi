@@ -112,10 +112,11 @@
       const a = natalAspects(P, natalAspectTypes)[+key.slice(2)]; if (!a) return null;
       const t = natalAspectTypes.find(x => x[0] === a.name), approx = !!(a.a.span || a.b.span || !sure(a.a) || !sure(a.b));
       title = `${a.a.symbol} ${a.a.name} · ${a.name} · ${a.b.symbol} ${a.b.name}`; eyebrow = approx ? 'yaklaşık' : `${dm(a.orb)} sapma`;
-      if (approx) calc.push(`Doğum saati bilinmediği için derece verilmez. Bu açı, doğduğun günün her saatinde ${t[1]}° ± ${t[2]}° içinde kaldığı için gösteriliyor.`);
+      if (approx && a.day) { eyebrow = `saate göre ${dm(a.day.min)}–${dm(a.day.max)}`; calc.push(`Doğum saati bilinmediği için tek bir sapma verilmez. İki gezegen gün boyu aynı saatlerde karşılaştırıldı: sapma ${dm(a.day.min)} ile ${dm(a.day.max)} arasında. ${a.name} tam ${t[1]}°, kabul edilen en çok sapma ${t[2]}°; açı günün her saatinde bu sınırın içinde kaldığı için gösteriliyor.`); }
+      else if (approx) calc.push(`Doğum saati bilinmediği için derece verilmez. Bu açı, doğduğun günün her saatinde ${t[1]}° ± ${t[2]}° içinde kaldığı için gösteriliyor.`);
       else calc.push(`${a.a.name} ${inSign(a.a.lon)} ile ${a.b.name} ${inSign(a.b.lon)} arası ${num(angleDiff(a.a.lon, a.b.lon))}°.`, `${a.name} tam ${t[1]}°; sapma (orb) ${dm(a.orb)}. Bu açı için kabul edilen en çok sapma ${t[2]}°; haritadaki bütün açı listeleri (özet, tablo, ayrıntı) aynı sınırı kullanır.`);
       if (!approx) { const f = m => { const d = at(c, m); return pos(a.a.key, d) - pos(a.b.key, d); }; sure_.push(timeLine(far(t[2] - a.orb, f) ? {} : window_(m => { const d = at(c, m); return Math.abs(angleDiff(pos(a.a.key, d), pos(a.b.key, d)) - t[1]) <= t[2]; }), 'bu açı', 'sınırın dışına çıkardı', 'sürerdi')); }
-      else sure_.push('Açı olası her doğum saatinde geçerli; derecesi bilinmiyor.');
+      else sure_.push(a.day ? `Açı olası her doğum saatinde geçerli. ${a.day.dir ? `Gün boyu ${a.day.dir} bir açı.` : 'Yaklaşan mı ayrılan mı olduğu doğum saatine bağlı: açı o gün tam oldu ya da yönü değişti.'}` : 'Açı olası her doğum saatinde geçerli; derecesi bilinmiyor.');
       meaning.push(`${a.a.domain.charAt(0).toLocaleUpperCase('tr-TR')}${a.a.domain.slice(1)} ile ${a.b.domain} arasında ${a.meaning}.`);
     } else return null;
     return { title, eyebrow, calc, sure_, meaning };

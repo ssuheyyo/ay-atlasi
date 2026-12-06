@@ -99,11 +99,11 @@
       const d = angleDiff(P[i].lon, P[j].lon);
       for (const [name, ex, orb, g] of types) {
         const o = Math.abs(d - ex);
-        if (holds(P[i], P[j], ex, orb)) {
-          // Bir saat sonra sapma azalıyorsa yaklaşan açı
+        if (holdsDay(P[i], P[j], ex, orb)) {
+          // Bir saat sonra sapma azalıyorsa yaklaşan açı. Saat bilinmiyorsa (day): gün boyu sapma aralığı; yön yalnız bütün gün aynıysa.
           const l1 = P[i].lon + sp[i], l2 = P[j].lon + sp[j];
-          const o2 = Math.abs(angleDiff(l1, l2) - ex);
-          out.push({ a: P[i], b: P[j], name, g, orb: o, applying: o2 < o, minor: MINOR.some(m => m[0] === name) });
+          const o2 = Math.abs(angleDiff(l1, l2) - ex), day = dayAspect(P[i], P[j], ex);
+          out.push({ a: P[i], b: P[j], name, g, orb: o, applying: o2 < o, day, minor: MINOR.some(m => m[0] === name) });
           break;
         }
       }
@@ -192,7 +192,7 @@ ${polar ? '<p class="ae-warn">Placidus bu enlemde hesaplanamıyor (kutup bölges
 <div class="houses-grid ae-cusps">${cs.map((v, i) => `<div><b>${i + 1}. ev · ${signText(v)}</b><small>${houseTopics[i]}</small></div>`).join('')}</div>
 <p class="hint">${sys === 'whole' ? 'Tam Burç sisteminde her ev bir burcun tamamıdır; MC her zaman 10. evin başı olmayabilir.' : sys === 'placidus' ? 'Placidus: ev başlangıçları gezegenlerin gündüz ve gece yaylarının zamanla bölünmesiyle bulunur.' : sys === 'equal' ? 'Eşit Ev: 1. ev yükselen derecesinden başlar, her ev tam 30°.' : 'Porphyry: dört köşe arasındaki her çeyrek üç eşit parçaya bölünür.'}</p></div>`}
 <div class="card pad"><div class="ae-head"><h2 class="card-title">✶ Açılar ayrıntılı</h2><label class="motion-setting"><input id="minorAspects" type="checkbox" ${showMinor ? 'checked' : ''}> Minör açılar</label></div>
-<div class="ae-asp">${asp.slice(0, 30).map(a => `<div class="ae-row ${a.minor ? 'minor' : ''}"><span>${a.a.symbol} ${e(a.a.name)} <b>${a.g}</b> ${a.b.symbol} ${e(a.b.name)}</span><small>${e(a.name)} · ${a.a.text || a.b.text ? 'yaklaşık' : `${dm(a.orb)} · ${a.applying ? 'yaklaşan' : 'ayrılan'}`}</small></div>`).join('')}</div>
+<div class="ae-asp">${asp.slice(0, 30).map(a => `<div class="ae-row ${a.minor ? 'minor' : ''}"><span>${a.a.symbol} ${e(a.a.name)} <b>${a.g}</b> ${a.b.symbol} ${e(a.b.name)}</span><small>${e(a.name)} · ${a.day ? `${dm(a.day.min)}–${dm(a.day.max)} · ${a.day.dir || 'yön saate bağlı'}` : a.a.text || a.b.text ? 'yaklaşık' : `${dm(a.orb)} · ${a.applying ? 'yaklaşan' : 'ayrılan'}`}</small></div>`).join('')}</div>
 <p class="hint">Yaklaşan açılar doğum anında henüz tam hâle gelmekte olan, daha güçlü hissedildiği düşünülen açılardır.</p></div>
 ${pats.length ? `<div class="card pad"><h2 class="card-title">✺ Harita kalıpları</h2>${pats.map(p => `<div class="ap-point"><b>${p.glyph} ${e(p.name)} · ${p.who.map(w => w.symbol + ' ' + e(w.name)).join(', ')}</b><p>${e(p.text)}</p></div>`).join('')}</div>` : ''}
 ${mids.length ? `<div class="card pad"><h2 class="card-title">◎ Orta noktalar</h2>${mids.map(m => `<div class="ae-row"><span>${m.a.symbol}/${m.b.symbol} = ${m.k.symbol} ${e(m.k.name)}</span><small>${m.a.text || m.b.text || m.k.text ? 'yaklaşık' : `${signText(m.m)} · ${dm(m.o)} orb`}</small></div>`).join('')}<p class="hint">İki gezegenin tam ortasındaki noktaya üçüncü bir gezegen dokunduğunda bu üç enerji birlikte çalışır.</p></div>` : ''}

@@ -49,7 +49,7 @@
     const P = points.slice(0, 10);
     const cell = (a, b) => {
       const d = angleDiff(a.lon, b.lon);
-      for (const [name, exact, orb] of natalAspectTypes) if (holds(a, b, exact, orb)) return { name, orb: Math.abs(d - exact), near: !!(a.text || b.text) };
+      for (const [name, exact, orb] of natalAspectTypes) if (holdsDay(a, b, exact, orb)) { const day = dayAspect(a, b, exact); return { name, orb: Math.abs(d - exact), near: !!(day || a.text || b.text), day }; }
       return null;
     };
     const glyph = { Kavuşum: '☌', Altmışlık: '⚹', Kare: '□', Üçgen: '△', Karşıt: '☍' };
@@ -59,7 +59,7 @@
       for (let j = 0; j < P.length - 1; j++) {
         if (j >= i) { rows += '<td class="ag-off"></td>'; continue; }
         const a = cell(P[i], P[j]);
-        rows += a ? `<td class="ag-on ag-${(a.name || '').toLocaleLowerCase('tr-TR')}" title="${e(P[i].name)} ${e(a.name)} ${e(P[j].name)} · ${a.near ? 'yaklaşık' : a.orb.toFixed(1) + '°'}">${glyph[a.name] || a.name[0]}<small>${a.near ? '≈' : a.orb.toFixed(0) + '°'}</small></td>` : '<td></td>';
+        rows += a ? `<td class="ag-on ag-${(a.name || '').toLocaleLowerCase('tr-TR')}" title="${e(P[i].name)} ${e(a.name)} ${e(P[j].name)} · ${a.day ? `saate göre ${a.day.min.toFixed(1)}–${a.day.max.toFixed(1)}°` : a.near ? 'yaklaşık' : a.orb.toFixed(1) + '°'}">${glyph[a.name] || a.name[0]}<small>${a.near ? '≈' : a.orb.toFixed(0) + '°'}</small></td>` : '<td></td>';
       }
       rows += '</tr>';
     }

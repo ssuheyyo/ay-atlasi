@@ -14,7 +14,9 @@
 (() => {
   const e = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const n360 = x => ((x % 360) + 360) % 360, R = Math.PI / 180;
-  const ASP = [['Kavuşum', 0, 8, 'conj'], ['Altmışlık', 60, 5, 'soft'], ['Kare', 90, 7, 'hard'], ['Üçgen', 120, 7, 'soft'], ['Karşıt', 180, 8, 'hard']];
+  // Çarkın açı çizgileri haritanın tek açı kuralından (mystic.js natalAspectTypes); yalnız çizgi rengi burada.
+  const CLS = { Kavuşum: 'conj', Altmışlık: 'soft', Kare: 'hard', Üçgen: 'soft', Karşıt: 'hard' };
+  const ASP = natalAspectTypes.map(([name, ex, orb]) => [name, ex, orb, CLS[name]]);
   let zoom = 1, showTransit = false, sel = null, lastChart = null, lastOuter = null, lastLabel = '';
 
   // Yakın gezegenleri arala: en az `gap` derece aralık
@@ -58,7 +60,7 @@
     // Açı çizgileri
     const pts = c.points;
     for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) {
-      for (const [name, ex, orb, cls] of ASP) if (holds(pts[i], pts[j], ex, orb)) {
+      for (const [name, ex, orb, cls] of ASP) if (holdsDay(pts[i], pts[j], ex, orb)) {
         if (ex === 0) break;
         const [x1, y1] = P(rAsp, pts[i].lon), [x2, y2] = P(rAsp, pts[j].lon);
         const on = sel !== null && (sel === i || sel === j);
@@ -84,11 +86,12 @@
     let detail = '<p class="hint wh-hint">Bir gezegene dokun: burcu, ' + (unknown ? '' : 'evi, ') + 'açıları ve anlamı burada açılsın.</p>';
     if (sel !== null && pts[sel]) {
       const p = pts[sel];
-      const later = astronomyPosition(p.key, new Date(c.date.getTime() + 3600e3)), retro = ((later - p.lon + 540) % 360) - 180 < 0;
+      // Yön haritanın öbür yerleriyle aynı kuraldan: doğum anı; saat bilinmiyor ve o gün yön değiştiyse kesin değil (astro-engine motion)
+      const mv = window.AyAstroEngine?.motion ? window.AyAstroEngine.motion(c, p.key) : (((astronomyPosition(p.key, new Date(c.date.getTime() + 6e4)) - p.lon + 540) % 360) - 180 < 0 ? 'retro' : 'direct');
       let house = '';
       if (!unknown && window.AyAstroEngine) { let cs; try { cs = window.AyAstroEngine.cuspsFor(c, state.settings.house_system || 'whole'); } catch { cs = window.AyAstroEngine.cuspsFor(c, 'whole'); } house = window.AyAstroEngine.houseIn(p.lon, cs); }
-      const asps = pts.map((q, j) => { if (j === sel) return null; const d = angleDiff(p.lon, q.lon); const a = ASP.find(([, ex, orb]) => holds(p, q, ex, orb)); return a ? `${q.symbol} ${e(q.name)} · ${e(a[0])} (${p.text || q.text ? 'yaklaşık' : Math.abs(d - a[1]).toFixed(1) + '°'})` : null; }).filter(Boolean);
-      detail = `<div class="wh-detail"><b>${p.symbol} ${e(p.name)} · ${e(posText(p))}${house ? ` · ${house}. ev` : ''}${retro ? ' · ℞ retro' : ''}</b>
+      const asps = pts.map((q, j) => { if (j === sel) return null; const d = angleDiff(p.lon, q.lon); const a = ASP.find(([, ex, orb]) => holdsDay(p, q, ex, orb)), day = a && dayAspect(p, q, a[1]); return a ? `${q.symbol} ${e(q.name)} · ${e(a[0])} (${day ? `${day.min.toFixed(1)}–${day.max.toFixed(1)}°` : p.text || q.text ? 'yaklaşık' : Math.abs(d - a[1]).toFixed(1) + '°'})` : null; }).filter(Boolean);
+      detail = `<div class="wh-detail"><b>${p.symbol} ${e(p.name)} · ${e(posText(p))}${house ? ` · ${house}. ev` : ''}${mv === 'retro' ? ' · ℞ retro' : mv === 'unsure' ? ' · ℞? yön o gün değişti' : ''}</b>
 <p>${typeof pointMeaning === 'function' ? e(pointMeaning(p)) : ''}</p>${house ? `<p class="ap-dig">${house}. ev: ${e(houseTopics[house - 1])}</p>` : ''}
 ${asps.length ? `<div class="ta-sky">${asps.map(a => `<span>${a}</span>`).join('')}</div>` : '<p class="hint">Ana açısı yok.</p>'}</div>`;
     }
