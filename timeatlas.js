@@ -9,7 +9,7 @@
  *   • uzun (Jüpiter–Plüton) ve kısa (Güneş–Mars) dönem temaları ayrı gruplanır.
  * Zaman yolculuğu: geçmiş ya da gelecek herhangi bir güne git; o günün gökyüzü, haritana
  * düşen evler, o güne ait transitler ve o gün yazdığın notlar/kartlar birlikte görünür.
- * Kesin anlar ikiye bölme yöntemiyle saat hassasiyetinde bulunur. Hepsi cihazda hesaplanır.
+ * Kesin anlar gerçek zaman damgasında kök bulma (Illinois) ile saniye hassasiyetinde bulunur. Hepsi cihazda hesaplanır.
  */
 (() => {
   const e = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -23,8 +23,25 @@
 
   // Günlük gezegen konumları önbelleği
   const posCache = new Map();
-  const pos = (k, t) => { const key = k + Math.round(t / 36e5) + (window.AyZodiac?.sidereal?.() ? 's' : ''); if (!posCache.has(key)) posCache.set(key, astronomyPosition(k, new Date(t))); return posCache.get(key); };
-  function root(f, a, b) { let fa = f(a); for (let i = 0; i < 30; i++) { const m = (a + b) / 2, fm = f(m); if (Math.sign(fm) === Math.sign(fa)) { a = m; fa = fm; } else b = m; } return (a + b) / 2; }
+  // Kaba tarama: tam saat başlarındaki konum (önbellekte). Değer her zaman o saat başının kendisi için hesaplanır; eskiden ilk sorulan anın
+  // konumu saklanıyordu ve sonuç oturumun başladığı saate göre değişiyordu (dot: aynı transit bir oturumda 8, öbüründe 9 Aralık).
+  const pos = (k, t) => { const h = Math.round(t / 36e5), key = k + h + (window.AyZodiac?.sidereal?.() ? 's' : ''); if (!posCache.has(key)) posCache.set(key, astronomyPosition(k, new Date(h * 36e5))); return posCache.get(key); };
+  // Kesin an: konum istenen gerçek zaman damgasında (önbelleksiz). Illinois (regula falsi) yöntemi; uçlardaki değerler bilinir
+  // (tarama anları saat başında, önbellekteki değer gerçek). Kökü çevreleyen aralık 1 saniyeden daralınca durur.
+  const exact = (k, t) => astronomyPosition(k, new Date(t));
+  function root(f, a, b, fa = f(a), fb = f(b), tol = 1000) {
+    if (!(Math.sign(fa) !== Math.sign(fb))) return Math.abs(fa) < Math.abs(fb) ? a : b;
+    // Durma ölçütü köke kalan aralığın genişliği: tahminin az değişmesi yetmez, kök bir uca çok yakınsa tahmin
+    // yavaş ilerler ve erken durur (GPT: 01.57.54 yerine 00.00.01). Illinois yarılaması iki ucu da köke çeker.
+    let m = a, side = 0;
+    for (let i = 0; i < 80; i++) {
+      m = (a * fb - b * fa) / (fb - fa); const fm = f(m);
+      if (fm === 0) return m;
+      if (Math.sign(fm) === Math.sign(fb)) { b = m; fb = fm; if (side === -1) fa /= 2; side = -1; } else { a = m; fa = fm; if (side === 1) fb /= 2; side = 1; }
+      if (b - a < tol) return (a + b) / 2;
+    }
+    return m;
+  }
 
   function natalPoints(c) {
     const pts = c.points.map(p => ({ key: p.key, name: p.name, symbol: p.symbol, lon: p.lon, domain: p.domain }));
@@ -36,21 +53,42 @@
 
   // Bir dönemdeki bütün transitler
   const tCache = new Map();
-  function transits(c, fromMs, days) {
-    const ck = `${chartKey(c)}:${Math.floor(fromMs / DAY)}:${days}`;
+  // slowOnly: telefondaki bildirim planı yalnız yavaş gezegenlerin kesinleşmesini kullanır; hızlıları hiç taramaz.
+  function transits(c, fromMs, days, slowOnly = false) {
+    // Tarama anları saat başında (önbellekteki konum o anın gerçek konumu). Başlangıç aşağı yuvarlanır, son örnek istenen
+    // bitişin gerisinde kalmaz: 00.29 başlangıçlı bir günlük tarama ertesi günün 00.29'unu da kapsar (GPT).
+    const endMs = fromMs + days * DAY, step = DAY; fromMs = Math.floor(fromMs / 36e5) * 36e5;
+    const lastT = fromMs + Math.ceil((endMs - fromMs) / step) * step;
+    // Anahtar taramanın gerçek saatleriyle: aynı günün 00.00 ve 23.00 başlangıçlı taramaları ayrı sonuçtur (GPT).
+    const ck = `${chartKey(c)}:${fromMs}:${lastT}:${slowOnly}`;
     if (tCache.has(ck)) return tCache.get(ck);
     const NP = natalPoints(c), out = [];
-    const step = DAY;
     for (const [tk, tn, ts, orb] of TB) {
+      if (slowOnly && !SLOW.has(tk)) continue;
       for (const np of NP) for (const [an, ex, ag, am] of ASP) for (const sgn of ex === 0 || ex === 180 ? [1] : [1, -1]) {
         const target = n360(np.lon + sgn * ex);
-        const f = t => sdiff(pos(tk, t), target);
-        let cur = null, prevT = fromMs - step, prevV = f(prevT);
-        for (let t = fromMs; t <= fromMs + days * DAY; t += step) {
-          const v = f(t), inOrb = Math.abs(v) <= orb;
-          if (inOrb && !cur) cur = { tk, tn, ts, np, an, ag, am, start: t, exacts: [], slow: SLOW.has(tk) };
-          if (cur && Math.sign(v) !== Math.sign(prevV) && Math.abs(v - prevV) < 30) cur.exacts.push(root(f, prevT, t));
-          if (!inOrb && cur) { cur.end = t; out.push(cur); cur = null; }
+        const f = t => sdiff(pos(tk, t), target), fx = t => sdiff(exact(tk, t), target), edge = t => Math.abs(fx(t)) - orb;
+        // Örnek tam hedefteyse (sapma 0) işaret bir saniye sonrasından alınır: aynı kök iki komşu aralıkta iki kez yazılmaz (GPT).
+        const fs = t => { const v = f(t); return v === 0 ? fx(t + 1000) || Number.EPSILON : v; };
+        let cur = null, prevT = fromMs - step, prevV = fs(prevT);
+        for (let t = fromMs; t <= lastT; t += step) {
+          const v = fs(t), inOrb = Math.abs(v) <= orb;
+          // Orba giriş ve çıkış da iki günlük örnek arasında gerçek konumla aranır (kaba gün değil)
+          if (inOrb && !cur) cur = { tk, tn, ts, np, an, ag, am, start: Math.abs(prevV) > orb ? root(edge, prevT, t, Math.abs(prevV) - orb, Math.abs(v) - orb, 3e4) : t, exacts: [], slow: SLOW.has(tk) };
+          if (cur && Math.sign(v) !== Math.sign(prevV) && Math.abs(v - prevV) < 30) cur.exacts.push(root(fx, prevT, t, prevV, v));
+          // Duraklama: gezegen hedefe çok yakın dönerse iki kesinleşme aynı gün içinde olur, günlük örneklerin işareti değişmez.
+          // Bu örnek komşularına göre tepe/dip ise ve hedefe günlük hareketten yakınsa, [t-1g, t+1g] içinde hedefe en yakın an aranır;
+          // orada işaret değişiyorsa iki kök. Sonraki örneğe (tarama sonundan bir gün sonrası olsa da) bakılır (GPT: son gündeki duraklama).
+          if (cur && inOrb && Math.sign(v) === Math.sign(prevV)) {
+            const nv = fs(t + step);
+            if (Math.sign(nv) === Math.sign(v) && (v - prevV) * (nv - v) < 0 && Math.abs(v) < Math.max(Math.abs(v - prevV), Math.abs(nv - v))) {
+              const sg = Math.sign(v), g = u => sg * fx(u); let lo = t - step, hi = t + step;
+              for (let i = 0; i < 24; i++) { const m1 = lo + (hi - lo) * 0.382, m2 = lo + (hi - lo) * 0.618; if (g(m1) < g(m2)) hi = m2; else lo = m1; }
+              const e = (lo + hi) / 2, fe = fx(e);
+              if (Math.sign(fe) !== sg) cur.exacts.push(...[root(fx, t - step, e, prevV, fe), root(fx, e, t + step, fe, nv)].filter(r => r <= lastT));
+            }
+          }
+          if (!inOrb && cur) { cur.end = root(edge, prevT, t, Math.abs(prevV) - orb, Math.abs(v) - orb, 3e4); /* giriş/çıkış gün olarak gösterilir: 30 sn yeter */ out.push(cur); cur = null; }
           prevT = t; prevV = v;
         }
         if (cur) { cur.end = null; out.push(cur); }
@@ -63,7 +101,8 @@
         let t = fromMs; const orb = TB.find(b => b[0] === x.tk)[3];
         const f = tt => Math.min(Math.abs(sdiff(pos(x.tk, tt), n360(x.np.lon + ASP.find(a => a[0] === x.an)[1]))), Math.abs(sdiff(pos(x.tk, tt), n360(x.np.lon - ASP.find(a => a[0] === x.an)[1]))));
         for (let k = 0; k < 400 && f(t - DAY) <= orb; k++) t -= DAY;
-        x.start = t; x.startedBefore = true;
+        const fe = tt => Math.min(Math.abs(sdiff(exact(x.tk, tt), n360(x.np.lon + ASP.find(a => a[0] === x.an)[1]))), Math.abs(sdiff(exact(x.tk, tt), n360(x.np.lon - ASP.find(a => a[0] === x.an)[1])))) - orb;
+        x.start = fe(t - DAY) > 0 && fe(t) <= 0 ? root(fe, t - DAY, t, undefined, undefined, 3e4) : t; x.startedBefore = true;
       }
     });
     out.sort((a, b) => (a.exacts[0] || a.start) - (b.exacts[0] || b.start));
@@ -164,7 +203,7 @@ ${travelHtml}
       const p = profileItem(); if (!p) return false;
       planned = sig();
       const c = buildChart(p.data), now = Date.now();
-      const list = window.AyTimeAtlas.transits(c, now, 365).filter(x => x.slow).flatMap(x => x.exacts.filter(t => t > now).map(t => ({ x, t }))).sort((a, b) => a.t - b.t).slice(0, 10);
+      const list = window.AyTimeAtlas.transits(c, now, 365, true).filter(x => x.slow).flatMap(x => x.exacts.filter(t => t > now).map(t => ({ x, t }))).sort((a, b) => a.t - b.t).slice(0, 10);
       if (g !== gen) return false;
       await Notes.schedule({ notifications: list.map(({ x, t }, i) => { const at = new Date(t); at.setHours(9, 0, 0, 0); if (at.getTime() < now) at.setTime(now + 60000); return { id: IDS[i], title: `${x.ts} ${x.tn} ${x.ag} natal ${x.np.name}`, body: `${c.profile?.unknownTime ? 'Bu sıralar' : 'Bugün'} ${x.tn} doğum haritandaki ${x.np.name} ile ${c.profile?.unknownTime ? '' : 'tam '}${x.an.toLocaleLowerCase('tr-TR')} yapıyor. Zaman Atlası'nda ayrıntıya bak.`, schedule: { at, allowWhileIdle: true } }; }) });
       return true;
