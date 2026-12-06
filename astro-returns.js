@@ -25,20 +25,37 @@
     return buildChart({ ...p, date: '', time: '' }, date);
   }
   // Güneş araması tropikal boylamla yapılır; yıldızlı zodyakta hedef, dönüş anındaki kaymayla (ayanamsa) bulunur.
-  window.AySunReturn = (lon, from, days) => {
-    const A = window.Astronomy, goal = t => n360(lon + (window.AyZodiac ? window.AyZodiac.offset(t) : 0));
-    let t = A.SearchSunLongitude(goal(from), from, days).date;
-    for (let i = 0; i < 3; i++) t = A.SearchSunLongitude(goal(t), new Date(+t - 2 * DAY), 4).date;
-    return t;
+  // Astronomy'nin araması uzun pencerede iki ucu aynı işarette bulursa sonuç vermez (null): bu yüzden
+  // dönüş, tahmini günün çevresinde 10 günlük kısa pencerede aranır (Güneş günde ~1°, sapma en çok ~2 gün).
+  const sunGoal = (lon, t) => n360(lon + (window.AyZodiac ? window.AyZodiac.offset(t) : 0));
+  function sunAt(lon, approx) {
+    const A = window.Astronomy;
+    let t = A.SearchSunLongitude(sunGoal(lon, approx), new Date(+approx - 5 * DAY), 10)?.date;
+    for (let i = 0; t && i < 3; i++) t = A.SearchSunLongitude(sunGoal(lon, t), new Date(+t - 2 * DAY), 4)?.date || t;
+    return t || null;
+  }
+  // from anından sonraki ilk dönüş: Güneş'in o anki yerinden hedefe kalan açı → yaklaşık gün.
+  function nextReturn(lon, from) {
+    const A = window.Astronomy, left = n360(sunGoal(lon, from) - A.SunPosition(from).elon);
+    let t = sunAt(lon, new Date(+from + left / 0.98565 * DAY));
+    if (t && t <= from) t = sunAt(lon, new Date(+t + 365.2422 * DAY));
+    return t && t > from ? t : null;
+  }
+  // Tek hesap, iki sonuç: şu anki kişisel yılı başlatan dönüş (prev) ve sıradaki dönüş (next).
+  window.AySunReturns = (lon, now = new Date()) => {
+    const next = nextReturn(lon, now), prev = next ? sunAt(lon, new Date(+next - 365.2422 * DAY)) : null;
+    return { prev: prev && prev <= now ? prev : null, next };
   };
+  window.AySunReturn = (lon, from, days) => { const t = nextReturn(lon, from); return t && t - from <= days * DAY ? t : null; };
+  // Gösterilen saatlerin saat dilimi (cihazın), ör. "GMT+3".
+  window.AyTzNote = () => { const z = new Intl.DateTimeFormat('tr-TR', { timeZoneName: 'short' }).formatToParts(new Date()).find(x => x.type === 'timeZoneName'); return z ? `Tarih ve saatler bu cihazın saat dilimine göre (${z.value}).` : ''; };
   function srChart(c) {
-    const now = new Date(), sun = c.points[0].lon;
-    let t = window.AySunReturn(sun, new Date(now.getTime() - 200 * DAY), 400);
-    if (now - t > 200 * DAY) t = window.AySunReturn(sun, new Date(t.getTime() + 300 * DAY), 100);
-    const p = c.profile, pts = skyAt(t);
+    const { prev, next } = window.AySunReturns(c.points[0].lon, new Date());
+    if (!prev) return null;
+    const t = prev, p = c.profile, pts = skyAt(t);
     let asc = null, mc = null;
     if (!p.unknownTime) try { asc = ascendant(t, +p.latitude, +p.longitude); mc = midheaven(t, +p.longitude); } catch (_) {}
-    return { t, pts, asc, mc };
+    return { t, next, pts, asc, mc };
   }
   // Saat bilinmiyorsa dönüş anı da o kadar kayar; gezegenin iki uçtaki burçları.
   const srSigns = (p, t, c) => { const [a, b] = birthDay(c.profile); return [...new Set([-1, 1].map(k => signs[signIndex(astronomyPosition(p.key, new Date(+t + k * (b - a) / 2)))][0]))].join(' ya da '); };
@@ -56,8 +73,10 @@
     const pm = pts[1].lon, ps = pts[0].lon;
     // Progres Ay'ın bir sonraki burç değişimi (gerçek zamanda)
     const nextBoundary = (Math.floor(pm / 30) + 1) * 30;
+    // Haftalık örneklerle sınırı geçen ilk aralık bulunur, geçiş anı o iki örnek arasında ikiye bölerek aranır.
+    const past = y => { const d = sdiff(astronomyPosition('Moon', new Date(c.date.getTime() + (age + y) * DAY)), nextBoundary % 360); return d >= 0 && d < 20; };
     let when = null;
-    for (let y = 0.02; y < 3; y += 0.02) { const l = astronomyPosition('Moon', new Date(c.date.getTime() + (age + y) * DAY)); if (sdiff(l, nextBoundary % 360) >= 0 && sdiff(l, nextBoundary % 360) < 20) { when = new Date(Date.now() + y * YEAR); break; } }
+    for (let y = 0.02; y < 3; y += 0.02) if (past(y)) { let a = y - 0.02, b = y; for (let i = 0; i < 24; i++) { const m = (a + b) / 2; if (past(m)) b = m; else a = m; } when = new Date(Date.now() + b * YEAR); break; }
     const phase = Math.floor(n360(pm - ps + 22.5) / 45) % 8;
     const phases = [phase], ph = (s, n) => Math.floor(n360(n - s + 22.5) / 45) % 8;
     if (c.profile?.unknownTime && !c.noPlace) { // doğum saati günün başı ya da sonuysa progres konumlar nereye gelirdi?
@@ -71,20 +90,24 @@
   function card(c) {
     const unknown = !!c.profile?.unknownTime && !c.noPlace;
     const when = d => unknown ? `${d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })} civarı` : fmt(d);
-    const sr = srChart(c), lr = unknown ? null : lunarReturn(c), pr = progressed(c);
+    // Güneş dönüşü bulunamazsa (ya da hesap hata verirse) yalnız o bölüm düşer; Ay dönüşü ve progresyonlar kalır.
+    let sr = null, lr = null; try { sr = srChart(c); } catch (_) {} try { lr = unknown ? null : lunarReturn(c); } catch (_) {}
+    const pr = progressed(c), day = d => d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
     // Doğum haritasının ve dönüş haritasının evleri, seçilen ev sistemine göre.
     const E = window.AyAstroEngine, hn = E.housesFor(c), nh = hn.houseOf;
-    const hs = sr.asc === null ? null : E.housesFor({ date: sr.t, points: sr.pts, asc: sr.asc, mc: sr.mc, first: signIndex(sr.asc), profile: c.profile }), srHouse = lon => hs ? hs.houseOf(lon) : null;
+    const hs = !sr || sr.asc === null ? null : E.housesFor({ date: sr.t, points: sr.pts, asc: sr.asc, mc: sr.mc, first: signIndex(sr.asc), profile: c.profile }), srHouse = lon => hs ? hs.houseOf(lon) : null;
     const nNot = E.houseNote(hn), sNot = hs ? E.houseNote(hs) : nNot;
     const evNot = sNot === nNot ? nNot : [sNot && 'Dönüş haritası: ' + sNot, nNot && 'Doğum haritası: ' + nNot].filter(Boolean).join(' ');
-    const srSunH = srHouse(sr.pts[0].lon), srMoonH = srHouse(sr.pts[1].lon);
-    return `<div class="card pad astro-returns"><h2 class="card-title">☉ Dönüşler ve progresyonlar</h2>
+    const srSunH = sr && srHouse(sr.pts[0].lon), srMoonH = sr && srHouse(sr.pts[1].lon), tz = window.AyTzNote?.() || '';
+    // Kart, ilk dönüş anına (sıradaki Güneş ya da Ay dönüşü) kadar geçerli; o an geçince yeniden hesaplanır.
+    const until = Math.min(sr?.next ? +sr.next : Infinity, lr ? +lr : Infinity);
+    return { until, html: `<div class="card pad astro-returns"><h2 class="card-title">☉ Dönüşler ve progresyonlar</h2>
 <div class="two-col">
-<div><h3 class="ap-sub">Güneş dönüşü · ${e(when(sr.t))}</h3>
+<div>${sr ? `<h3 class="ap-sub">Bu kişisel yılın Güneş dönüşü · ${e(when(sr.t))}</h3>
 ${sr.asc !== null ? `<p class="ap-dig">${e(SRASC[signIndex(sr.asc)])}</p><p class="ap-dig"><b>SR yükselen ${e(signText(sr.asc))}</b>${unknown ? '' : ` — doğum haritanın ${nh(sr.asc)}. evine düşüyor: bu yıl ${e(houseTopics[nh(sr.asc) - 1].toLocaleLowerCase('tr-TR'))} temaları kişisel yılının çerçevesi.`}</p>
 <p class="ap-dig"><b>SR Güneş ${srSunH}. evde.</b> ${e(SRSUN[srSunH - 1])}</p><p class="ap-dig"><b>SR Ay ${srMoonH}. evde.</b> Yılın duygusal ihtiyacı: ${e(SRMOON[srMoonH - 1])}.</p>` : ''}
 <div class="ta-sky">${(unknown ? sr.pts.filter(p => p.key !== 'Moon') : sr.pts).map(p => `<span>${p.symbol} ${e(unknown ? srSigns(p, sr.t, c) : signs[signIndex(p.lon)][0])}${unknown ? '' : ` ${Math.floor(p.lon % 30)}°`}${sr.asc !== null ? ` · ${srHouse(p.lon)}` : ''}</span>`).join('')}</div>
-<p class="hint">${unknown ? 'Doğum saatin bilinmediği için dönüşün yükseleni, evleri, Ay\'ı ve Ay dönüşü gösterilmiyor; tarih öğlen saatine göre yaklaşıktır.' : c.noPlace ? 'Doğum yerin eksik olduğu için dönüşün yükseleni ve evleri gösterilmiyor.' : 'Konum olarak doğum yerin kullanıldı.'}${evNot ? ' ' + evNot : ''} Güneş dönüşü haritası, o andan bir sonraki doğum gününe kadar geçerli kabul edilir.</p>
+<p class="hint">${unknown ? 'Doğum saatin bilinmediği için dönüşün yükseleni, evleri, Ay\'ı ve Ay dönüşü gösterilmiyor; tarih öğlen saatine göre yaklaşıktır.' : c.noPlace ? 'Doğum yerin eksik olduğu için dönüşün yükseleni ve evleri gösterilmiyor.' : 'Konum olarak doğum yerin kullanıldı.'}${evNot ? ' ' + evNot : ''} Bu harita ${e(day(sr.t))} ile ${e(day(sr.next))} arasındaki kişisel yılını anlatır; sıradaki Güneş dönüşün ${e(when(sr.next))}. ${e(tz)}</p>` : `<h3 class="ap-sub">Güneş dönüşü</h3><p class="hint">Güneş dönüşü bu kez hesaplanamadı; Ay dönüşü ve progresyonlar etkilenmez.</p>`}
 ${lr ? `<h3 class="ap-sub">Ay dönüşü · ${e(fmt(lr))}</h3><p class="ap-dig">Ay doğumdaki yerine her ~27,3 günde döner; bu an, önümüzdeki bir aylık duygusal döngünün başlangıcıdır. O sırada Ay ${e(signs[signIndex(c.points[1].lon)][0])} burcunda olacak.</p>` : ''}</div>
 <div><h3 class="ap-sub">İkincil progresyonlar · ${pr.age.toFixed(1)} yaş</h3>
 <p class="hint">Gün = yıl: doğumundan sonraki her gün, hayatının bir yılına karşılık gelir.${nNot ? ' ' + nNot : ''}</p>
@@ -92,8 +115,15 @@ ${pr.pts.map(p => `<div class="placement-row"><span>${p.symbol} Progres ${e(p.na
 <p class="ap-dig">${signsOf(pr.pts[1]).map(i => `<b>Progres Ay ${e(sure(pr.pts[1]) ? signs[i][0] : SIGN_IF[i])}${sure(pr.pts[1]) ? '.' : ':'}</b> ${e(PMOON[i])}`).join(' ')} Yaklaşık 2,5 yıl sürer.${pr.when && !unknown ? ` ${e(signs[pr.nextSign][0])} burcuna geçişi: ${e(pr.when.toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' }))}.` : ''}</p>${unknown ? '<p class="hint">Doğum saatin bilinmediği için progres Ay\'ın olası burçları ve evreleri gösteriliyor; geçiş tarihi gösterilmiyor.</p>' : ''}
 <p class="ap-dig"><b>Progres Güneş ${e(signNames(pr.pts[0]))}:</b> yaklaşık 30 yıllık kimlik döneminde ${e(signsOf(pr.pts[0]).map(i => signs[i][4]).join(' ya da '))} temaları öne çıkıyor${sure(pr.pts[0]) && sure(c.points[0]) && signIndex(pr.pts[0].lon) !== signIndex(c.points[0].lon) ? `; doğum Güneş'in ${e(signs[signIndex(c.points[0].lon)][0])} burcundan bu burca ilerledi` : ''}.</p>
 ${pr.phases.map(i => `<p class="ap-dig"><b>Progres Ay evresi · ${PH[i]}${pr.phases.length > 1 ? ' ise' : ''}:</b> 30 yıllık progres döngüsünde ${PH_TXT[i]}.</p>`).join('')}</div>
-</div></div>`;
+</div></div>` };
   }
+  const toEl = html => { const d = document.createElement('div'); d.innerHTML = html; return d.firstElementChild; };
+  // Sayfa açık dururken dönüş anı gelirse yalnız bu kart yerinde yenilenir (GPT: 18.44'teki dönüşten sonra 18.45'te eski yıl).
+  // Bir günden uzak anlar için zamanlayıcı kurulmaz; o zamana dek sayfa zaten yeniden çizilir.
+  window.AyLiveCard = (el, until, make) => {
+    const ms = until - Date.now(); if (!el || !(ms < DAY)) return;
+    setTimeout(() => { if (!el.isConnected) return; try { const m = make(), n = toEl(m.html); el.replaceWith(n); window.AyLiveCard(n, m.until, make); } catch (_) {} }, Math.max(0, ms) + 1000);
+  };
   function enhance() {
     if (typeof state === 'undefined' || state.view !== 'natal' || !mystic.chart) return;
     const inner = document.querySelector('#content .content-inner');
@@ -103,8 +133,10 @@ ${pr.phases.map(i => `<p class="ap-dig"><b>Progres Ay evresi · ${PH[i]}${pr.pha
     // Harita, anahtar ve yer birlikte tutulur: araya başka çizim girerse eski iş yeni sayfaya yazmaz.
     inner.insertAdjacentHTML('beforeend', '<div class="astro-returns-slot"></div>');
     const slot = inner.lastElementChild;
-    const run = () => { if (!slot.isConnected) return; try { if (!memo.has(key)) memo.set(key, card(c)); slot.outerHTML = memo.get(key); } catch (err) { slot.remove(); } };
-    memo.has(key) ? run() : setTimeout(run, 60);
+    // Önbellek saat başına; dönüş anı saat içinde geçerse (ör. 18.44) kart da o anda yenilenir (GPT: 18.45'te eski yıl kalıyordu).
+    const fresh = () => memo.has(key) && Date.now() < memo.get(key).until;
+    const run = () => { if (!slot.isConnected) return; try { if (!fresh()) memo.set(key, card(c)); const m = memo.get(key), el = toEl(m.html); slot.replaceWith(el); window.AyLiveCard(el, m.until, () => card(c)); } catch (err) { slot.remove(); } };
+    fresh() ? run() : setTimeout(run, 60);
   }
   if (typeof render === 'function') { const base = render; render = function () { const out = base.apply(this, arguments); enhance(); return out; }; }
 })();

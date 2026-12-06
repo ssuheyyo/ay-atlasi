@@ -95,22 +95,24 @@ ${voc}
   function cyclesCard(c) {
     const A = window.Astronomy, now = new Date(), birth = c.date;
     const sun = c.points[0].lon, sat = c.points.find(p => p.key === 'Saturn').lon, jup = c.points.find(p => p.key === 'Jupiter').lon;
-    let sr = null; try { sr = window.AySunReturn(sun, new Date(now.getTime() - 5 * DAY), 380); } catch (_) {}
+    // Dönüşler kartıyla aynı hesap: şu anki döngünün başı (prev) ve sıradaki dönüş (next).
+    let sr = null; try { sr = window.AySunReturns(sun, now); } catch (_) {}
     const ageYears = Math.floor((now - birth) / (365.2425 * DAY));
     const unknown = !!c.profile?.unknownTime;
+    const srWhen = d => unknown && !c.noPlace ? fmtD(d) + ' civarı' : d.toLocaleString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }); // yıl her zaman görünür
     const profHouse = ageYears % 12 + 1, profSign = (c.first + ageYears) % 12;
     const RUL = ['Mars', 'Venüs', 'Merkür', 'Ay', 'Güneş', 'Merkür', 'Venüs', 'Mars', 'Jüpiter', 'Satürn', 'Satürn', 'Jüpiter'];
     const satP = passes('Saturn', sat, birth.getTime() + 20 * 365 * DAY, birth.getTime() + 95 * 365 * DAY, 4 * DAY);
     const jupP = passes('Jupiter', jup, birth.getTime() + 5 * 365 * DAY, birth.getTime() + 100 * 365 * DAY, 3 * DAY);
     const group = list => { const g = []; list.forEach(d => { const last = g[g.length - 1]; if (last && d - last[last.length - 1] < 400 * DAY) last.push(d); else g.push([d]); }); return g; };
     const row = (gs, label) => gs.slice(0, 7).map((g, i) => { const past = g[g.length - 1] < now; return `<p class="ap-dig ${past ? 'past' : ''}"><b>${i + 1}. ${label}</b> · ${g.map(fmtD).join(' / ')} <small>(${Math.round((g[0] - birth) / (365.2425 * DAY))} yaş)</small>${past ? '' : ' <em>yaklaşıyor</em>'}</p>`; }).join('');
-    return `<div class="card pad astro-cycles"><h2 class="card-title">⟳ Kişisel döngüler</h2>
-<div class="mt-stats">${sr ? `<div><b>${unknown && !c.noPlace ? sr.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }) + ' civarı' : fmt(sr)}</b><small>Güneş dönüşün (solar return)</small></div>` : ''}${unknown ? '' : `<div><b>${profHouse}. ev · ${e(signs[profSign][0])}</b><small>${ageYears} yaş profeksiyonu · yıl yöneticisi ${RUL[profSign]}</small></div>`}</div>
-<p class="hint">Güneş dönüşü, Güneş'in doğumundaki dereceye döndüğü andır; yeni kişisel yılının haritası bu andan çıkarılır. ${unknown ? '' : `Profeksiyonda her yaş bir ev ilerlenir: bu yıl ${houseTopics[profHouse - 1].toLocaleLowerCase('tr-TR')} temaları öne çıkar.`}</p>
+    return { until: sr?.next ? +sr.next : Date.now() + DAY, html: `<div class="card pad astro-cycles"><h2 class="card-title">⟳ Kişisel döngüler</h2>
+<div class="mt-stats">${sr?.next ? `<div><b>${srWhen(sr.next)}</b><small>Sıradaki Güneş dönüşün (solar return)</small></div>` : ''}${unknown ? '' : `<div><b>${profHouse}. ev · ${e(signs[profSign][0])}</b><small>${ageYears} yaş profeksiyonu · yıl yöneticisi ${RUL[profSign]}</small></div>`}</div>
+<p class="hint">Güneş dönüşü, Güneş'in doğumundaki dereceye döndüğü andır; yeni kişisel yılının haritası bu andan çıkarılır. ${sr?.prev ? `Şu anki kişisel yılın ${srWhen(sr.prev)} dönüşüyle başladı; sıradaki dönüş yeni yılı başlatır. ${e(window.AyTzNote?.() || '')} ` : ''}${unknown ? '' : `Profeksiyonda her yaş bir ev ilerlenir: bu yıl ${houseTopics[profHouse - 1].toLocaleLowerCase('tr-TR')} temaları öne çıkar.`}</p>
 <h3 class="ap-sub">♄ Satürn dönüşleri</h3>${row(group(satP), 'Satürn dönüşü')}
 <p class="hint">Satürn yaklaşık 29,5 yılda doğum haritandaki yerine döner: olgunlaşma, sorumluluk ve hayatı yeniden yapılandırma dönemi. Retro nedeniyle bir dönüş birkaç kez kesinleşebilir.</p>
 <h3 class="ap-sub">♃ Jüpiter dönüşleri</h3>${row(group(jupP).filter(g => g[g.length - 1] > new Date(now.getTime() - 15 * 365 * DAY)), 'Jüpiter dönüşü')}
-<p class="hint">Jüpiter yaklaşık 12 yılda bir döner: büyüme, fırsat ve anlam arayışının yeni bir döngüsü.</p></div>`;
+<p class="hint">Jüpiter yaklaşık 12 yılda bir döner: büyüme, fırsat ve anlam arayışının yeni bir döngüsü.</p></div>` };
   }
 
   // Hesaplar ağır olduğu için önbellek: Ay paneli saatte bir, döngüler her harita için bir kez.
@@ -127,7 +129,8 @@ ${voc}
     if (state.view === 'natal' && mystic.chart && !inner.querySelector('.astro-cycles, .astro-cycles-slot')) {
       inner.insertAdjacentHTML('beforeend', '<div class="astro-cycles-slot"></div>');
       const c = mystic.chart, slot = inner.lastElementChild, key = 'cyc:' + chartKey(c) + ':' + (state.settings.house_system || '') + ':' + new Date().toDateString() + zone();
-      setTimeout(() => { if (!slot.isConnected) return; try { const html = cached(key, () => cyclesCard(c)); slot.outerHTML = html; } catch (_) { slot.remove(); } }, 30);
+      // Günlük önbellek, ama sıradaki Güneş dönüşü geçince kart yeniden hesaplanır (şu anki yıl ve sıradaki dönüş değişir).
+      setTimeout(() => { if (!slot.isConnected) return; try { if (!(Date.now() < memo[key]?.until)) memo[key] = cyclesCard(c); const d = document.createElement('div'); d.innerHTML = memo[key].html; const el = d.firstElementChild; slot.replaceWith(el); window.AyLiveCard?.(el, memo[key].until, () => cyclesCard(c)); } catch (_) { slot.remove(); } }, 30);
     }
   }
   if (typeof render === 'function') {
