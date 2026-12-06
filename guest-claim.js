@@ -5,7 +5,7 @@
  * Hesapta zaten bulunan bir kaydın üstüne yazılmaz ve misafir kopyası cihazdan silinmez.
  */
 (() => {
-  const CLAIMS = 'ay-atlasi-guest-claims', OLD_FLAG = 'ay-atlasi-guest-merged-', NO = 'ay-atlasi-guest-declined-';
+  const CLAIMS = 'ay-atlasi-guest-claims', PENDING = 'ay-atlasi-guest-claim-pending', WAIT = 10 * 60e3, OLD_FLAG = 'ay-atlasi-guest-merged-', NO = 'ay-atlasi-guest-declined-';
   const json = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (_) { return null; } };
   const guest = () => (window.peekAyGuestData?.()?.items || []).filter(x => x && !x.deleted && x.kind !== 'sky_letter'); // günlük mektubu uygulama kendisi üretir
 
@@ -13,11 +13,13 @@
     const map = Object.assign(Object.create(null), json(CLAIMS) || {});
     // Sahiplik yazılıp kopya yazılmadan uygulama kapandıysa (GPT): sahibin kutusu duruyor ama kaydı içermiyorsa o sahiplik
     // gerçekleşmemiştir, kayıt yeniden önerilir. Kutu yoksa (hesaptan çıkılmış) bilinemez: güvenli taraf, sahiplik sürer.
-    const has = Object.create(null);
+    // Aktarım sürüyorsa (sahiplik yazıldı, kopya yazılıyor; 10 dakikaya dek) sahiplik sayılır: başka sekmedeki başka hesap
+    // aynı kaydı o arada alamaz (GPT 17. tur: iki hesaba da gidiyordu). Daha eskiyse uygulama yarıda kapanmıştır.
+    const has = Object.create(null), pend = json(PENDING) || {}, busy = (id, uid) => Array.isArray(pend[id]) && pend[id][0] === uid && Math.abs(Date.now() - pend[id][1]) < WAIT;
     for (const id of Object.keys(map)) {
       const uid = map[id];
       if (!(uid in has)) { const b = json(`ay-atlasi-v1-user-${uid}`); has[uid] = b ? new Set((b.items || []).map(x => x?.id)) : null; }
-      if (has[uid] && !has[uid].has(id)) delete map[id];
+      if (has[uid] && !has[uid].has(id) && !busy(id, uid)) delete map[id];
     }
     // Eski sürüm misafir kayıtlarını sormadan kopyalıyordu; o kopyaları sahibine bağla.
     for (let i = 0; i < localStorage.length; i++) {
@@ -63,19 +65,19 @@
     if (add.length) {
       // Önce sahiplik yazılır, sonra kopya: depo doluysa sahiplik yazılamaz ve hiçbir şey kopyalanmaz. Eskiden kopya
       // yazılıp sahiplik yazılamayınca aynı kayıt başka hesaba da öneriliyordu (GPT). Kopya yazılamazsa sahiplik geri alınır.
-      const map = owners(); add.forEach(x => { map[x.id] = uid; });
-      try { localStorage.setItem(CLAIMS, JSON.stringify(map)); } catch (_) { throw Error('Cihazın depolama alanı dolu; aktarım yapılmadı. Ayarlardan yedek alıp yer açtıktan sonra yeniden dene.'); }
+      const map = owners(), pend = json(PENDING) || {}, t = Date.now(); add.forEach(x => { map[x.id] = uid; pend[x.id] = [uid, t]; });
+      const unpend = () => { try { const p = json(PENDING) || {}; add.forEach(x => { if (p[x.id]?.[0] === uid) delete p[x.id]; }); Object.keys(p).length ? localStorage.setItem(PENDING, JSON.stringify(p)) : localStorage.removeItem(PENDING); } catch (_) {} };
+      const undo = () => { try { const back = json(CLAIMS) || {}; add.forEach(x => { if (back[x.id] === uid) delete back[x.id]; }); localStorage.setItem(CLAIMS, JSON.stringify(back)); } catch (_) {} unpend(); };
+      try { localStorage.setItem(PENDING, JSON.stringify(pend)); localStorage.setItem(CLAIMS, JSON.stringify(map)); } catch (_) { undo(); throw Error('Cihazın depolama alanı dolu; aktarım yapılmadı. Ayarlardan yedek alıp yer açtıktan sonra yeniden dene.'); }
       try { await box('import', { format: 'ay-atlasi-1', items: add }); }
-      catch (error) {
-        try { const back = json(CLAIMS) || {}; add.forEach(x => { if (back[x.id] === uid) delete back[x.id]; }); localStorage.setItem(CLAIMS, JSON.stringify(back)); } catch (_) {}
-        throw error;
-      }
+      catch (error) { undo(); throw error; }
+      unpend();
     }
     return { added: add.length, skipped: all.length - add.length };
   }
   /* Ortak cihaz için: misafirken tutulan her şey (kayıtlar, ayarlar, taslaklar, yarım açılım) bu cihazdan silinir.
    * Hesapların kutularına ve buluta dokunulmaz. Misafir seçimi (giriş ekranı bir daha sorulmasın) kalır. */
-  const GUEST_KEYS = ['ay-atlasi-v1', 'lunara-defter-v1', 'ay_taslak-misafir', 'ay_tarot_resume', 'ay-atlasi-cihaz', CLAIMS];
+  const GUEST_KEYS = ['ay-atlasi-v1', 'lunara-defter-v1', 'ay_taslak-misafir', 'ay_tarot_resume', 'ay-atlasi-cihaz', CLAIMS, PENDING];
   const guestKey = k => GUEST_KEYS.includes(k) || k.startsWith(OLD_FLAG) || k === 'ay_tarot_resume-misafir' || k.startsWith('ay_tarot_resume-misafir\n');
   function guestKeys() { const out = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && guestKey(k)) out.push(k); } } catch (_) {} return out; }
   const PLAIN = ['theme', 'motion', 'star_density', 'onboarded', 'onboard_resume', 'zodiac', 'house_system', 'rulership', 'iz']; // iz: ayarların eşitleme damgaları
