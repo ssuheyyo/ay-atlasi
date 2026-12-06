@@ -30,7 +30,7 @@
   function wheel(c, outer = null, outerLabel = '') {
     lastChart = c; lastOuter = outer; lastLabel = outerLabel;
     const S = 520, C = S / 2, rOut = 248, rZod = 214, rHouse = 178, rPl = 150, rAsp = 112;
-    const unknown = !!c.profile?.unknownTime;
+    const unknown = !!c.profile?.unknownTime || !Number.isFinite(c.asc) || !Number.isFinite(c.mc); // yeri eksikse açılar ve evler de yok
     const asc = unknown ? 0 : c.asc;
     const ang = lon => (180 + (lon - asc)) * R; // ekrandaki açı (x = C + r·cos, y = C - r·sin)
     const P = (r, lon) => [C + r * Math.cos(ang(lon)), C - r * Math.sin(ang(lon))];

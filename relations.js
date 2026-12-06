@@ -48,7 +48,7 @@
       const list = [...new Set((p.span || [p.lon]).flatMap(x => (q.span || [q.lon]).map(y => signIndex(mid(x, y)))))];
       return { ...rest, lon, signs: list, text: p.key === 'Moon' || list.length > 1 ? list.map(k => signs[k][0]).join(' ya da ') : undefined };
     });
-    const asc = A.profile?.unknownTime || B.profile?.unknownTime ? null : mid(A.asc, B.asc);
+    const asc = A.profile?.unknownTime || B.profile?.unknownTime || !Number.isFinite(A.asc) || !Number.isFinite(B.asc) ? null : mid(A.asc, B.asc); // yeri eksik haritanın yükseleni yok
     return { pts, asc };
   }
 
