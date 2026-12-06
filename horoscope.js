@@ -57,7 +57,9 @@
     const energy = 3 + hr(h.Mars) + hr(h.Moon) * .5 + ([0, 9].includes(h.Mars) ? .5 : 0) - (h.Mars === 11 || h.Moon === 11 ? .5 : 0) - (retro.includes('Mars') ? .5 : 0);
     let aspect = '';
     try {
-      const asp = window.AyAstroTime.moonAspects(now.getTime(), 24)[0];
+      // Yalnız bugünün (yerel takvim günü) açısı: gece 22.30'da sonraki 24 saate bakınca yarının açısı "günün açısı" oluyordu (GPT).
+      const d0 = new Date(now); d0.setHours(0, 0, 0, 0); const d1 = new Date(d0); d1.setDate(d1.getDate() + 1);
+      const asp = window.AyAstroTime.moonAspects(d0.getTime(), Math.ceil((d1 - d0) / 72e5) * 2).find(a => a.t >= d0 && a.t < d1);
       if (asp) aspect = `Günün açısı: Ay ile ${asp.name} ${low(asp.an)} (${asp.t.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}).`;
     } catch (_) {}
     const ph = moonPhase(pts);

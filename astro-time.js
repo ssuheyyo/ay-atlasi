@@ -58,7 +58,9 @@
     const now = Date.now(), A = window.Astronomy;
     let age = null, illum = null, growing = null;
     try {
-      const last = A.SearchMoonPhase(0, new Date(now - 30 * DAY), 31);
+      // 30 gün geriden aranınca yeni aydan hemen sonra bir önceki yeni ay bulunur (GPT: 9 Ara 04.00'te "29 gün 18 saat"); şimdiye en yakın geçmiş yeni ay alınır.
+      let last = A.SearchMoonPhase(0, new Date(now - 30 * DAY), 31);
+      for (let nx; last && (nx = A.SearchMoonPhase(0, new Date(last.date.getTime() + DAY), 31)) && nx.date.getTime() <= now;) last = nx;
       age = (now - last.date.getTime()) / DAY;
       const ill = A.Illumination(A.Body.Moon, new Date(now)); illum = ill.phase_fraction * 100;
       growing = sdiff(pos('Moon', now), pos('Sun', now)) > 0;
@@ -78,7 +80,7 @@
       }
     }
     return `<div class="card pad moon-tools"><div class="eyebrow">AY BUGÜN</div>
-<div class="mt-stats">${age !== null ? `<div><b>${Math.floor(age)} gün ${Math.round((age % 1) * 24)} saat</b><small>Ay yaşı</small></div>` : ''}${illum !== null ? `<div><b>%${illum.toFixed(1)}</b><small>Aydınlanma · ${growing ? 'büyüyor' : 'küçülüyor'}</small></div>` : ''}<div><b>${signs[signIndex(pos('Moon', now))][1]} ${e(signs[signIndex(pos('Moon', now))][0])} ${Math.floor(pos('Moon', now) % 30)}°</b><small>Ay'ın konumu</small></div></div>
+<div class="mt-stats">${age !== null ? `<div><b>${Math.floor(Math.round(age * 24) / 24)} gün ${Math.round(age * 24) % 24} saat</b><small>Ay yaşı</small></div>` : ''}${illum !== null ? `<div><b>%${illum.toFixed(1)}</b><small>Aydınlanma · ${growing ? 'büyüyor' : 'küçülüyor'}</small></div>` : ''}<div><b>${signs[signIndex(pos('Moon', now))][1]} ${e(signs[signIndex(pos('Moon', now))][0])} ${Math.floor(pos('Moon', now) % 30)}°</b><small>Ay'ın konumu</small></div></div>
 ${voc}
 <div class="two-col mt-cols"><div><h3 class="ap-sub">Burç geçişleri</h3>${ingr.map(x => `<p class="ap-dig">☽ ${DAT[x.sign]} geçiyor · <b>${fmt(x.t)}</b></p>`).join('') || '<p class="hint">Önümüzdeki 3 günde burç geçişi yok.</p>'}</div>
 <div><h3 class="ap-sub">Önümüzdeki 48 saatin Ay açıları</h3>${upcoming.map(a => `<p class="ap-dig">☽ ${a.g} ${a.sym} ${e(a.name)} <small>${e(a.an)}</small> · <b>${fmt(a.t)}</b></p>`).join('') || '<p class="hint">Bu aralıkta ana açı yok.</p>'}</div></div>

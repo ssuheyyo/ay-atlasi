@@ -36,8 +36,10 @@
     for (let r = rise; r && r <= now; r = riseSet('Sun', obs, +1, new Date(+r + 36e5))) rise = r;
     if (rise > now) rise = null;
     const set = rise ? riseSet('Sun', obs, -1, rise) : null, next = set ? riseSet('Sun', obs, +1, set) : null;
-    const sunRise = riseSet('Sun', obs, +1, midnight), sunSet = sunRise ? riseSet('Sun', obs, -1, sunRise) : null; // görünen doğuş/batış bugünündür
-    const moonRise = riseSet('Moon', obs, +1, midnight), moonSet = riseSet('Moon', obs, -1, midnight);
+    // Arama 1,2 gün ileri bakar: yarına düşen doğuş bugünün saati sayılmasın (GPT: 29 Ara'da 30 Ara'nın Ay doğuşu 00.21 yazıyordu); o gün yoksa — görünür.
+    const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1), todays = t => t && t < tomorrow ? t : null;
+    const sunRise = todays(riseSet('Sun', obs, +1, midnight)), sunSet = todays(riseSet('Sun', obs, -1, midnight)); // görünen doğuş/batış bugünündür (Tromsø 17 May: batış 00.02, 18 May'ın 00.27'si değil)
+    const moonRise = todays(riseSet('Moon', obs, +1, midnight)), moonSet = todays(riseSet('Moon', obs, -1, midnight));
     if (!rise || !set || !next || now - rise > 1.2 * DAY || now >= next) return { pl, polar: true, sunRise, sunSet, moonRise, moonSet };
     const dayLen = (set - rise) / 12, nightLen = (next - set) / 12;
     const start = DAY_RULER[weekday(rise, pl)];

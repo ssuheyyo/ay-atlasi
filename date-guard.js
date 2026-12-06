@@ -47,7 +47,7 @@
   ['input', 'change'].forEach(type => window.addEventListener(type, ev => {
     const inp = ev.target;
     if (!(inp instanceof HTMLInputElement) || inp.type !== 'date') return;
-    if (!inp.min) prepare(inp.parentElement || document);
+    { const [a, b] = rule(inp); inp.min = a; inp.max = b; } // sınırlar her değişimde yenilenir: form gece yarısını geçerse "bugün" yeni gündür (GPT)
     if (!inp.value || ok(inp)) { if (inp.value) inp.dataset.last = inp.value; return; }
     ev.stopImmediatePropagation();
   }, true));
