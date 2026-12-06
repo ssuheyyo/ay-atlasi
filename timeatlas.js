@@ -144,8 +144,8 @@
     // Zaman yolculuğu
     const tDate = travel ? new Date(travel + 'T12:00:00') : new Date();
     const sky = skyAt(tDate), ph = moonPhase(sky);
-    const tAsp = [];
-    for (const p of sky.filter(p => p.key !== 'Moon')) for (const np of natalPoints(c)) for (const [an, ex, ag] of ASP) { const o = Math.abs(angleDiff(p.lon, np.lon) - ex); if (o <= (SLOW.has(p.key) ? 2 : 1.5)) tAsp.push({ p, np, an, ag, o }); }
+    const tAsp = []; // orblar transit listesindekiyle aynı (TB): Mars 2°, GPT'de Zaman Yolculuğu 1,5° kullanıp etkin açıyı gizliyordu
+    for (const p of sky.filter(p => p.key !== 'Moon')) for (const np of natalPoints(c)) for (const [an, ex, ag] of ASP) { const o = Math.abs(angleDiff(p.lon, np.lon) - ex); if (o <= (TB.find(b => b[0] === p.key)?.[3] ?? 1.5)) tAsp.push({ p, np, an, ag, o }); }
     const dayKey = iso(tDate);
     const memories = (typeof state !== 'undefined' ? state.items : []).filter(x => !x.deleted && (x.data?.date === dayKey));
     const travelHtml = `<div class="card pad ta-travel letter-card"><div class="ae-head"><h2 class="card-title">⧗ Zaman yolculuğu</h2><div class="ta-travel-ctl"><button class="soft-btn" data-ta-shift="-30">−30g</button><button class="soft-btn" data-ta-shift="-1">−1g</button><input type="date" id="taDate" aria-label="Tarih" value="${dayKey}"><button class="soft-btn" data-ta-shift="1">+1g</button><button class="soft-btn" data-ta-shift="30">+30g</button><button class="link-btn" data-ta-shift="0">Bugün</button></div></div>
