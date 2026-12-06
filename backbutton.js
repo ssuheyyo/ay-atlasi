@@ -28,22 +28,30 @@
   const stack = [], seen = {};
   let n = 0, prev = null, tmp = false; // tmp: ilk sayfada açılan pencere için geçici girdi
   const write = (how, p) => { try { history[how]({ ay: n, place: p, prev, tmp }, ''); return true; } catch (_) { return false; } };
-  function push(here) {
+  // next: gidilen yer ({ view, at }). Yeni girdiye en baştan yazılır; yenilemeden sonra da girdi hangi sayfa olduğunu bilir.
+  function push(here, next = null) {
     if (native) { stack.push(here); if (stack.length > 30) stack.shift(); prev = here.view; return; }
-    if (tmp) { seen[n - 1] = here; tmp = false; prev = here.view; write('replaceState', null); return; } // geçici girdinin yerine geç
+    if (tmp) { seen[n - 1] = here; tmp = false; prev = here.view; write('replaceState', next); return; } // geçici girdinin yerine geç
     write('replaceState', here); seen[n] = here;
     const was = prev; n++; prev = here.view;
-    if (!write('pushState', null)) { n--; prev = was; }
+    if (!write('pushState', next)) { n--; prev = was; }
   }
+  /* Yenilemede bulunulan sayfa kaybolmasın (GPT 15. tur): her girdi kendi sayfasını taşır (push), yenilemede ya da başka
+   * siteden Geri/İleri ile dönülünce o girdinin sayfası açılır. Eskiden yenileme Keşif'i açıyor, girdi eski sayfayı sandığı için
+   * İleri de Keşif'e gidiyordu. Adres yeniden yazılarak açılışta (yeni ziyaret) Keşif'ten başlanır. */
+  let restore = null;
   if (!native) try {
-    if (Number.isInteger(history.state?.ay)) { n = history.state.ay; prev = history.state.prev || null; tmp = !!history.state.tmp; }
-    else write('replaceState', null);
+    if (Number.isInteger(history.state?.ay)) {
+      n = history.state.ay; prev = history.state.prev || null; tmp = !!history.state.tmp;
+      const how = performance.getEntriesByType?.('navigation')?.[0]?.type;
+      if (!tmp && (how === 'reload' || how === 'back_forward') && history.state.place?.view) restore = history.state.place;
+    } else write('replaceState', null);
     history.scrollRestoration = 'manual';
   } catch (_) {}
 
   navigate = function (view) {
     const from = state.view;
-    if (from !== view) { push(place()); if (view !== 'library') leaveLibrary(); else { arrived = lib().libraryCard || null; lib().noteCard = null; } }
+    if (from !== view) { push(place(), { view }); if (view !== 'library') leaveLibrary(); else { arrived = lib().libraryCard || null; lib().noteCard = null; } }
     return base.apply(this, arguments);
   };
 
@@ -67,11 +75,16 @@
     const here = place();
     if (at?.note && here.view === 'home') here.at = { note: at.note };
     set(view, at);
-    if (here.view !== view || at?.id || JSON.stringify(get(view)) !== JSON.stringify(here.at)) push(here);
+    if (here.view !== view || at?.id || JSON.stringify(get(view)) !== JSON.stringify(here.at)) push(here, { view, at });
     if (view !== 'library') leaveLibrary();
     base(view);
     soon(() => { if (state.view === view && at) reveal(AT[view]?.el?.(at)); });
   };
+  // Yenilemeden sonra: bütün dosyalar yüklenip ilk çizim yapılınca saklı yere dön (show aşağıda tanımlı).
+  if (restore) {
+    const back = () => { const p = restore; restore = null; if (p.view !== 'home' || p.at) show(p); };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', back, { once: true }); else setTimeout(back, 0);
+  }
   function show(p) {
     const view = p?.view && (navItems.some(x => x[0] === p.view) || window.AY_VIEWS?.[p.view] || ['account', 'settings'].includes(p.view)) ? p.view : 'home', at = p?.view === view ? p.at : null;
     set(view, at);
