@@ -88,7 +88,7 @@
       const text = reader ? '' : (rev ? m?.ters : m?.oz) || '';
       return `${(pos[i] && window.ayPosName({ spread: mystic.spreadType, positions: pos.map(p => p[0]), optA: mystic.optA, optB: mystic.optB }, i)) || `${i + 1}. kart`}: ${c?.name || ''}${rev ? ' (ters)' : ''}${text ? ` — ${text}` : ''}`;
     });
-    const q = mystic.shareQ ? mystic.question?.trim() : ''; // soru yalnız "Soruyu da paylaş" seçildiyse (dot)
+    const q = window.ayShareQ() ? mystic.question?.trim() : ''; // soru yalnız bu okumada "Soruyu da paylaş" seçildiyse (dot, GPT)
     return `☽ Ay Atlası tarot okumam${q ? `\nSoru: ${q}` : ''}\n\n${lines.join('\n')}`;
   }
   function cardText(id) {
@@ -103,7 +103,7 @@
     if (actions && typeof mystic !== 'undefined' && state.view === 'tarot' && mystic.revealed && !actions.querySelector('[data-share="reading"]')) {
       actions.insertAdjacentHTML('beforeend', '<button class="soft-btn" data-share="reading">⇪ Paylaş</button>');
       // Soru özeldir: paylaşım metnine ve görseline varsayılan olarak girmez, kişi isterse ekler (dot).
-      if (mystic.question?.trim()) actions.insertAdjacentHTML('beforeend', `<label class="motion-setting share-q"><input type="checkbox" data-share-q ${mystic.shareQ ? 'checked' : ''}> Soruyu da paylaş</label>`);
+      if (mystic.question?.trim()) actions.insertAdjacentHTML('beforeend', `<label class="motion-setting share-q"><input type="checkbox" data-share-q ${window.ayShareQ() ? 'checked' : ''}> Soruyu da paylaş</label>`);
     }
     // Kart Atlası ayrıntısı: "Bir okumada dene" butonunun yanına "Paylaş"
     const detail = document.querySelector('.atlas-detail');
@@ -112,7 +112,11 @@
       tryBtn.insertAdjacentHTML('afterend', ' <button class="soft-btn" data-share="card">⇪ Paylaş</button>');
     }
   }
-  document.addEventListener('change', event => { if (event.target.matches?.('[data-share-q]') && typeof mystic !== 'undefined') mystic.shareQ = event.target.checked; });
+  /* İzin o okumaya bağlıdır (soru + kartlar): mod değişip Kendi destemden çekilen ya da sürdürülen başka okuma izni devralmaz
+   * (GPT 17. tur: Yorumcu masasına geçince ikinci okumanın sorusu da paylaşılıyordu). */
+  const qSig = () => `${(mystic.question || '').trim()}\n${(mystic.selected || []).join(',')}`;
+  window.ayShareQ = () => typeof mystic !== 'undefined' && !!mystic.shareQ && mystic.shareQ === qSig();
+  document.addEventListener('change', event => { if (event.target.matches?.('[data-share-q]') && typeof mystic !== 'undefined') mystic.shareQ = event.target.checked ? qSig() : false; });
   window.addEventListener('ay-account-change', () => { if (typeof mystic !== 'undefined') mystic.shareQ = false; }); // misafirin seçimi hesaba taşınmasın (GPT)
   document.addEventListener('click', event => {
     const b = event.target.closest('[data-share]');

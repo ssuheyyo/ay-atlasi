@@ -14,6 +14,9 @@
   const css = n => getComputedStyle(document.body).getPropertyValue(n).trim();
 
   const loadImg = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
+  // Harf: emoji ve bayrak gibi birden çok parçalı simgeler tek harf sayılır (GPT 17. tur: gökkuşağı bayrağı satır ortasında bölünüyordu).
+  const seg = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter('tr', { granularity: 'grapheme' }) : null;
+  const chars = t => seg ? Array.from(seg.segment(t), x => x.segment) : Array.from(t);
   // Sözcük sözcük satırlara böler; tek başına satıra sığmayan uzun sözcük harf harf bölünür (eskiden çerçeveden taşıyordu, GPT).
   function wrap(ctx, text, maxW) {
     const fits = t => ctx.measureText(t).width <= maxW, lines = []; let line = '';
@@ -21,7 +24,7 @@
       const t = line ? line + ' ' + w : w;
       if (fits(t)) { line = t; continue; }
       if (line) lines.push(line);
-      let ch = Array.from(w); // emoji gibi iki parçalı harfler bölünmesin
+      let ch = chars(w);
       while (ch.length && !fits(ch.join(''))) { let i = Math.max(1, ch.length - 1); while (i > 1 && !fits(ch.slice(0, i).join(''))) i--; lines.push(ch.slice(0, i).join('')); ch = ch.slice(i); }
       line = ch.join('');
     }
@@ -34,7 +37,7 @@
     const out = lines.slice(0, Math.max(1, max)), ok = t => ctx.measureText(t + ' …').width <= maxW;
     let last = out[out.length - 1].trimEnd();
     while (!ok(last) && /\s/.test(last)) last = last.replace(/\s+\S+$/, '').trimEnd();
-    let ch = Array.from(last); while (ch.length && !ok(ch.join(''))) ch.pop();
+    let ch = chars(last); while (ch.length && !ok(ch.join(''))) ch.pop();
     out[out.length - 1] = ch.length ? ch.join('') + ' …' : '…'; return out;
   }
   /* Kartların yeri: tek kart büyük; çoklar çerçevenin içine (920 px) sığacak kadar küçülür, gerekirse eşit satırlara bölünür.
@@ -150,7 +153,7 @@
   async function shareReading() {
     const ids = mystic.selected;
     // Kişinin sorusu özeldir: yalnız "Soruyu da paylaş" seçildiyse görsele girer (dot). Kayıtlı soru değişmez.
-    const q = mystic.shareQ ? mystic.question?.trim() : '';
+    const q = window.ayShareQ?.() ? mystic.question?.trim() : ''; // bu okumada izin verildiyse (touches.js)
     const sp = typeof spreadOf === 'function' ? spreadOf() : null;
     const label = i => sp?.positions[i] ? window.ayPosName({ spread: mystic.spreadType, positions: sp.positions.map(p => p[0]), optA: mystic.optA, optB: mystic.optB }, i) + ': ' : '';
     const body = ids.map((id, i) => `${label(i)}${deck.find(x => x.id === id).name}${mystic.orient?.[id] ? ' (ters)' : ''}`).join(' · ');
