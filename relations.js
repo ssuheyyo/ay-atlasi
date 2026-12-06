@@ -83,7 +83,7 @@
   const close = () => { adding = false; editing = null; cityResults = []; cityPick = null; draft = null; };
   function form() {
     const place = cityPick ? `<p class="hint">Seçildi: ${e(cityPick.name)} · ${cityPick.latitude.toFixed(2)}, ${cityPick.longitude.toFixed(2)} · ${e(cityPick.timezone || 'UTC')}</p>` : '';
-    return `<div class="card pad rl-form"><h2 class="card-title">✧ ${editing ? 'Kişiyi düzenle' : 'Kişi ekle'}</h2><form id="personForm">
+    return `<div class="card pad rl-form"><h2 class="card-title">✧ ${editing ? 'Kişiyi düzenle' : 'Kişi ekle'}</h2><form id="personForm" data-for="${e(editing || 'yeni')}">
 <div class="form-row"><div class="form-field"><label for="rlName">Ad</label><input name="name" id="rlName" required maxlength="40" placeholder="Örn. Deniz"></div>
 <div class="form-field"><label for="rlRel">İlişki</label><select name="rel" id="rlRel">${Object.entries(TYPES).map(([k, v]) => `<option value="${k}">${v[0]} ${v[1]}</option>`).join('')}</select></div></div>
 <div class="form-row"><div class="form-field"><label for="rlDate">Doğum tarihi</label><input name="date" id="rlDate" type="date" required></div>

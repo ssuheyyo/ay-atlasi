@@ -36,15 +36,16 @@ function bindSettingsView(){
 async function init(){try{state.items=(await api('items')).items;state.settings=(await api('settings')).settings;render()}catch(error){$('#content').innerHTML=empty('Uygulama başlatılamadı: '+error.message)}}
 // Arka plan eşitlemesi ekranı yeniden çizerken yazılmakta olan form kaybolmasın (GPT: doğum formuna yazılan ad siliniyordu).
 // Kişinin değiştirdiği bir alanı olan formun tüm alanları yeni çizimde geri konur; dokunulmamış formlar buluttan gelenle güncellenir.
-window.refreshAyState=(()=>{// Yalnız kendi taslağı olmayan formlar: rüya, mektup, Ay Defteri, kişi formu taslak.js / relations.js ile korunur, hesap formu hiç tutulmaz.
-const KEEP=['birthForm','compareForm'],fieldKey=x=>(x.name||x.id)+(x.type==='radio'?'='+x.value:'');
+window.refreshAyState=(()=>{// Yalnız kendi taslağı olmayan formlar: rüya, mektup, Ay Defteri taslak.js ile korunur, hesap formu hiç tutulmaz. Kişi formu (İlişkilerim) da burada: relations.js yalnız kendi çizimlerinde koruyordu (GPT).
+const KEEP=['birthForm','compareForm','personForm'],fieldKey=x=>(x.name||x.id)+(x.type==='radio'?'='+x.value:'');
 const dirty=x=>x.type==='checkbox'||x.type==='radio'?x.checked!==x.defaultChecked:x.tagName==='SELECT'?[...x.options].some(o=>o.selected!==o.defaultSelected):x.value!==x.defaultValue;
 function keepTyping(fn){return async(...args)=>{
   const who=window.ayStorageUser?.()||'';
   const forms=[...document.querySelectorAll('#content form[id]')].filter(f=>KEEP.includes(f.id)).map(f=>[f.id,[...f.elements].filter(x=>(x.name||x.id)&&!/^(submit|button|reset|file)$/.test(x.type))]).filter(([,els])=>els.some(dirty)).map(([id,els])=>[id,JSON.stringify(els[0]?.form?.dataset||{}),els.map(x=>[fieldKey(x),x.value,x.checked])]);
   const a=document.activeElement,focus=a?.form?.id&&forms.some(([id])=>id===a.form.id)?[a.form.id,fieldKey(a),a.selectionStart,a.selectionEnd]:null;
   // Odaktaki düğme yeniden çizimde yok olursa klavye/ekran okuyucu odağı sayfa başına düşüyordu (GPT): kimliği ya da ilk data-* özniteliğiyle yenisi bulunur.
-  const spot=!focus&&a&&a!==document.body?(a.id?'#'+CSS.escape(a.id):(d=>d?`${a.tagName.toLowerCase()}[${d.name}="${CSS.escape(d.value)}"]`:null)([...a.attributes].find(t=>t.name.startsWith('data-')))):null;
+  const typing=a?.matches?.('textarea,select,[contenteditable]:not([contenteditable="false"]),input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=reset])'); // yazı alanı: aynı kimlikli başka kaydın alanına (gece yarısı yeni günün notu) odak taşınmaz (GPT)
+  const spot=!focus&&!typing&&a&&a!==document.body?(a.id?'#'+CSS.escape(a.id):(d=>d?`${a.tagName.toLowerCase()}[${d.name}="${CSS.escape(d.value)}"]`:null)([...a.attributes].find(t=>t.name.startsWith('data-')))):null;
   const out=await fn(...args);
   if((window.ayStorageUser?.()||'')!==who)return out; // hesap değiştiyse eski kutunun yazısı yeni hesaba taşınmaz
   const back=new Set();
