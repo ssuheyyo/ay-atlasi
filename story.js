@@ -14,10 +14,41 @@
   const css = n => getComputedStyle(document.body).getPropertyValue(n).trim();
 
   const loadImg = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
+  // Sözcük sözcük satırlara böler; tek başına satıra sığmayan uzun sözcük harf harf bölünür (eskiden çerçeveden taşıyordu, GPT).
   function wrap(ctx, text, maxW) {
-    const words = String(text).split(' '), lines = []; let line = '';
-    for (const w of words) { const t = line ? line + ' ' + w : w; if (ctx.measureText(t).width > maxW && line) { lines.push(line); line = w; } else line = t; }
+    const fits = t => ctx.measureText(t).width <= maxW, lines = []; let line = '';
+    for (const w of String(text).split(/\s+/).filter(Boolean)) {
+      const t = line ? line + ' ' + w : w;
+      if (fits(t)) { line = t; continue; }
+      if (line) lines.push(line);
+      let ch = Array.from(w); // emoji gibi iki parçalı harfler bölünmesin
+      while (ch.length && !fits(ch.join(''))) { let i = Math.max(1, ch.length - 1); while (i > 1 && !fits(ch.slice(0, i).join(''))) i--; lines.push(ch.slice(0, i).join('')); ch = ch.slice(i); }
+      line = ch.join('');
+    }
     if (line) lines.push(line); return lines;
+  }
+  // En çok max satır; sığmayan metin üç noktayla biter (eskiden 10 kartın son kartları sessizce düşüyordu).
+  // Önce sözcük, gerekirse harf silinir; her adım kısaltır, döngü biter (eskiden tek uzun sözcükte sonsuz döngüye giriyordu, GPT).
+  function fit(ctx, text, maxW, max) {
+    const lines = wrap(ctx, text, maxW); if (lines.length <= max) return lines;
+    const out = lines.slice(0, Math.max(1, max)), ok = t => ctx.measureText(t + ' …').width <= maxW;
+    let last = out[out.length - 1].trimEnd();
+    while (!ok(last) && /\s/.test(last)) last = last.replace(/\s+\S+$/, '').trimEnd();
+    let ch = Array.from(last); while (ch.length && !ok(ch.join(''))) ch.pop();
+    out[out.length - 1] = ch.length ? ch.join('') + ' …' : '…'; return out;
+  }
+  /* Kartların yeri: tek kart büyük; çoklar çerçevenin içine (920 px) sığacak kadar küçülür, gerekirse eşit satırlara bölünür.
+   * Eskiden kartlar tek sırada 180 px'e kadar küçülüyordu: 7 ve 10 kartta tuvalden taşıyordu (dot, GPT). Sıra açılım sırasıdır. */
+  function layout(n) {
+    if (n === 1) return { cw: 560, rows: [1], y: 260, gap: 0, rowGap: 0 };
+    const gap = 22, rowGap = 26, maxW = 920, maxH = 700;
+    let best = null;
+    for (let r = 1; r <= Math.min(n, 3); r++) {
+      const cols = Math.ceil(n / r), cw = Math.min(290, (maxW - (cols - 1) * gap) / cols, (maxH - (r - 1) * rowGap) / r / 1.5);
+      if (!best || cw > best.cw * 1.1) best = { cw: Math.floor(cw), r };
+    }
+    const base = Math.floor(n / best.r), extra = n % best.r;
+    return { cw: best.cw, rows: Array.from({ length: best.r }, (_, i) => base + (i < extra ? 1 : 0)), y: 330, gap, rowGap };
   }
   function seeded(n) { let x = n; return () => { x = (x * 1664525 + 1013904223) >>> 0; return x / 2 ** 32; }; }
 
@@ -33,7 +64,7 @@
     }
   }
 
-  async function draw({ cards, title, subtitle, body, question }) {
+  async function draw({ cards, title, subtitle, body, question, reversed = [] }) {
     await (document.fonts?.ready || Promise.resolve());
     const c = document.createElement('canvas'); c.width = W; c.height = H;
     const ctx = c.getContext('2d');
@@ -54,26 +85,38 @@
 
     // kartlar
     const imgs = await Promise.all(cards.map(id => loadImg(deck.find(x => x.id === id).image)));
-    const n = imgs.length;
-    const cw = n === 1 ? 560 : n <= 3 ? 290 : n === 4 ? 225 : 180, ch = cw * 1.5, gap = n === 1 ? 0 : 22;
-    const total = n * cw + (n - 1) * gap; let x = (W - total) / 2; const y = n === 1 ? 260 : 330;
-    for (const img of imgs) {
-      ctx.save(); ctx.shadowColor = 'rgba(229,196,134,.45)'; ctx.shadowBlur = 50; ctx.fillStyle = '#000'; ctx.fillRect(x, y, cw, ch); ctx.restore();
-      ctx.drawImage(img, x, y, cw, ch);
-      ctx.strokeStyle = gold; ctx.lineWidth = 4; ctx.strokeRect(x, y, cw, ch);
-      x += cw + gap;
+    const n = imgs.length, L = layout(n), cw = L.cw, ch = cw * 1.5, rev = new Set(reversed);
+    let k = 0, y = L.y;
+    for (const count of L.rows) {
+      let x = (W - (count * cw + (count - 1) * L.gap)) / 2;
+      for (let j = 0; j < count; j++, k++) {
+        const img = imgs[k];
+        ctx.save(); ctx.shadowColor = 'rgba(229,196,134,.45)'; ctx.shadowBlur = 50; ctx.fillStyle = '#000'; ctx.fillRect(x, y, cw, ch); ctx.restore();
+        // Ters gelen kart görselde de ters durur (eskiden yalnız metinde "ters" yazıyordu).
+        if (rev.has(cards[k])) { ctx.save(); ctx.translate(x + cw / 2, y + ch / 2); ctx.rotate(Math.PI); ctx.drawImage(img, -cw / 2, -ch / 2, cw, ch); ctx.restore(); }
+        else ctx.drawImage(img, x, y, cw, ch);
+        ctx.strokeStyle = gold; ctx.lineWidth = 4; ctx.strokeRect(x, y, cw, ch);
+        x += cw + L.gap;
+      }
+      y += ch + L.rowGap;
     }
-    let ty = y + ch + 110;
+    let ty = y - L.rowGap + 110;
+    const bottom = H - 170; // alttaki adres satırının üstü
     ctx.fillStyle = gold; ctx.font = `600 ${n === 1 ? 62 : 52}px 'Cinzel Decorative', Georgia, serif`;
-    for (const l of wrap(ctx, title, W - 220)) { ctx.fillText(l, W / 2, ty); ty += 70; }
+    for (const l of fit(ctx, title, W - 220, 2)) { ctx.fillText(l, W / 2, ty); ty += 70; }
     // ayraç
     ctx.strokeStyle = gold; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(W / 2 - 160, ty - 18); ctx.lineTo(W / 2 - 30, ty - 18); ctx.moveTo(W / 2 + 30, ty - 18); ctx.lineTo(W / 2 + 160, ty - 18); ctx.stroke();
     ctx.font = "28px Georgia, serif"; ctx.fillText('☾', W / 2, ty - 8); ty += 50;
-    ctx.fillStyle = '#efe6d6'; ctx.font = "italic 400 38px 'DM Sans', Arial, sans-serif";
-    for (const l of wrap(ctx, body, W - 240).slice(0, 6)) { ctx.fillText(l, W / 2, ty); ty += 54; }
-    if (question) {
+    // Kart çoksa metin küçülür; soru için yer ayrılır, kalan yere sığmayan satır üç noktayla biter.
+    const big = n <= 4, lh = big ? 54 : 44;
+    ctx.font = "500 32px 'DM Sans', Arial, sans-serif";
+    const qLines = question ? fit(ctx, question, W - 260, 3) : [];
+    const room = bottom - ty - (qLines.length ? 30 + qLines.length * 46 : 0);
+    ctx.fillStyle = '#efe6d6'; ctx.font = `italic 400 ${big ? 38 : 30}px 'DM Sans', Arial, sans-serif`;
+    for (const l of fit(ctx, body, W - 240, Math.min(n === 1 ? 6 : 9, Math.max(1, Math.floor(room / lh) + 1)))) { ctx.fillText(l, W / 2, ty); ty += lh; }
+    if (qLines.length) {
       ty += 30; ctx.fillStyle = gold2; ctx.font = "500 32px 'DM Sans', Arial, sans-serif";
-      for (const l of wrap(ctx, question, W - 260).slice(0, 3)) { ctx.fillText(l, W / 2, ty); ty += 46; }
+      for (const l of qLines) { ctx.fillText(l, W / 2, ty); ty += 46; }
     }
     ctx.fillStyle = gold2; ctx.font = "500 26px 'DM Sans', Arial, sans-serif";
     ctx.fillText('ssuheyyo.github.io/ay-atlasi', W / 2, H - 110);
@@ -106,10 +149,12 @@
   }
   async function shareReading() {
     const ids = mystic.selected;
-    const q = mystic.question?.trim();
+    // Kişinin sorusu özeldir: yalnız "Soruyu da paylaş" seçildiyse görsele girer (dot). Kayıtlı soru değişmez.
+    const q = mystic.shareQ ? mystic.question?.trim() : '';
     const sp = typeof spreadOf === 'function' ? spreadOf() : null;
-    const body = ids.map((id, i) => `${sp ? sp.positions[i][0] + ': ' : ''}${deck.find(x => x.id === id).name}${mystic.orient?.[id] ? ' (ters)' : ''}`).join(' · ');
-    const blob = await draw({ cards: ids, title: q || (sp ? sp.name : 'Tarot okumam'), subtitle: `${sp ? sp.name + ' · ' : ''}${dateLine()}`, body, question: '' });
+    const label = i => sp?.positions[i] ? window.ayPosName({ spread: mystic.spreadType, positions: sp.positions.map(p => p[0]), optA: mystic.optA, optB: mystic.optB }, i) + ': ' : '';
+    const body = ids.map((id, i) => `${label(i)}${deck.find(x => x.id === id).name}${mystic.orient?.[id] ? ' (ters)' : ''}`).join(' · ');
+    const blob = await draw({ cards: ids, reversed: ids.filter(id => mystic.orient?.[id]), title: sp ? sp.name : 'Tarot okumam', subtitle: `${sp ? sp.name + ' · ' : ''}${dateLine()}`, body, question: q ? `“${q}”` : '' });
     await deliver(blob, 'ay-atlasi-okuma.jpg');
   }
 

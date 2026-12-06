@@ -779,3 +779,6 @@ body.card-open .tabbar { display: none; }
 .neden-card ul { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.7; }
 .neden-card p { font-size: 13px; }
 
+
+/* Okuma paylaşımında "Soruyu da paylaş" kutusu: düğmelerin altında ortada (dot: soru varsayılan olarak paylaşılmaz). */
+.ritual-actions .share-q { flex-basis: 100%; justify-content: center; margin-top: 2px; }
