@@ -108,7 +108,27 @@
     });
     // Evler seçilen ev sistemine göre; saati ya da yeri bilinmeyenin evi yoktur.
     const E = window.AyAstroEngine, hA = E.housesFor(A), hB = E.housesFor(B);
-    const houses = (from, to) => from.points.slice(0, 10).filter(pt => !loose(pt)).map(pt => `<span>${pt.symbol} ${e(pt.name)} → ${to.houseOf(pt.lon)}. ev</span>`).join('');
+    // Saati bilinmeyen kişinin gezegeni gün içinde karşı tarafın birden çok evinden geçebilir (dot: 20.03.2026 Güneş 12.00'de 12., 20.00'de 1. ev).
+    // O gün değdiği evler gün boyu örneklerden sırasıyla bulunur; birden çoksa ikisi de yazılır ve satır "doğum saatine bağlı" diye işaretlenir.
+    // Gezegenin o gün geçtiği boylam aralığı: örnekler ilk örneğe göre açılır, en küçük/en büyük bulunur; duraklama iki örnek
+    // arasındaysa uç parabolle düzeltilir (GPT: Merkür 09.47'de 10. eve girip dönüyordu). Aralığın değdiği bütün evler burç sırasıyla
+    // yazılır; iki örnek arasında atlanan dar ev de (kutba yakın Placidus) böylece kaçmaz.
+    const houseList = (pt, to) => {
+      if (!pt.samples) return [to.houseOf(pt.lon)];
+      const x0 = pt.samples[0], u = pt.samples.map(x => ((x - x0 + 540) % 360) - 180), n = u.length - 1;
+      const ext = k => { if (k <= 0 || k >= n) return u[k]; const d = u[k - 1] - 2 * u[k] + u[k + 1]; return d ? u[k] - (u[k + 1] - u[k - 1]) ** 2 / (8 * d) : u[k]; };
+      // İlk ve son saatteki dönüş: uçtan 1 dk içerideki konumla eğim denetlenir, dönüş varsa o aralığın ucu parabolle (GPT: 23.21–23.54)
+      const en = pt.ends ? pt.ends.map(x => ((x - x0 + 540) % 360) - 180) : null, h = pt.h || 1 / 60, cand = [ext(u.indexOf(Math.min(...u))), ext(u.indexOf(Math.max(...u)))];
+      if (en) {
+        if (Math.sign(en[0] - u[0]) !== Math.sign(u[1] - u[0])) cand.push(vtx(0, u[0], h, en[0], 1, u[1]) ?? u[0]);
+        if (Math.sign(u[n] - en[1]) !== Math.sign(u[n] - u[n - 1])) cand.push(vtx(0, u[n - 1], 1 - h, en[1], 1, u[n]) ?? u[n]);
+      }
+      const lo = Math.min(...cand), hi = Math.max(...cand);
+      const out = [to.houseOf(x0 + lo)], last = to.houseOf(x0 + hi);
+      for (let k = out[0], m = 0; k !== last && m < 12; m++) { k = k % 12 + 1; out.push(k); }
+      return out;
+    };
+    const houses = (from, to) => from.points.slice(0, 10).filter(pt => !loose(pt)).map(pt => { const hs = houseList(pt, to); return `<span>${pt.symbol} ${e(pt.name)} → ${hs.length > 1 ? `${hs.join('. ya da ')}. ev · doğum saatine bağlı` : `${hs[0]}. ev`}</span>`; }).join('');
     const noteA = E.houseNote(hA), noteB = E.houseNote(hB);
     const evNot = noteA === noteB || !hB.cusps ? noteA : !hA.cusps ? noteB : [[noteA, 'Senin evlerin: '], [noteB, `${name} adlı kişinin evleri: `]].filter(x => x[0]).map(x => x[1] + x[0]).join(' ');
     const comp = composite(A, B);
