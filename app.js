@@ -43,10 +43,13 @@ function keepTyping(fn){return async(...args)=>{
   const who=window.ayStorageUser?.()||'';
   const forms=[...document.querySelectorAll('#content form[id]')].filter(f=>KEEP.includes(f.id)).map(f=>[f.id,[...f.elements].filter(x=>(x.name||x.id)&&!/^(submit|button|reset|file)$/.test(x.type))]).filter(([,els])=>els.some(dirty)).map(([id,els])=>[id,JSON.stringify(els[0]?.form?.dataset||{}),els.map(x=>[fieldKey(x),x.value,x.checked])]);
   const a=document.activeElement,focus=a?.form?.id&&forms.some(([id])=>id===a.form.id)?[a.form.id,fieldKey(a),a.selectionStart,a.selectionEnd]:null;
+  // Odaktaki düğme yeniden çizimde yok olursa klavye/ekran okuyucu odağı sayfa başına düşüyordu (GPT): kimliği ya da ilk data-* özniteliğiyle yenisi bulunur.
+  const spot=!focus&&a&&a!==document.body?(a.id?'#'+CSS.escape(a.id):(d=>d?`${a.tagName.toLowerCase()}[${d.name}="${CSS.escape(d.value)}"]`:null)([...a.attributes].find(t=>t.name.startsWith('data-')))):null;
   const out=await fn(...args);
   if((window.ayStorageUser?.()||'')!==who)return out; // hesap değiştiyse eski kutunun yazısı yeni hesaba taşınmaz
   const back=new Set();
   for(const [id,ds,vals] of forms){const f=document.getElementById(id);if(!f||JSON.stringify(f.dataset)!==ds)continue; /* aynı kaydın formu değilse dokunma */back.add(id);const els=[...f.elements];for(const [k,v,ch] of vals){const x=els.find(y=>fieldKey(y)===k);if(!x)continue;if(x.type==='checkbox'||x.type==='radio')x.checked=ch;else x.value=v}}
+  if(spot&&!a.isConnected&&(!document.activeElement||document.activeElement===document.body)){try{const m=document.querySelectorAll(spot);if(m.length===1)m[0].focus({preventScroll:true})}catch(_){}} // birden çok eşleşirse yanlış yere odaklanmaz
   if(focus&&back.has(focus[0])){const x=[...(document.getElementById(focus[0])?.elements||[])].find(y=>fieldKey(y)===focus[1]);if(x){x.focus({preventScroll:true});try{if(focus[2]!=null)x.setSelectionRange(focus[2],focus[3])}catch(_){}}}
   return out}}
 return keepTyping(init)})();

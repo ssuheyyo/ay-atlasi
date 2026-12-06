@@ -10,6 +10,7 @@
   const e = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const WD = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
+  const PH_NAME = { '●': 'yeni ay', '◐': 'ilk dördün', '○': 'dolunay', '◑': 'son dördün' };
   let monthOffset = 0, picked = null, pickedId = null;
 
   function phasesInMonth(y, m) {
@@ -33,9 +34,10 @@
     const days = new Date(y, m + 1, 0).getDate();
     const lead = (first.getDay() + 6) % 7;
     const MOODS = window.AY_MOODS || [];
-    const moodBy = {}, dailyBy = {}, readBy = {};
+    const moodBy = {}, dailyBy = {}, readBy = {}, dreamBy = {};
     state.items.filter(x => !x.deleted).forEach(x => {
       if (x.kind === 'mood') moodBy[x.data.date] = x.data.mood;
+      else if (x.kind === 'dream' && x.data?.date) (dreamBy[x.data.date] = dreamBy[x.data.date] || []).push(x);
       else if (x.kind === 'daily_card') dailyBy[x.data.date] = x;
       else if (x.kind === 'tarot_reading') { const d = x.data.date || iso(new Date(x.updated * 1000)); (readBy[d] = readBy[d] || []).push(x); }
     });
@@ -51,7 +53,9 @@
       const daily = dailyBy[key];
       const card = daily ? deck.find(c => c.id === daily.data.card) : null;
       const isToday = key === today();
-      cells.push(`<button class="cal-cell ${isToday ? 'today' : ''} ${picked === key ? 'picked' : ''}" data-cal-day="${key}" ${mood ? `style="--mc:${mood[3]}"` : ''}>
+      // Ekran okuyucu adı: tarih ve günde ne olduğu; notun kendisi okunmaz (dot).
+      const name = [new Date(y, m, d, 12).toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' }), isToday && 'bugün', mood && `ruh hâli ${mood[2]}`, card && `kart ${card.name}`, daily?.data.note && 'not var', readBy[key] && `${readBy[key].length} okuma`, ph[key] && PH_NAME[ph[key]]].filter(Boolean).join(', ');
+      cells.push(`<button class="cal-cell ${isToday ? 'today' : ''} ${picked === key ? 'picked' : ''}" data-cal-day="${key}" aria-label="${e(name)}" aria-pressed="${picked === key}" ${mood ? `style="--mc:${mood[3]}"` : ''}>
 <span class="cal-num">${d}</span>${ph[key] ? `<span class="cal-phase">${ph[key]}</span>` : ''}
 ${card ? `<img src="${e(card.image)}" alt="" loading="lazy">` : ''}
 <span class="cal-marks">${mood ? `<i class="cal-mood">${mood[1]}</i>` : ''}${daily?.data.note ? '<i>✎</i>' : ''}${readBy[key] ? `<i>◈${readBy[key].length > 1 ? readBy[key].length : ''}</i>` : ''}</span></button>`);
@@ -67,18 +71,19 @@ ${card ? `<img src="${e(card.image)}" alt="" loading="lazy">` : ''}
     // Seçili gün
     let detail = '';
     if (picked) {
-      const dly = dailyBy[picked], mood = MOODS.find(x => x[0] === moodBy[picked]), reads = readBy[picked] || [];
+      const dly = dailyBy[picked], mood = MOODS.find(x => x[0] === moodBy[picked]), reads = readBy[picked] || [], dreams = dreamBy[picked] || [];
       const card = dly ? deck.find(c => c.id === dly.data.card) : null;
       detail = `<div class="card pad cal-detail"><div class="eyebrow">${e(new Date(picked + 'T12:00:00').toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).toLocaleUpperCase('tr-TR'))}</div>
 ${mood ? `<p class="cal-dmood" style="--mc:${mood[3]}"><span>${mood[1]}</span> ${e(mood[2])}</p>` : ''}
 ${card ? `<div class="cal-dcard"><button class="mb-card" data-open-card="${e(card.id)}"><img src="${e(card.image)}" alt="${e(card.name)}"></button><div><b>${e(card.name)}</b>${dly.data.note ? `<p>“${e(dly.data.note)}”</p>` : ''}</div></div>` : ''}
-${reads.map(r => `<p class="cal-read">◈ ${e(r.data.question || 'Soru yazılmamış')} · ${r.data.cards.map(id => e(deck.find(c => c.id === id)?.name || id)).join(', ')}</p>`).join('')}
-${!mood && !card && !reads.length ? '<p class="hint">Bu gün için kayıt yok.</p>' : ''}</div>`;
+${reads.map(r => `<p class="cal-read">◈ ${e(r.data.question || 'Soru yazılmamış')} · ${r.data.cards.map(id => e(deck.find(c => c.id === id)?.name || id)).join(', ')} <button class="link-btn" data-cal-read="${e(r.id)}">Okumaya git ↗</button></p>`).join('')}
+${dreams.length ? `<p class="hint">☾ Bu günün ${dreams.length > 1 ? `${dreams.length} rüyası` : 'rüyası'} Düş Defteri'nde; takvimde listelenmez. <button class="link-btn" data-cal-dream="${e(dreams[0].id)}">Düş Defteri'ne git ↗</button></p>` : ''}
+${!mood && !card && !reads.length && !dreams.length ? '<p class="hint">Bu gün için kart, ruh hâli ya da okuma kaydı yok.</p>' : ''}</div>`;
     }
 
     return `${header('KİŞİSEL ZAMAN', 'Takvimim ▦', 'Ruh hâlin, kartların, notların ve ayın evreleri; ay ay, gün gün.')}
 <div class="card pad cal-card">
-<div class="cal-head"><button class="soft-btn" data-cal-move="-1">←</button><h2 class="card-title">${e(first.toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' }))}</h2><button class="soft-btn" data-cal-move="1" ${monthOffset >= 0 ? 'disabled' : ''}>→</button></div>
+<div class="cal-head"><button class="soft-btn" data-cal-move="-1" aria-label="Önceki ay">←</button><h2 class="card-title">${e(first.toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' }))}</h2><button class="soft-btn" data-cal-move="1" aria-label="Sonraki ay" ${monthOffset >= 0 ? 'disabled' : ''}>→</button></div>
 <div class="cal-grid">${WD.map(w => `<div class="cal-wd">${w}</div>`).join('')}${cells.join('')}</div>
 <p class="hint cal-legend">● yeni ay · ◐ ilk dördün · ○ dolunay · ◑ son dördün · ✎ not · ◈ okuma. Kutu rengi o günün ruh hâli.</p>
 </div>
@@ -89,11 +94,15 @@ ${detail}
 </div>`;
   }
 
+  // Yeniden çizimden sonra klavye odağı basılan düğmede kalır (dot: gün açılınca odak sayfanın başına düşüyordu).
+  const refocus = sel => { const b = document.querySelector(sel); if (b && !b.disabled) b.focus({ preventScroll: true }); else document.querySelector('[data-cal-move="-1"]')?.focus({ preventScroll: true }); };
   document.addEventListener('click', ev => {
     const d = ev.target.closest('[data-cal-day]');
-    if (d) { picked = picked === d.dataset.calDay ? null : d.dataset.calDay; pickedId = null; render(); return; }
+    if (d) { const key = d.dataset.calDay; picked = picked === key ? null : key; pickedId = null; render(); refocus(`[data-cal-day="${key}"]`); return; }
     const mv = ev.target.closest('[data-cal-move]');
-    if (mv) { monthOffset = Math.min(0, monthOffset + Number(mv.dataset.calMove)); picked = pickedId = null; render(); }
+    if (mv) { const dir = mv.dataset.calMove; monthOffset = Math.min(0, monthOffset + Number(dir)); picked = pickedId = null; render(); refocus(`[data-cal-move="${dir}"]`); return; }
+    const rd = ev.target.closest('[data-cal-read]'); if (rd) { window.AyGo('readings', { id: rd.dataset.calRead }); return; }
+    const dr = ev.target.closest('[data-cal-dream]'); if (dr) window.AyGo('dreams', { id: dr.dataset.calDream });
   });
 
   // Geri tuşu ve arama için yer: hangi ay, hangi gün (backbutton.js).
