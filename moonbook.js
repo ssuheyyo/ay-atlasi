@@ -135,7 +135,7 @@ ${['full', 'last'].map(k => { const ph = PHASES.find(x => x.key === k); const v 
     // Arşiv
     const past = (typeof state !== 'undefined' ? state.items : []).filter(x => x.kind === 'moon_cycle' && !x.deleted && x.id !== curId && noon(x.id) !== null).sort((a, b) => b.id.localeCompare(a.id));
     const archive = past.length || inArchive ? `<div class="card pad mb-archive"><div class="eyebrow">GEÇMİŞ DÖNGÜLER</div>
-<div class="atlas-filters">${inArchive ? '<button class="soft-btn" data-mb-cycle="">← Bu döngüye dön</button>' : ''}${past.map(x => `<button class="soft-btn ${x.id === viewCycle ? 'active' : ''}" data-mb-cycle="${e(x.id)}">${e(nice(new Date(x.id.slice(5) + 'T12:00:00')))}${x.data?.new?.niyet ? ' · ' + e(x.data.new.niyet.slice(0, 24)) : ''}</button>`).join('')}</div></div>` : '';
+<div class="atlas-filters">${inArchive ? '<button class="soft-btn" data-mb-cycle="">← Bu döngüye dön</button>' : ''}${past.map(x => `<button class="soft-btn ${x.id === viewCycle ? 'active' : ''}" data-mb-cycle="${e(x.id)}">${e(nice(new Date(x.id.slice(5) + 'T12:00:00')))}${x.data?.new?.niyet ? ' · ' + e(String(x.data.new.niyet).slice(0, 24)) : ''}</button>`).join('')}</div></div>` : '';
 
     const days = Math.max(0, Math.round((new Date(cycle.end).setHours(0, 0, 0, 0) - new Date(now).setHours(0, 0, 0, 0)) / DAY));
     return `${header('29,5 GÜNLÜK YOLCULUK', 'Ay Defteri ☾', 'Ay değişirken, senin hikâyen de şekillenir. Evre zamanları gerçek gökyüzüne göre hesaplanır; kaçırdığın evreyi sonradan da yazabilirsin.')}
@@ -144,7 +144,7 @@ ${['full', 'last'].map(k => { const ph = PHASES.find(x => x.key === k); const v 
 <div class="mb-moon" style="--p:${cycle.progress}"><span></span></div></div>
 <div class="mb-track"><div class="mb-progress" style="width:${Math.round(cycle.progress * 100)}%"></div></div>
 <div class="mb-markers">${markers}</div>
-${isPast ? '' : '<label class="motion-setting mb-remind"><input id="mbRemind" type="checkbox" ' + (state.settings.moon_reminders ? 'checked' : '') + '> Ay evrelerinde bana hatırlat</label>'}
+${isPast || !window.Capacitor?.isNativePlatform?.() ? '' : '<label class="motion-setting mb-remind"><input id="mbRemind" type="checkbox" ' + (state.settings.moon_reminders ? 'checked' : '') + '> Ay evrelerinde bana hatırlat</label>'}
 </div>
 <div class="mb-grid">${phaseCard}${summary}</div>${archive}`;
   }
@@ -173,7 +173,7 @@ ${isPast ? '' : '<label class="motion-setting mb-remind"><input id="mbRemind" ty
     toast('Ay Defteri\'ne kaydedildi ☾');
   });
 
-  /* ---------- Evre hatırlatmaları (yalnız uygulama) ---------- */
+  /* ---------- Evre hatırlatmaları (yalnız uygulama; web'de kutu gösterilmez, Zaman Atlası gibi — GPT: web'de boşuna "hatırlatacağım" diyordu) ---------- */
   const cap = window.Capacitor;
   const Notes = cap?.isNativePlatform?.() ? cap.registerPlugin('LocalNotifications') : null;
   const scheduleMoon = on => Notes ? window.ayNoteQueue(ok => planMoon(on, ok)) : Promise.resolve(true);

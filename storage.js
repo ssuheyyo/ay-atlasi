@@ -22,7 +22,8 @@
     daily_card: d => isDay(d.date) && isCard(d.card),
     tarot_reading: d => Array.isArray(d.cards) && d.cards.every(isCard) && (d.date === undefined || isDay(d.date)) && (d.positions === undefined || Array.isArray(d.positions)) && (d.reversed === undefined || (Array.isArray(d.reversed) && d.reversed.every(isCard))),
     birth_profile: d => isBirth(d) && !!d.timezone && isZone(d.timezone), person: d => isDay(d.date) && (!d.time || isTime(d.time)) && isPlace(d) && (!d.timezone || isZone(d.timezone)), mood: d => isDay(d.date),
-    moon_cycle: d => d.cycle === undefined || isDay(d.cycle),
+    // Evre yazıları metin olmalı: sayı olan bozuk satır Ay Defteri arşivini çökertiyordu (GPT).
+    moon_cycle: d => (d.cycle === undefined || isDay(d.cycle)) && ['new', 'first', 'full', 'last'].every(k => d[k] === undefined || (plain(d[k]) && Object.values(d[k]).every(v => typeof v === 'string'))),
     dream: d => typeof d.text === 'string' && (!d.date || isDay(d.date)) && (d.tags === undefined || Array.isArray(d.tags)),
     future_letter: d => isDay(d.openOn) && typeof d.body === 'string' && ['written', 'opened'].every(k => !d[k] || typeof d[k] !== 'string' || isDay(d[k])),
     // Gökyüzünün Mektubu türetilmiş kayıttır: eksikse alınmaz, Bugün ekranı o günün mektubunu yeniden hesaplar (dot: eksik Ay burcu ekranı bozuyordu).
