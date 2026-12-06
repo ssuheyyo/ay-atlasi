@@ -248,7 +248,7 @@
     if (path === 'items') return { items: db.items.filter(x => !x.deleted) };
     if (path === 'settings') {
       if (body) {
-        const now = Math.max(Date.now(), (db.settingsUpdated || 0) + 1);
+        const now = Math.ceil(Math.max(Date.now(), (db.settingsUpdated || 0) + 1));
         db.settings = stamped({ settings: db.settings, updated: db.settingsUpdated || 0 }, { ...db.settings, ...body }, now); db.settingsUpdated = now;
         write(db); changed({ type: 'settings', settings: { ...db.settings }, updated: db.settingsUpdated });
       }
@@ -258,7 +258,7 @@
     if (path === 'merge_settings') {
       const remote = { settings: plain(body?.settings) ? body.settings : {}, updated: Number(body?.updated) || 0 };
       const m = mergeSettings({ settings: db.settings, updated: db.settingsUpdated || 0 }, remote), here = !sameSettings(m.settings, db.settings);
-      if (here) { db.settings = m.settings; db.settingsUpdated = Math.max(m.updated, db.settingsUpdated || 0); write(db); changed({ type: 'settings', settings: { ...db.settings }, updated: db.settingsUpdated }); }
+      if (here) { db.settings = m.settings; db.settingsUpdated = Math.ceil(Math.max(m.updated, db.settingsUpdated || 0)); /* genel zaman tam ms (bulut sütunu bigint); yol damgaları iz içinde kesirli kalır */ write(db); changed({ type: 'settings', settings: { ...db.settings }, updated: db.settingsUpdated }); }
       return { settings: { ...db.settings }, updated: db.settingsUpdated || 0, changed: here, differs: !!body?.empty || !sameSettings(db.settings, remote.settings) };
     }
     if (path === 'replace_settings') {
@@ -327,7 +327,7 @@
         if (strict && got.iz) got = { ...got, iz: Object.fromEntries(Object.entries(got.iz).filter(([, e]) => goodIz(e)).map(([k, e]) => [k, [Math.min(e[0], Date.now()), e[1]]])) };
         if (!strict || Object.keys(got).filter(k => k !== 'iz').length) {
           const m = mergeSettings({ settings: db.settings, updated: db.settingsUpdated || 0 }, { settings: got, updated: when });
-          if (!sameSettings(m.settings, db.settings)) { db.settings = m.settings; db.settingsUpdated = Math.max(m.updated, db.settingsUpdated || 0) || Date.now(); }
+          if (!sameSettings(m.settings, db.settings)) { db.settings = m.settings; db.settingsUpdated = Math.ceil(Math.max(m.updated, db.settingsUpdated || 0)) || Date.now(); }
         }
       }
       write(db); changed({ type: 'import' }); return { merged, skipped, foreign };

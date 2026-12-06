@@ -152,7 +152,7 @@
       changed = changed || r.changed;
       if (!r.differs) break;
       // Bulutun zamanından büyük: damgayı tanımayan eski sürüm cihaz da birleşik satırı yeni sayıp indirsin (GPT).
-      const { error } = await sb.from('user_settings').upsert({ user_id: uid, settings: r.settings, updated: Math.max(r.updated || 0, (Number(rs?.updated) || 0) + 1, 1) });
+      const { error } = await sb.from('user_settings').upsert({ user_id: uid, settings: r.settings, updated: Math.ceil(Math.max(r.updated || 0, (Number(rs?.updated) || 0) + 1, 1)) }); // sütun bigint: kesirli damga reddedilirdi (GPT)
       if (stop()) return null;
       if (error) throw error;
     }
