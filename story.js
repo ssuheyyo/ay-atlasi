@@ -135,11 +135,36 @@
       await Share.share({ files: [uri], dialogTitle: 'Görseli paylaş' });
       return;
     }
-    if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: 'Ay Atlası' }); return; }
+    if (navigator.canShare?.({ files: [file] })) {
+      // Kişi menüyü yalnızca kapattıysa hiçbir şey indirilmez; menü açılamadıysa hazır görsel için "Görseli indir" çıkar.
+      try { await navigator.share({ files: [file], title: 'Ay Atlası' }); } catch (err) { if (!cancelled(err)) offer(blob, name); }
+      return;
+    }
+    download(blob, name); // paylaşımı desteklemeyen tarayıcı: doğrudan indirilir
+  }
+  const cancelled = err => /cancel|abort/i.test(String(err?.name || '') + String(err?.message || err || ''));
+  function download(blob, name) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a'); a.href = url; a.download = name; a.click();
     setTimeout(() => URL.revokeObjectURL(url), 4000);
     window.toast?.('Görsel indirildi ✦');
+  }
+  /* Paylaşım menüsü izin hatasıyla açılamadı (Safari'de görsel hazırlanırken dokunuş izni düşebiliyor): görsel hazır, kaybolmaz.
+   * Eskiden "Görsel hazırlanamadı" deniyor, dosya da verilmiyordu (bağımsız test, c38d51e). Düğmeye basmak yeni dokunuş sayılır,
+   * indirme her tarayıcıda açılır. Görünüm metin paylaşım penceresiyle aynı. */
+  function offer(blob, name) {
+    document.getElementById('shareModal')?.remove();
+    const m = document.createElement('div');
+    m.id = 'shareModal'; m.className = 'atlas-overlay';
+    m.innerHTML = `<div class="card pad share-card"><div class="eyebrow">PAYLAŞ</div><h2 class="card-title">Paylaşım menüsü açılamadı</h2>
+<p class="hint">Görsel hazır. Cihazına indirip istediğin yerde paylaşabilirsin.</p>
+<div class="share-actions"><button class="primary-btn" data-story-download>⤓ Görseli indir</button><button class="soft-btn" data-share-close>Kapat</button></div></div>`;
+    m.addEventListener('click', ev => {
+      if (ev.target === m || ev.target.closest('[data-share-close]')) { m.remove(); return; }
+      if (ev.target.closest('[data-story-download]')) { download(blob, name); m.remove(); }
+    });
+    document.body.appendChild(m);
+    m.querySelector('[data-story-download]').focus();
   }
 
   function moonLine() { try { const p = moonPhase(skyAt(new Date())); return p.name; } catch { return ''; } }
