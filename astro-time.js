@@ -143,5 +143,22 @@ ${voc}
     const base = render;
     render = function () { const out = base.apply(this, arguments); enhance(); return out; };
   }
+  /* Ay ekranı açık kalırken de güncel: panelin geçerlilik anı (saat başı, yeni ay, dolunay, dördün, burç geçişi, açı) geçince ekran
+   * birkaç saniye içinde kendiliğinden yeniden çizilir; başlıktaki evre ve paneldeki yaş, büyüyor/küçülüyor birlikte değişir. Arka plandan
+   * dönünce hemen bakılır. Tek uzun zamanlayıcı yerine kısa yoklama: saat elle değişse ya da cihaz uykudan uyansa da kaçmaz.
+   * Yazı yazılırken, değiştirilmiş alan ya da açık pencere varken beklenir (bağımsız test, c38d51e: açık panel yeni ayı kaçırıyordu). */
+  function fresh() {
+    if (document.hidden || typeof state === 'undefined' || state.view !== 'lunar' || typeof render !== 'function') return;
+    const m = memo['moon' + zone()];
+    if (!m || Date.now() < m.until + 1000 || !document.querySelector('#content .moon-tools')) return;
+    const a = document.activeElement;
+    if (a?.closest?.('#content') && a.matches('input,textarea,select,[contenteditable]:not([contenteditable="false"])')) return;
+    if ([...document.querySelectorAll('#content input,#content textarea')].some(x => x.type !== 'file' && (x.type === 'checkbox' || x.type === 'radio' ? x.checked !== x.defaultChecked : x.value !== x.defaultValue))) return;
+    if (document.querySelector('#modalRoot > *, #content .atlas-overlay')) return;
+    render();
+  }
+  setInterval(fresh, 5000);
+  document.addEventListener('visibilitychange', fresh);
+  window.addEventListener('pageshow', fresh);
   window.AyAstroTime = { moonIngresses, moonAspects, passes };
 })();
