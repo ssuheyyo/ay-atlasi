@@ -295,6 +295,11 @@
       const same = body.fresh && db.items.find(x => !x.deleted && x.kind === item.kind && (x.id === item.id || (item.data.date && x.data?.date === item.data.date)));
       if (same) return { item: same, existed: true };
       const index = db.items.findIndex(x => x.id === item.id), old = db.items[index];
+      /* Daha yeni silme kazanır: ekrandaki kopya (was / seen: onun zamanı) silinmeden önceki hâlse kayıt aynı kimlikle geri getirilmez.
+       * Eskiden öbür sekmede açık kalan notla "Kaydı güncelle" silinen okumayı geri getiriyordu (bağımsız test, c38d51e).
+       * Ekranında kayıt olmayan yazım (seen yok ya da 0: aynı günün kartını yeniden çekmek gibi) serbesttir. */
+      const seen = Number(body.was ?? body.seen) || 0;
+      if (seen && old && old.deleted && (old.updated || 0) > seen) throw Object.assign(Error('Bu kayıt başka bir sekmede ya da cihazda silinmiş, geri getirilmedi.'), { gone: true });
       // was: ekrandaki hâlin zamanı. Kayıt bu arada başka sekmede değiştiyse üstüne yazılmaz.
       if (body.was !== undefined && old && !old.deleted && (old.updated || 0) > body.was) throw Object.assign(Error('Bu kayıt başka bir sekmede değişmiş. Güncel hâlini getirdim; yazdığın duruyor, kontrol edip yeniden kaydet.'), { stale: true });
       if (NOTED.includes(item.kind) && plain(item.data)) item.data = marked(item, old, activeKey);

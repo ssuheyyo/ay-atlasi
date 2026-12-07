@@ -179,7 +179,7 @@ ${signPair(pairA, pairB)}`;
       render(); restoreForm(); document.getElementById('personForm')?.scrollIntoView({ block: 'center' }); return;
     }
     const ok = ev.target.closest('[data-rl-placeok]');
-    if (ok) { const x = people().find(q => q.id === ok.dataset.rlPlaceok); if (x) { await save('person', { ...x.data, placeOk: true }, x.id); render(); } return; }
+    if (ok) { const x = people().find(q => q.id === ok.dataset.rlPlaceok); if (x) { try { await save('person', { ...x.data, placeOk: true }, x.id); } catch (error) { if (!error.gone) throw error; toast(error.message); } render(); } return; }
     const del = ev.target.closest('[data-rl-delete]');
     if (del) { if (confirm('Bu kişi ve doğum bilgileri silinsin mi?')) { await remove(del.dataset.rlDelete); picked = null; } return; }
     if (ev.target.closest('[data-rl-city]')) {
@@ -204,7 +204,14 @@ ${signPair(pairA, pairB)}`;
     try { buildChart(data); } catch (err) { toast('Doğum bilgileri hesaplanamadı: ' + err.message); return; }
     const picked2 = window.AyFold ? await AyFold.ask(data, people().find(x => x.id === editing)?.data) : data;
     if (!picked2) return;
-    const was = editing, item = await save('person', picked2, was || undefined);
+    const was = editing; let item;
+    try { item = await save('person', picked2, was || undefined); }
+    catch (error) {
+      if (!error.gone) throw error;
+      // Düzenlenen kişi başka sekmede ya da cihazda silinmiş: geri getirilmez; yazılanlar durur, form "Kişi ekle"ye döner (bağımsız test).
+      draft = v; editing = null; adding = true; render(); restoreForm();
+      toast('Bu kişi başka bir sekmede ya da cihazda silinmiş. Yazdıkların duruyor; yeni kişi olarak eklemek istersen yeniden kaydet.'); return;
+    }
     close(); picked = item.id; render();
     toast(was ? `${data.name} güncellendi ♡` : `${data.name} eklendi ♡`);
   });
