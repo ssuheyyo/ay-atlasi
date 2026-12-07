@@ -40,6 +40,10 @@ async function init(){try{state.items=(await api('items')).items;state.settings=
 // Kişinin değiştirdiği bir alanı olan formun tüm alanları yeni çizimde geri konur; dokunulmamış formlar buluttan gelenle güncellenir.
 window.refreshAyState=(()=>{// Yalnız kendi taslağı olmayan formlar: rüya, mektup, Ay Defteri taslak.js ile korunur, hesap formu hiç tutulmaz. Kişi formu (İlişkilerim) da burada: relations.js yalnız kendi çizimlerinde koruyordu (GPT).
 const KEEP=['birthForm','compareForm','personForm'],fieldKey=x=>(x.name||x.id)+(x.type==='radio'?'='+x.value:'');
+// Ekranda tek olan, aynı kimliğin hep aynı alan olduğu yazı alanları: arka plan çizimi klavyeyi kapatmasın, imleç başa atlamasın, yarım
+// yazılan ad silinmesin (son kontrol: odak düşüyordu, eski sürümde imleç başa atlıyordu, görünen ad siliniyordu). Gece yarısı başka
+// kayda geçen not alanları burada değil; onları taslak.js ve ritual.js kendi tarihleriyle korur.
+const OWN=['tarotQuestion','tarotNote','optA','optB','atlasSearch','displayName','skyDate','numDate','taDate'];
 const dirty=x=>x.type==='checkbox'||x.type==='radio'?x.checked!==x.defaultChecked:x.tagName==='SELECT'?[...x.options].some(o=>o.selected!==o.defaultSelected):x.value!==x.defaultValue;
 function keepTyping(fn){return async(...args)=>{
   const who=window.ayStorageUser?.()||'';
@@ -48,11 +52,17 @@ function keepTyping(fn){return async(...args)=>{
   // Odaktaki düğme yeniden çizimde yok olursa klavye/ekran okuyucu odağı sayfa başına düşüyordu (GPT): kimliği ya da ilk data-* özniteliğiyle yenisi bulunur.
   const typing=a?.matches?.('textarea,select,[contenteditable]:not([contenteditable="false"]),input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=reset])'); // yazı alanı: aynı kimlikli başka kaydın alanına (gece yarısı yeni günün notu) odak taşınmaz (GPT)
   const spot=!focus&&!typing&&a&&a!==document.body?(a.id?'#'+CSS.escape(a.id):(d=>d?`${a.tagName.toLowerCase()}[${d.name}="${CSS.escape(d.value)}"]`:null)([...a.attributes].find(t=>t.name.startsWith('data-')))):null;
+  const held=!focus&&typing&&OWN.includes(a.id)?[a.id,a.value,a.defaultValue,a.selectionStart,a.selectionEnd]:null;
   const out=await fn(...args);
   if((window.ayStorageUser?.()||'')!==who)return out; // hesap değiştiyse eski kutunun yazısı yeni hesaba taşınmaz
   const back=new Set();
   for(const [id,ds,vals] of forms){const f=document.getElementById(id);if(!f||JSON.stringify(f.dataset)!==ds)continue; /* aynı kaydın formu değilse dokunma */back.add(id);const els=[...f.elements];for(const [k,v,ch] of vals){const x=els.find(y=>fieldKey(y)===k);if(!x)continue;if(x.type==='checkbox'||x.type==='radio')x.checked=ch;else x.value=v}}
   if(spot&&!a.isConnected&&(!document.activeElement||document.activeElement===document.body)){try{const m=document.querySelectorAll(spot);if(m.length===1)m[0].focus({preventScroll:true})}catch(_){}} // birden çok eşleşirse yanlış yere odaklanmaz
+  if(held&&!a.isConnected&&(!document.activeElement||document.activeElement===document.body)){const x=document.getElementById(held[0]);
+    // Yeni alan aynı değeri (ya da yazmadan önceki değeri) taşıyorsa aynı alandır: yazı, odak ve imleç geri gelir. Değer geri konduysa
+    // ayrılırken kaydedilsin diye "change" bir kez gönderilir (tarayıcı kod ile konan değeri kendisi değişiklik saymaz).
+    if(x&&(x.value===held[1]||x.value===held[2])){if(x.value!==held[1]){x.value=held[1];let saw=false;x.addEventListener('change',()=>{saw=true},{once:true});x.addEventListener('blur',()=>{if(!saw&&x.value!==x.defaultValue)x.dispatchEvent(new Event('change',{bubbles:true}))},{once:true})}
+      x.focus({preventScroll:true});try{if(held[3]!=null)x.setSelectionRange(held[3],held[4])}catch(_){}}}
   if(focus&&back.has(focus[0])){const x=[...(document.getElementById(focus[0])?.elements||[])].find(y=>fieldKey(y)===focus[1]);if(x){x.focus({preventScroll:true});try{if(focus[2]!=null)x.setSelectionRange(focus[2],focus[3])}catch(_){}}}
   return out}}
 return keepTyping(init)})();
