@@ -90,6 +90,7 @@
       conflict(f, d);
     });
     leftovers();
+    saklanan();
   }
   // Kayıt başka yerde değişmiş: kayıtlı hâli göster, taslağı seçim olarak sun.
   function conflict(f, d) {
@@ -161,6 +162,60 @@
     del.onclick = () => { if (confirm('Bu taslak silinsin mi?')) { drop(k, name); el.remove(); } };
     card.after(el);
   }
+
+  /* Başka cihazda silinen kayda bu cihazda yazılmış, silen cihazın hiç görmediği not (storage.js lost) kaybolmaz:
+   * Ana sayfada gösterilir. Okumaysa yeni okuma olarak kaydedilebilir; kopyalanabilir ya da silinebilir.
+   * Saklanan not yalnız bu cihazdadır, buluta gitmez; her hesabın ve misafirin listesi ayrıdır. */
+  const kept = { box: null, list: [], loading: null };
+  async function loadKept() {
+    const k = box(); if (kept.loading === k) return;
+    kept.loading = k;
+    try { const { list } = await window.localApi('rescued'); if (box() !== k) return; kept.box = k; kept.list = Array.isArray(list) ? list : []; }
+    catch (_) { return; } finally { if (kept.loading === k) kept.loading = null; }
+    saklanan();
+  }
+  const PHASE = { new: 'Yeni Ay', first: 'İlk Dördün', full: 'Dolunay', last: 'Son Dördün' };
+  function saklanan() {
+    document.querySelector('.taslak-saklanan')?.remove();
+    if (kept.box !== box()) { loadKept(); return; }
+    const r = kept.list[0], card = state.view === 'home' && document.querySelector('.daily-card');
+    if (!r || !card || !Array.isArray(r.fields)) return;
+    const k = kept.box, tarot = r.kind === 'tarot_reading', day = /^\d{4}-\d{2}-\d{2}$/.test(r.date) ? niceDate(r.date) : '';
+    const text = r.fields.map(f => (r.kind === 'moon_cycle' && PHASE[String(f.p).split('.')[0]] ? PHASE[String(f.p).split('.')[0]] + ': ' : '') + f.t).join('\n\n');
+    const what = tarot ? (day ? `${day} tarihli bir okuma` : 'Bir okuma') : r.kind === 'daily_card' ? (day ? `${day} gününün kartı` : 'Bir günün kartı') : (day ? `Ay Defteri'nde ${day} günü başlayan döngü` : 'Bir Ay Defteri döngüsü');
+    const el = document.createElement('div'); el.className = 'card pad taslak-bar taslak-saklanan'; el.dataset.id = r.id;
+    el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'Saklanan not');
+    el.innerHTML = `<p class="hint"></p><p class="taslak-metin"></p>${tarot ? '<button type="button" class="soft-btn">Yeni okuma olarak kaydet</button> ' : ''}<button type="button" class="soft-btn">⧉ Kopyala</button> <button type="button" class="link-btn">Sil</button>`;
+    el.querySelector('.hint').textContent = `${what} başka bir cihazda silinmiş. Bu cihazda yazdığın not saklandı:${kept.list.length > 1 ? ` (1/${kept.list.length})` : ''}`;
+    const shown = el.querySelector('.taslak-metin'); shown.textContent = text;
+    const [add, copy, del] = tarot ? el.querySelectorAll('button') : [null, ...el.querySelectorAll('button')];
+    const done = async () => { await window.localApi('rescued_drop', { id: r.id }); kept.list = kept.list.filter(x => x.id !== r.id); };
+    if (add) add.onclick = async () => {
+      if (box() !== k) return;
+      add.disabled = true;
+      // Yeni okumanın kimliği saklanan notunkidir: tekrar denenirse ikinci kopya açılmaz, aynı okuma güncellenir.
+      try { await save('tarot_reading', { ...r.snap, note: r.fields.map(f => f.t).join('\n\n') }, r.id); await done(); render(); toast('Okuma defterine kaydedildi ✦'); }
+      catch (error) { add.disabled = false; rescue(el, error, text, () => add.click()); }
+    };
+    copy.onclick = async () => {
+      if (await window.AyCopyText?.(text)) { toast('Not kopyalandı ✦'); return; }
+      try { const s = getSelection(), rg = document.createRange(); rg.selectNodeContents(shown); s.removeAllRanges(); s.addRange(rg); } catch (_) {}
+      toast('Kopyalanamadı. Metni seçtim; elle kopyala.');
+    };
+    del.onclick = async () => {
+      if (box() !== k || !confirm('Saklanan not silinsin mi? Geri getirilemez.')) return;
+      try { await done(); } catch (error) { toast(error?.message || 'Silinemedi.'); return; }
+      saklanan();
+    };
+    (document.querySelector('.taslak-eski') || card).after(el);
+  }
+  window.addEventListener('ay-rescued', ev => {
+    if ((ev.detail?.user || null) !== (window.ayStorageUser?.() || null)) return;
+    kept.box = null; loadKept();
+    toast('Başka cihazda silinen bir kayda yazdığın not saklandı; Ana sayfada.');
+  });
+  // Öbür sekmede saklanan ya da silinen not bu sekmede de güncellensin.
+  window.addEventListener('storage', ev => { if (ev.key && ev.key === window.ayStorageKey?.()) { kept.box = null; loadKept(); } });
 
   // Yeni düş/mektupta biten taslak, gönderilen formunkidir; aynı metinli başka taslak ve eski kayıtlar onu etkilemez.
   const sent = {};

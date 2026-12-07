@@ -65,6 +65,13 @@
   const last = e => Math.max(0, ...e.map(v => v[1]));
   const knows = (a, b) => b.every(([k, n]) => a.some(v => v[0] === k && v[1] >= n)); // a, b'nin bütün yazımlarını görmüş
   const union = (a, b) => Object.fromEntries([...a, ...b].sort((v, w) => v[1] - w[1]));
+  /* İki cihazda silme (7 Ara 2026): silme de bir yazımdır. Silme izi (data.iz['~']) silinen hâlin bütün yazımlarını ve silmenin kendisini
+   * taşır; metin taşımaz. Silinip aynı kimlikle yeniden açılan kayıt (aynı günün kartı) bu izi devralır: silmeyi gördüğü bilinir.
+   * Böylece silme ile düzenleme karşılaşınca hangisinin öbürünü gördüğü kesin bilinir (zamana bakılmaz). */
+  const SET = ['mood', 'sky_letter', 'birth_profile']; // "o günün değeri": yeniden seçilince yazılır, son yazan kazanır (app.js SET_KINDS)
+  const seenOf = x => { const o = x && plain(x.data) && plain(x.data.iz) ? x.data.iz['~'] : null; const e = plain(o) ? Object.entries(o).filter(([k, n]) => k && Number.isFinite(n) && n < 1e15) : []; return e.length ? e : null; };
+  const recVec = x => x && plain(x.data) ? Object.entries(union(x.deleted || !NOTED.includes(x.kind) ? [] : fieldsOf(x.kind, x.data).flatMap(p => izAt(x, p)), seenOf(x) || [])) : [];
+  const bare = x => { const e = seenOf(x); return e ? { iz: { '~': Object.fromEntries(e) } } : {}; }; // silme izinden geriye yalnız bu kalır
   const devices = {};
   function deviceOf(box) {
     const k = 'ay-atlasi-cihaz' + box.slice(KEY.length);
@@ -77,6 +84,7 @@
       const e = izAt(was, p), t = textAt(d, p), next = t === textAt(was.data, p) ? e : [...e, [deviceOf(box), Math.max(Date.now(), last(e) + 1)]];
       if (next.length) iz[p] = { ...union(next, []), '#': sum(t) };
     });
+    const seen = seenOf(old); if (seen) iz['~'] = Object.fromEntries(seen); // silme izinin üstüne açılan kayıt silmeyi görmüştür; sonraki hâller de bilir
     return Object.keys(iz).length ? { ...d, iz } : d;
   }
   // İki metin: eski yazılan önce; öbürünün yalnız burada olmayan satırları eklenir.
@@ -89,7 +97,13 @@
   const canon = v => Array.isArray(v) ? `[${v.map(canon).join()}]` : v && typeof v === 'object' ? `{${Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + canon(v[k])).join()}}` : String(JSON.stringify(v));
   /* a ile b'nin birleşimi; yeni olanı almak yetiyorsa null. */
   function merge(a, b) {
-    if (!a || !b || a.deleted || b.deleted || a.kind !== b.kind || !NOTED.includes(a.kind) || !plain(a.data) || !plain(b.data)) return null;
+    if (!a || !b || a.kind !== b.kind) return null;
+    if (!!a.deleted !== !!b.deleted) return fight(a, b);
+    if (a.deleted || !NOTED.includes(a.kind) || !plain(a.data) || !plain(b.data)) return null;
+    // Biri öbürünün görmediği bir silmeyi görmüşse (silinip yeniden açılmış kayıt): silmeden önceki kopya yeni kayda karışmaz.
+    // O kopyaya yazılmış not, yazan cihazda saklanır (aşağıda lost). Yeni kayıt zaten yeniyse bir şey yapmaya gerek yok.
+    const sa = seenOf(a), sb = seenOf(b), behind = (x, e) => !!e && !knows(recVec(x), e);
+    if (behind(a, sb) !== behind(b, sa)) { const [V, U] = behind(a, sb) ? [b, a] : [a, b]; return (V.updated || 0) > (U.updated || 0) ? null : { ...V, updated: Math.max(Date.now() / 1000, (a.updated || 0) + 0.001, (b.updated || 0) + 0.001) + Math.random() / 10 }; }
     const key = x => [Number(x.data.at) || 0, String(x.data.card)], [x, y] = [key(a), key(b)], tie = (a.updated || 0) === (b.updated || 0);
     if (tie && canon(a.data) === canon(b.data)) return null;
     const firstA = x[0] < y[0] || (x[0] === y[0] && x[1] < y[1]), other = a.kind === 'daily_card' && (x[0] !== y[0] || x[1] !== y[1]);
@@ -109,11 +123,29 @@
       if (t !== w) { d = withText(d, p, t); changed = true; }
       if (Object.keys(u).length) iz[p] = { ...u, '#': sum(t) };
     });
+    const seen = union(sa || [], sb || []); // gördükleri silmeler birleşimde de kalır
+    if (Object.keys(seen).length) { iz['~'] = seen; if (canon(seen) !== canon(Object.fromEntries(seenOf(W) || []))) changed = true; }
     if (!changed) return null;
     const m = { ...W, data: Object.keys(iz).length ? { ...d, iz } : d, updated: Math.max(Date.now() / 1000, (a.updated || 0) + 0.001, (b.updated || 0) + 0.001) + Math.random() / 10 }; // iki cihaz ayrı şeyleri birleştirirse damgalar eşit kalmasın
     return joined ? Object.defineProperty(m, 'joined', { value: true }) : m;
   }
-  window.AyMerge = { kinds: NOTED, of: merge };
+  /* Silme ile düzenleme karşılaşınca: düzenleme silmeyi görmemişse silme kazanır; iz yeni zamanla döner ki her cihaz (eski sürüm de) alsın.
+   * Silme zaten yeniyse son yazan kuralı yeter. O günün değeri ve eski sürümün izsiz silmesi eskisi gibi: son yazan kazanır.
+   * Kişi, mektup, rüya kimlikleri yeniden kullanılmaz: canlı kopyaları silmeyi görmüş olamaz, silme hep kazanır. */
+  function fight(a, b) {
+    const [D, L] = a.deleted ? [a, b] : [b, a];
+    if (SET.includes(D.kind) || (L.updated || 0) < (D.updated || 0)) return null;
+    if (NOTED.includes(D.kind)) { const e = seenOf(D); if (!e || knows(recVec(L), e)) return null; }
+    return { id: D.id, kind: D.kind, deleted: true, data: bare(D), updated: Math.max(Date.now() / 1000, (D.updated || 0) + 0.001, (L.updated || 0) + 0.001) };
+  }
+  /* Bu cihazda yazılıp, yerine geçen hâlin (silme izi ya da silmeyi görmüş yeni kayıt) hiç görmediği notlar: kaybolmasın, saklansın.
+   * Yalnız bu cihazın kendi yazımları: aynı notu almış üçüncü cihaz ikinci kez saklamaz. İzsiz (eski sürüm) silmede bilinemez, saklanmaz. */
+  function lost(L, X, box) {
+    if (!L || L.deleted || !NOTED.includes(L.kind) || !plain(L.data) || !X || (X.deleted && !seenOf(X))) return [];
+    const me = deviceOf(box), xv = recVec(X);
+    return fieldsOf(L.kind, L.data).map(p => ({ p, t: textAt(L.data, p).trim(), own: izAt(L, p).filter(v => v[0] === me) })).filter(f => f.t && f.own.length && !knows(xv, f.own)).map(({ p, t }) => ({ p, t }));
+  }
+  window.AyMerge = { kinds: NOTED, set: SET, of: merge };
 
   /* Ayarlar iki cihazda ayrı ayrı değişirse hiçbiri kaybolmasın (GPT 13. tur #5).
    * Eskiden bütün ayar nesnesi tek parça eşitleniyordu: telefonda bir okumayı değerlendirip bilgisayarda temayı
@@ -230,7 +262,7 @@
   window.ayStorageUser = () => activeKey === KEY ? null : activeKey.slice(KEY.length + 6);
   window.peekAyGuestData = () => { try { return JSON.parse(localStorage.getItem(KEY) || localStorage.getItem(OLD_KEY) || 'null'); } catch (_) { return null; } };
   function read(activeKey) {
-    try { const data = JSON.parse(localStorage.getItem(activeKey) || (activeKey === KEY ? localStorage.getItem(OLD_KEY) : null) || 'null'); if (data && Array.isArray(data.items) && data.settings) { data.items.forEach(x => { if (x?.deleted) x.data = {}; }); return data; } } catch (_) {}
+    try { const data = JSON.parse(localStorage.getItem(activeKey) || (activeKey === KEY ? localStorage.getItem(OLD_KEY) : null) || 'null'); if (data && Array.isArray(data.items) && data.settings) { data.items.forEach(x => { if (x?.deleted) x.data = bare(x); }); return data; } } catch (_) {}
     return { items: [], settings: { theme: 'red', motion: true }, settingsUpdated: 0 };
   }
   function writeBox(activeKey, data) {
@@ -246,6 +278,9 @@
     const write = data => writeBox(activeKey, data);
     const changed = detail => { if (!silent) emit({ ...detail, user: activeKey === KEY ? null : activeKey.slice(KEY.length + 6) }); };
     if (path === 'items') return { items: db.items.filter(x => !x.deleted) };
+    // Başka cihazda silinen kayda bu cihazda yazılmış, saklanan notlar (lost); kişi kaydeder, kopyalar ya da siler.
+    if (path === 'rescued') return { list: db.kurtar || [] };
+    if (path === 'rescued_drop') { db.kurtar = (db.kurtar || []).filter(r => r.id !== body?.id); write(db); return { list: db.kurtar }; }
     const saveSettings = next => {
       const now = Math.ceil(Math.max(Date.now(), (db.settingsUpdated || 0) + 1));
       db.settings = stamped({ settings: db.settings, updated: db.settingsUpdated || 0 }, next, now); db.settingsUpdated = now;
@@ -311,16 +346,17 @@
     }
     if (path === 'delete') {
       const item = db.items.find(x => x.id === body?.id);
-      if (item) { item.deleted = true; item.data = {}; /* silinen metin ne burada ne bulutta kalsın */ item.updated = Math.max(Date.now() / 1000, (item.updated || 0) + 0.001); /* saati ileri cihazın kaydı da silinsin, geri gelmesin */ write(db); changed({ type: 'item', item }); }
+      if (item) { const vec = NOTED.includes(item.kind) && !item.deleted ? recVec(item) : null; item.deleted = true; item.data = vec ? { iz: { '~': union(vec, [[deviceOf(activeKey), Math.max(Date.now(), last(vec) + 1)]]) } } : {}; /* silinen metin ne burada ne bulutta kalsın; yalnız silme izi (kim neyi görüp sildi) */ item.updated = Math.max(Date.now() / 1000, (item.updated || 0) + 0.001); /* saati ileri cihazın kaydı da silinsin, geri gelmesin */ write(db); changed({ type: 'item', item }); }
       return { ok: true };
     }
     if (path === 'export') return { format: 'ay-atlasi-1', exported: new Date().toISOString(), ...db };
     // Kullanıcının indirdiği yedek: türetilmiş Gökyüzünün Mektubu yazılmaz, geri yüklemede zaten cihazda yeniden hesaplanır (dot).
     // 'export' eşitleme ve misafir aktarımı için olduğu gibi kalır.
-    if (path === 'backup') return { format: 'ay-atlasi-1', exported: new Date().toISOString(), ...db, items: db.items.filter(x => x.kind !== 'sky_letter') };
+    // Saklanan notlar (kurtar) bu cihazın geçici kutusudur: Ana sayfada kişinin kararını bekler, yedeğe yazılmaz (geri yüklemede de alınmaz).
+    if (path === 'backup') { const { kurtar, ...rest } = db; return { format: 'ay-atlasi-1', exported: new Date().toISOString(), ...rest, items: db.items.filter(x => x.kind !== 'sky_letter') }; }
     // 'restore': kullanıcının seçtiği yedek dosyası; satırlar denetlenir. 'import': uygulamanın kendi aktarımı (eşitleme, misafir).
     if (path === 'import' || path === 'restore') {
-      const strict = path === 'restore'; let skipped = 0;
+      const strict = path === 'restore'; let skipped = 0, kept = 0;
       if (!['ay-atlasi-1', 'lunara-defter-1', 'piksel-defter-1'].includes(body?.format) || !Array.isArray(body.items)) throw Error('Desteklenmeyen yedek dosyası');
       // Kullanıcının seçtiği dosyada yalnız Ay Atlası'nın kayıt türleri alınır (dot: başka uygulamanın yapılacak işi yedek diye yüklenebiliyordu).
       const ours = x => !!x && KINDS.includes(x.kind);
@@ -336,11 +372,17 @@
         if (!fine(item)) { skipped++; continue; }
         if (strict && !Number.isFinite(item.updated)) item = { ...item, updated: 0 };
         if (strict && !item.deleted && item.updated > Date.now() / 1000 + 86400) item = { ...item, updated: Date.now() / 1000 }; // bozuk ileri damga sonraki düzenlemeyi kilitlemesin
-        if (item.deleted) item = { ...item, data: {} }; // eski yedekteki silinmiş metin geri gelmesin
-        const index = db.items.findIndex(x => x.id === item.id), mix = index >= 0 && merge(db.items[index], item);
+        if (item.deleted) item = { ...item, data: strict ? {} : bare(item) }; // eski yedekteki silinmiş metin geri gelmesin; eşitlemede yalnız silme izi kalır
+        // Geri yükleme kişinin bilerek yaptığıdır: silme ile kayıt karşılaşınca eskisi gibi yeni olan kalır. Yedekteki kayıt buradaki
+        // silmenin yerine geçerse silmeyi görmüş sayılır; eşitlemede buluttaki aynı silme onu yeniden silmez.
+        const index = db.items.findIndex(x => x.id === item.id), prev = index >= 0 ? db.items[index] : null, mix = prev && !(strict && !!prev.deleted !== !!item.deleted) && merge(prev, item);
+        const over = x => strict && prev?.deleted && !x.deleted && NOTED.includes(x.kind) && plain(x.data) && seenOf(prev) ? { ...x, data: { ...x.data, iz: { ...(plain(x.data.iz) ? x.data.iz : {}), '~': union(seenOf(x) || [], seenOf(prev)) } } } : x;
         if (mix) { db.items[index] = mix; merged++; }
         else if (index < 0) { db.items.push(item); merged++; }
-        else if ((item.updated || 0) > (db.items[index].updated || 0)) { db.items[index] = item; merged++; }
+        else if ((item.updated || 0) > (db.items[index].updated || 0)) { db.items[index] = over(item); merged++; }
+        // Bu cihazda yazılmış ama yerine geçen hâlin görmediği not (başka cihazda silinmiş kayıt): saklanır, haber verilir.
+        const gone = !strict && prev && db.items[index] !== prev ? lost(prev, db.items[index], activeKey) : [];
+        if (gone.length) { const { iz, ...snap } = prev.data; db.kurtar = [...(db.kurtar || []), { id: window.ayUuid(), of: prev.id, kind: prev.kind, at: Date.now(), date: String(prev.data.date || prev.data.cycle || ''), fields: gone, snap }].slice(-30); kept++; }
       }
       // Ayarlar yol yol birleşir (yukarıdaki mergeSettings): dosyadaki daha yeni ayar alınır, bu cihazda sonradan değişen kalır.
       // Kullanıcının dosyasındaki ileri tarihli damga sonraki değişiklikleri kilitlemesin: şimdiye çekilir.
@@ -354,7 +396,9 @@
           if (!sameSettings(m.settings, db.settings)) { db.settings = m.settings; db.settingsUpdated = Math.ceil(Math.max(m.updated, db.settingsUpdated || 0)) || Date.now(); }
         }
       }
-      write(db); changed({ type: 'import' }); return { merged, skipped, foreign };
+      write(db); changed({ type: 'import' });
+      if (kept) window.dispatchEvent(new CustomEvent('ay-rescued', { detail: { count: kept, user: activeKey === KEY ? null : activeKey.slice(KEY.length + 6) } })); // eşitleme sessizdir; bu haber yine gider
+      return { merged, skipped, foreign };
     }
     throw Error('Bilinmeyen işlem: ' + path);
   }

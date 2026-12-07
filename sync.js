@@ -52,7 +52,7 @@
   async function allRemoteVersions(uid) {
     const out = [];
     for (let from = 0; ; from += PAGE) {
-      const { data, error } = await sb.from('items').select('id,updated').eq('user_id', uid).order('id').range(from, from + PAGE - 1);
+      const { data, error } = await sb.from('items').select('id,updated,deleted').eq('user_id', uid).order('id').range(from, from + PAGE - 1);
       if (error) throw error;
       out.push(...data);
       if (data.length < PAGE) return out;
@@ -76,6 +76,7 @@
         if (stop()) return;
         const localMap = new Map(local.items.map(i => [i.id, i]));
         const remoteMap = new Map(remote.map(r => [r.id, r.updated || 0]));
+        const remoteDel = new Set(remote.filter(r => r.deleted).map(r => r.id)), daily = kind => window.AyMerge.set.includes(kind);
         const upload = local.items.filter(i => !remoteMap.has(i.id) || (i.updated || 0) > remoteMap.get(i.id));
         const downloadIds = remote.filter(r => !localMap.has(r.id) || (r.updated || 0) > (localMap.get(r.id).updated || 0)).map(r => r.id);
 
@@ -85,7 +86,8 @@
         const seenKey = SAME_KEY + uid; let seen = {}; try { seen = JSON.parse(localStorage.getItem(seenKey) || '{}') || {}; } catch {}
         const same = (s, i) => Array.isArray(s) && s[0] === i.updated ? s : null;
         const equal = local.items.filter(i => i.kind === 'daily_card' && !i.deleted && remoteMap.get(i.id) === i.updated && !same(seen[i.id], i)?.[2]);
-        const clash = [...upload.filter(i => noted(i.kind) && !i.deleted && remoteMap.has(i.id)), ...equal].map(i => i.id), joined = new Map();
+        // Bulutta silinmiş kayda yazılan düzenleme de önce karşılaştırılır (storage.js fight): silmeyi görmemişse silme kazanır, not burada saklanır.
+        const clash = [...upload.filter(i => !i.deleted && remoteMap.has(i.id) && (noted(i.kind) || (remoteDel.has(i.id) && !daily(i.kind)))), ...equal].map(i => i.id), joined = new Map();
         for (let i = 0; i < clash.length; i += CHUNK) {
           const { data, error } = await sb.from('items').select('id,kind,data,updated,deleted').eq('user_id', uid).in('id', clash.slice(i, i + CHUNK));
           if (stop()) return;
@@ -179,7 +181,8 @@
     if (!sb || !uid || d.user !== uid) return;
     if (running) { again = true; return; } // süren tur eski hâli gönderebilir; bitince yeniden bak
     try {
-      if (d.type === 'item' && noted(d.item.kind)) { syncNow(); return; } // önce buluttaki kayıtla karşılaştır
+      // Önce buluttaki kayıtla karşılaştır: notlar birleşsin; kişi, mektup, rüya düzenlemesi bulutta silinmiş kaydı doğrudan ezip geri getirmesin.
+      if (d.type === 'item' && (noted(d.item.kind) || (!d.item.deleted && !window.AyMerge.set.includes(d.item.kind)))) { syncNow(); return; }
       if (d.type === 'item') {
         const { error } = await sb.from('items').upsert(toRow(d.item, uid)); if (error) throw error;
       } else if (d.type === 'settings') {
