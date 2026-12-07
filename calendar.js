@@ -54,7 +54,7 @@
       const card = daily ? deck.find(c => c.id === daily.data.card) : null;
       const isToday = key === today();
       // Ekran okuyucu adı: tarih ve günde ne olduğu; notun kendisi okunmaz (dot).
-      const name = [new Date(y, m, d, 12).toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' }), isToday && 'bugün', mood && `ruh hâli ${mood[2]}`, card && `kart ${card.name}`, daily?.data.note && 'not var', readBy[key] && `${readBy[key].length} okuma`, ph[key] && PH_NAME[ph[key]]].filter(Boolean).join(', ');
+      const name = [new Date(y, m, d, 12).toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' }), isToday && 'bugün', mood && `ruh hâli ${mood[2]}`, card && `kart ${card.name}`, daily?.data.note && 'not var', readBy[key] && `${readBy[key].length} okuma`, dreamBy[key] && `${dreamBy[key].length} rüya kaydı`, ph[key] && PH_NAME[ph[key]]].filter(Boolean).join(', ');
       cells.push(`<button class="cal-cell ${isToday ? 'today' : ''} ${picked === key ? 'picked' : ''}" data-cal-day="${key}" aria-label="${e(name)}" aria-pressed="${picked === key}" ${mood ? `style="--mc:${mood[3]}"` : ''}>
 <span class="cal-num">${d}</span>${ph[key] ? `<span class="cal-phase">${ph[key]}</span>` : ''}
 ${card ? `<img src="${e(card.image)}" alt="" loading="lazy">` : ''}

@@ -47,8 +47,20 @@
     return { prev: prev && prev <= now ? prev : null, next };
   };
   window.AySunReturn = (lon, from, days) => { const t = nextReturn(lon, from); return t && t - from <= days * DAY ? t : null; };
-  // Gösterilen saatlerin saat dilimi (cihazın), ör. "GMT+3".
-  window.AyTzNote = () => { const z = new Intl.DateTimeFormat('tr-TR', { timeZoneName: 'short' }).formatToParts(new Date()).find(x => x.type === 'timeZoneName'); return z ? `Tarih ve saatler bu cihazın saat dilimine göre (${z.value}).` : ''; };
+  /* Gösterilen saatlerin saat dilimi (cihazın), gösterilen tarihteki hâliyle: yaz saati olan yerde Haziran'daki dönüş
+   * bugünün (kış) farkıyla yazılmaz. Ör. "(Türkiye Standart Saati, GMT+3)", Los Angeles'ta Haziran için "(Kuzey Amerika Pasifik Saati, GMT-7)".
+   * Tarihler farklı farklara düşerse her biri yazılır. Hesap değişmez; yalnız etiket. */
+  const tzPart = (d, style) => { try { return new Intl.DateTimeFormat('tr-TR', { timeZoneName: style }).formatToParts(d).find(x => x.type === 'timeZoneName')?.value || ''; } catch (_) { return ''; } };
+  window.AyTzAt = d => tzPart(d, 'shortOffset') || tzPart(d, 'short');
+  window.AyTzName = () => { const n = tzPart(new Date(), 'longGeneric'); return /^(GMT|UTC)/.test(n) ? '' : n; };
+  window.AyTzNote = (...dates) => {
+    const ds = dates.filter(d => d instanceof Date && isFinite(d)); if (!ds.length) ds.push(new Date());
+    const by = new Map(); ds.forEach(d => { const o = window.AyTzAt(d); if (o) by.set(o, [...(by.get(o) || []), d]); });
+    const name = window.AyTzName(), day = d => d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
+    const off = by.size > 1 ? [...by].map(([o, l]) => `${[...new Set(l.map(day))].join(', ')}: ${o}`).join(' · ') : [...by.keys()][0] || '';
+    const all = [name, off].filter(Boolean).join(by.size > 1 ? '; ' : ', ');
+    return all ? `Tarih ve saatler bu cihazın saat dilimine göre (${all}).` : '';
+  };
   function srChart(c) {
     const { prev, next } = window.AySunReturns(c.points[0].lon, new Date());
     if (!prev) return null;
@@ -98,7 +110,7 @@
     const hs = !sr || sr.asc === null ? null : E.housesFor({ date: sr.t, points: sr.pts, asc: sr.asc, mc: sr.mc, first: signIndex(sr.asc), profile: c.profile }), srHouse = lon => hs ? hs.houseOf(lon) : null;
     const nNot = E.houseNote(hn), sNot = hs ? E.houseNote(hs) : nNot;
     const evNot = sNot === nNot ? nNot : [sNot && 'Dönüş haritası: ' + sNot, nNot && 'Doğum haritası: ' + nNot].filter(Boolean).join(' ');
-    const srSunH = sr && srHouse(sr.pts[0].lon), srMoonH = sr && srHouse(sr.pts[1].lon), tz = window.AyTzNote?.() || '';
+    const srSunH = sr && srHouse(sr.pts[0].lon), srMoonH = sr && srHouse(sr.pts[1].lon), tz = window.AyTzNote?.(...[sr?.t, sr?.next, lr].filter(Boolean)) || '';
     // Kart, ilk dönüş anına (sıradaki Güneş ya da Ay dönüşü) kadar geçerli; o an geçince yeniden hesaplanır.
     const until = Math.min(sr?.next ? +sr.next : Infinity, lr ? +lr : Infinity);
     return { until, html: `<div class="card pad astro-returns"><h2 class="card-title">☉ Dönüşler ve progresyonlar</h2>
