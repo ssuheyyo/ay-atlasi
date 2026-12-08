@@ -143,6 +143,12 @@
   - Diğer 21 ekran güncel kalıyordu. Ay Defteri'nde bu düzenek zaten vardı.
 - **Düzeltme:** bu döngü görünürken döngünün bittiği an canlı yenileme kuyruğuna ekleniyor (tek satır).
 - **Sonra:** 22 ekranın hepsi güncel, sayfa hatası yok. Test: K27 (eski kodda düşüyor).
+- Aynı sondayla üç olay daha denendi (kod değişikliği gerekmedi):
+  - **Yılbaşı** (31 Ara 23.57 → 1 Oca 00.04): 22 ekranda gün ve yıl doğru değişti.
+  - **Gündönümü** (21 Ara 23.50, Güneş Oğlak'a geçiyor): Burç yorumları en geç 5 dakikalık tam yenilemede yeni metne geçiyor (23.52'de eski, 23.55'te güncel). Bu, tasarım gereği en fazla 5 dakikalık gecikme. Diğer 8 ekran hemen güncel.
+    - İlk denemede 5 ekran "eski" göründü. Sebep sondanın kendisiydi: 60× hızla okuma gece yarısını geçmişti. 15× hızla tekrarlandı.
+  - **Dolunay** (24 Ara 04.28): Ay Defteri, Takımyıldızım, Ay Takvimi, Gök Olayları güncel.
+  - Ana sayfada Güneş/Ay derecesi bazen 1 açı dakikası geride çıktı. Sebep hızlandırılmış sondada okuma ile karşılaştırma arasındaki birkaç saniye; ana sayfa 30 sn'de bir yenileniyor.
 
 ### 4. Misafir verisi ve astroloji regresyon turu (gerçek düğmelerle, uydurma veri)
 - **Kart ve Türkçe not:** günün kartı çekildi, ğüşıöç İĞÜŞÖÇ, tırnak ve 🌙 içeren not kaydedildi. Beklenen 1 kayıt ve not aynen; görülen de bu.
