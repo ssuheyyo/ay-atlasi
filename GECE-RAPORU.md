@@ -1,21 +1,167 @@
-# Karar: (gece sürüyor — ilk tur bitince yazılacak)
+# Karar: Kişisel misafir denemesine hazır (mağazaya değil; önce dalı push et, sonra aşağıdaki 3 adımı iPhone'da dene)
 
-## Başlangıç
+## Şu anki durum (her turda güncellenir)
+- **Son kod commit'i:** `c3217c0`. Rapor commit'i bunun hemen üstünde.
+- **Geçen testler** (8 Ara 21.10 TR):
+  - 17 test dosyası tek tek çalıştırıldı, hepsi geçti: 359/359.
+  - Genel tarama botu 14 kombinasyonda 0 bulgu.
+- **Açık kalan iş:**
+  - Dal push edilmedi (kimlik bilgisi yok).
+  - Telefon paketleri (`ios/`, `android/`) eski web dosyalarını taşıyor.
+- **Sıradaki tek adım:** GitHub Desktop'ta `claude/ay-atlasi-gece-2026-12-08` dalını push et (yayın tetiklemez: site yalnız `main`'den yayınlanıyor, iş akışı yok).
+- **Dal linki** (push'tan sonra açılır): https://github.com/ssuheyyo/ay-atlasi/tree/claude/ay-atlasi-gece-2026-12-08
+
+## Başlangıç ve bitiş
 - Tarih: 8 Aralık 2026, 16.43 TR (13.43 UTC). Bitiş hedefi: 9 Aralık 10.00 TR.
-- Kaynak dal: `main`, başlangıç commit'i `4ae1241` (uzaktaki main de `4ae1241`: son push alınmış, canlı sitedeki 166 dosya bayt bayt aynı).
-- Çalışma dalı: `claude/ay-atlasi-gece-2026-12-08` (yerel). **Push yok:** bu makinenin terminalinde GitHub kimlik bilgisi yok (`could not read Username`), `gh` kurulu değil. Commit'ler dalda yerel durur; GitHub Desktop'ta bu dal görünür. `main`'e dokunulmadı.
-- Test komutu: `npm test` (= `node --test --test-concurrency=3 test/`, proje klasörü `~/Masaüstü/ay_atlasi`). Son tam koşu: 353/353.
+- Kaynak dal: `main`, başlangıç commit'i `4ae1241`. Uzaktaki main de `4ae1241`: son push alınmış, canlı sitedeki 166 dosya bayt bayt aynı.
+- Çalışma dalı: `claude/ay-atlasi-gece-2026-12-08` (yerel). Son kod commit'i: `c3217c0`.
+- **Push yok.** Bu makinenin terminalinde GitHub kimlik bilgisi yok (`could not read Username`) ve `gh` kurulu değil.
+  - Commit'ler dalda yerel duruyor; GitHub Desktop'ta bu dal görünür.
+  - `main`'e dokunulmadı; merge, canlı yayın ve Supabase işlemi yok.
+- Test komutu: `npm test` (= `node --test --test-concurrency=3 test/`, proje klasörü `~/Masaüstü/ay_atlasi`). Testler proje klasöründe; site deposunda yok.
 
-## Biten işler
-1. **İki Yol paylaşımı** — commit `ffa9536`.
-   - Beklenen: "Soruyu da paylaş" kapalıyken metinde ve JPG'de soru da yol adları da yok; seçenek açılınca yalnız soru gelir.
-   - Görülen (önce): soru gizliydi ama A/B yol adları ("Gizli Teklif Zeta · Işık") metne ve görsele giriyordu, soru açılınca da.
-   - Görülen (sonra): metin ve görselde hep "A · Işık / B · Gölge"; soru yalnız seçenekle; kart sırası ve ters kart aynı; kaydedilen okumada adlar ve soru aynen duruyor.
-   - Not: önceki bir GPT turunda paylaşımda adların yazması istenmişti (K2); senin yeni talimatın geçerli sayıldı, K2 buna göre güncellendi.
-   - Testler: kapanis K24 (yeni, önceki kodda düşüyor), K2, K3 (1–10 kart görseli), puruz 36/36.
+## Biten işler (beklenen → görülen)
+
+### 1. İki Yol paylaşımı: yol adları da gizli (commit `ffa9536`)
+- Beklenen: "Soruyu da paylaş" kapalıyken metinde ve JPG'de ne soru ne de A/B yol adları var. Seçenek açılınca yalnız soru geliyor.
+- Önce: soru gizliydi ama yol adları ("Gizli Teklif Zeta · Işık") metne ve görsele giriyordu. Soru açılınca da giriyordu.
+- Sonra: metin ve görselde hep "A · Işık / B · Gölge" yazıyor. Soru yalnız seçenekle geliyor. Kart sırası ve ters kart aynı. Kayıttaki adlar ve soru değişmiyor.
+- Not: önceki bir GPT turunda paylaşımda adların yazması istenmişti (K2). Senin yeni talimatın geçerli sayıldı ve K2 buna göre güncellendi.
+- Testler: kapanis K24 (yeni; eski kodda düşüyor), K2, K3.
+
+### 2. Açık bırakılan ekranlar kendiliğinden güncelleniyor (commit `a2d0135`)
+- **Seçilen yol:** "otomatik tazele" (en küçük güvenilir düzeltme). "Son hesaplama" diye yeniden adlandırma yerine ekranın kendisi güncelleniyor.
+- **Ekrandaki ana değişiklik:** Zaman Yolculuğu kartı dakika başı yerinde yenileniyor. Elle seçilen gün 12.00'de kalıyor. Güneş formüllerine dokunulmadı.
+- **Diğer ekranlar** (aynı ortak düzenek, `today.js`):
+  - Ana sayfa yerinde güncelleniyor: Güneş, Ay ve evre metni ile bugün paneli. Günün kartı ve not alanı yeniden çizilmiyor.
+  - Gökyüzü: "Şu an" gezegen saati bitince güncelleniyor.
+  - Ay Takvimi: Ay yaşı saati, %0,1 aydınlanma ve Ay'ın tam derece geçişi.
+  - Anın haritası dakika başı yenileniyor. Ay Defteri sıradaki evrede, transit halkası 5 dakikada bir güncelleniyor.
+- **Dokunmama kuralları:** yazı yazılırken, kaydedilmemiş yazı varken, parmak basılıyken, pencere ya da kart açıkken ve metin seçiliyken hiçbir şey yeniden çizilmiyor. Bunlar bitince güncelleniyor.
+  - Yeniden çizimde açık bölümler (`<details>`) ve kaydırılan çark/tablo yerinde kalıyor.
+  - Saat elle geri alınırsa ekran yeni saate dönüyor.
+- **Örnekler:**
+  - 20 Mart 2027 23:59 → 21 Mart 00:03, İstanbul. Beklenen "21 Mart · Anlık · 00:03". Önce "20 Mart · Anlık · 23:59"da kalıyordu, şimdi 21 Mart 00:03.
+  - 14:00'te açık Gökyüzü. Beklenen gezegen saatinin 14:19'da değişmesi. Önce "Şu an · 13:19–14:19" 16:19'da bile duruyordu, şimdi 14:19–15:20'ye geçiyor ve açık "24 gezegen saati" bölümü açık kalıyor.
+  - 2 Nisan elle seçildi, saat 6 dakika ilerledi. Beklenen "Seçilen gün · 12:00"; görülen de bu.
+- **Eskime sondası** (saat hızlandırılmış, 22 ekran): gece yarısı turunda önce 3 ekran eskide kalıyordu, şimdi hepsi güncel. Zaman Yolculuğu dakikayı en fazla 5 saniye geç yakalıyor. 11.58 → 12.03 selam turunda 0 eskime.
+- **Testler:**
+  - Yeni dosya `test/canli.test.js` (K25, K25b). Ikisi de eski kodda düşüyor, yenide geçiyor.
+  - Yanındaki akışlar da geçti: K14, K15, K17, K17b, K21 (arka plan çiziminde odak ve yazı korunuyor).
+
+### 3. Codex ikinci göz turu ve düzeltmeler
+- Codex salt-okur çalıştı. Kullandığı tek şey açık diff ve uydurma veriydi.
+- Bulduğu 7 bulgu ve 1 şüphenin durumu:
+  - Düzeltildi: açık "Neden bu sonuç?" penceresi body altında olduğu için yenilemeyi durdurmuyordu.
+  - Düzeltildi: metin seçimi ve basılı parmak, yerinde yenilemeleri de bekletiyor.
+  - Düzeltildi: saat geri alınınca ekran eski saatte kalıyordu.
+  - Düzeltildi: Ay paneli tam derece geçişini (Başak 3° → 4°) 20 dakika geç gösteriyordu.
+  - Düzeltildi: anın haritasında büyütülüp kaydırılan çark başa dönüyordu.
+  - Düzeltildi: yedek tarihi, işlem sırasında hesaba geçilirse öbür kutuya yazılabiliyordu.
+  - Düzeltildi: "Son yedeğin" ifadesi fazla iddialıydı; tarayıcı dosyanın kaydedildiğini bildirmiyor. Artık "Yedeği en son indirdiğin gün" yazıyor.
+  - Yapılmadı, sıradaki adımlarda (1. madde): telefon paketlerindeki (ios/android) eski web dosyaları.
+  - Doğrulanmadı (şüphe): Android'de paylaş menüsü arka plana alınıp kapatılırsa tarih yine yazılabilir. Etkisi yalnız bu tarih etiketi.
+
+### 3b. Gece yarısı taslak yarışı (commit `47d6506`; eskiden beri vardı)
+- **Senaryo:** not yazarken kartın ayrıntısını açıyorsun. Bu sırada gece yarısı geçiyor, sonra "Notuma dön"e basıyorsun.
+- **Beklenen:** Ana sayfada o günün kaydedilmemiş notu ("Gece notu") çubuğu.
+- **Görülen (önce):** çubuk bir an doğru açılıyordu. Ardından yeni günün mektubu kaydedilince yapılan çizim onu listedeki ilk eski taslakla ("Beş gün önce") değiştiriyordu.
+  - Eski kodda da 2/2 tekrarlandı: 60 sn'lik gece yarısı denetimi kart açıkken denk gelince.
+  - Yeni 5 sn'lik denetim bunu sık hâle getirdi; tam test setinde bu sayede yakalandı.
+- **Görülen (sonra):** açılan taslak eklenene ya da silinene dek yerinde kalıyor; sonraki çizimde de değişmiyor.
+- **Test:** dongu "gece yarısından sonra karttan dönüş", iki hâliyle. Eski kodda ikisi de düşüyor, yenide geçiyor.
+
+### 4. Misafir verisi ve astroloji regresyon turu (gerçek düğmelerle, uydurma veri)
+- **Kart ve Türkçe not:** günün kartı çekildi, ğüşıöç İĞÜŞÖÇ, tırnak ve 🌙 içeren not kaydedildi. Beklenen 1 kayıt ve not aynen; görülen de bu.
+- **Kapat-aç:** kart ve not aynı, not alanı dolu.
+- **Yedeği indir:** beklenen `ay-atlasi-yedek-2026-12-08.json`, içinde 1 kart ve not aynen; görülen de bu.
+- **Boş profile yükleme** (başka köken = bomboş tarayıcı, iki kez yüklendi, sonra kapat-aç): beklenen 1 kayıt, aynı kart ve not; görülen 1 kayıt, aynen, "Yedek içe aktarıldı".
+- **Çevrimdışı** açık sayfada not kaydı ve sonra kapat-aç: kayıt oldu, 1 kayıt kaldı, yeni not duruyor.
+- **Dar ekran:** 320 ve 360 px'te 22 sayfanın hiçbirinde yatay taşma yok.
+- **İki sekme silme/düzenleme ve kurtarma:** mevcut testler geçti. dongu "iki sekme" ve "misafir sil" testleri ile hesap Z1–Z12'de silme kazanıyor ve not saklanıyor.
+- **Saati bilinmeyen doğum:** saatsiz testleri 37/37.
+- **Yaz saati:** 16 zor örnek bağımsız referansla (Python zoneinfo) karşılaştırıldı ve 16/16 aynı çıktı.
+  - Örnekler: İstanbul 1978, 1985, 2011 (olmayan saat), 2015 (iki kez yaşanan saat); Berlin, New York, Kahire ve Sidney geçiş geceleri.
+  - Hesap kodunda değişiklik yapılmadı.
+
+### 5. Rakip araştırması (resmi mağaza sayfaları, 8 Aralık 2026'da bakıldı)
+- Sayfalar:
+  - [MS Astro](https://apps.apple.com/tr/app/ms-astro/id1660027550) (Astro Labs, İstanbul).
+  - [MapAstro](https://apps.apple.com/us/app/mapastro/id6475003734) (Türk şirketi; Türkçe destekli).
+  - [Co–Star](https://apps.apple.com/us/app/id1264782561) (uluslararası).
+- **Üç somut fark:**
+  1. **Hesapsız kullanım ve yedek dosyası.** Ay Atlası misafirken her şeyi yapar, yedeği dosya olarak indirir ve yükler. Üçünün sayfasında da hesapsız kullanım ya da yedek dosyası geçmiyor; MapAstro yalnız haritayı PDF olarak kaydediyor.
+  2. **Ücret.** Üçü de abonelik ya da paket satıyor: MS Astro aylık/6 aylık/yıllık ve yıldız paketleri, Co–Star "Pro-Star" aylık 8,99 $, MapAstro premium ve astrolog görüşmesi. Ay Atlası'nda açılışta ödeme duvarı yok.
+  3. **İçerik yönü.** Rakipler yapay zekâ sohbeti, astrologla görüşme ve ruh eşi eşleştirmesine yaslanıyor. Ay Atlası özgün deste, günlük kart notu, Takvimim ve Ay Defteri ile kişisel günlüğe yaslanıyor. Co–Star günlük bildirim gönderiyor; bizde native bildirim kodu var ama iPhone'da doğrulanmadı.
+- **Yapılan tek küçük iyileştirme** (1. farkı güçlendiriyor; commit `c3217c0`):
+  - Ayarlar → Verilerim'e "Yedeği en son indirdiğin gün: …" eklendi.
+  - Misafirin kaydı varken hiç yedeği yoksa nazik bir hatırlatma çıkıyor. 30 günden eski yedekte yenisini öneriyor.
+  - Tarih cihaza özel tutuluyor, eşitlenmiyor. Misafir verileri silinince o da siliniyor.
+  - Görünüm aynı: yalnız mevcut `hint` yazı stili kullanıldı.
+  - Test: canli K26 (gizli → hatırlatma → indirince tarih → kapat-aç → 31 gün sonra öneri → misafir silinince gider).
+- **Bekleyen büyük özellikler:**
+  - Günlük kart/Ay bildirimi (Co–Star gibi): kod var, gerçek iPhone'da izin ve zamanlama denenmeli. Yaklaşık 1 gün, cihaz gerekiyor.
+  - Haritayı PDF kaydetme (MapAstro gibi): 1–2 gün. Yazı tipi gömme ve tasarım kararı gerekiyor; mevcut görsel paylaşım şimdilik yetiyor.
+  - Ana ekran widget'ı (günün kartı ve Ay evresi): 3–5 gün. Swift/WidgetKit ve Xcode derlemesi gerekiyor; mağaza hesabı sonrası.
+  - Yapay zekâ sohbeti ve astrolog görüşmesi: kapsam dışı. Gizlilik ve maliyet nedeniyle önerilmiyor.
+
+## Çalıştırılan testler
+- Her test dosyası tek tek: 16 dosya, 357/357 geçti (Codex düzeltmelerinden önce).
+- Codex düzeltmelerinden sonra: canli 3/3, kapanis K14/K15/K17/K17b/K21, neden 18/18, dongu misafir-sil (eski ve yeni kod aynı sürede).
+- Tam `npm test` (3 dosya paralel): bu makinede bu gece süre sınırlarına takılıyor. Bunun nedeni RAM: 6,5 GB, ~7 GB takas kullanımda.
+  - Aynı durum gece öncesi kodla da (`4ae1241`) görüldü: dongu 600 sn, kapanış 240 sn, puruz 400 sn.
+  - Doğrulama bu yüzden dosya dosya yapıldı: 359/359.
+- Not: bu gece birkaç tam koşu süre sınırına takıldı; hiçbiri doğrulama (assertion) hatası değildi.
+  - Neden: süre aşımına uğrayan saatsiz test sürecinin kapanmadan arkada kalması, sonraki koşulara çift yük bindirdi. Takılı süreçler kapatıldıktan sonra temiz koşu yapıldı.
+  - Yeni beklemeli testler ayrı dosyaya (`canli.test.js`) alındı; kapanış dosyası eski boyuna döndü.
+- Yan araçlar: eskime sondası (22 ekran × 3 senaryo), misafir turu betiği, yaz saati karşılaştırması.
+
+## Gece bekçisi (senin isteğin, 8 Ara 20.30)
+- **Neden:** çekirdek bellek bitince (OOM) Claude'u ya da ChatGPT'yi kapatabiliyor.
+- **Bekçi:** `~/.local/bin/ay-gece-bekci.sh`, sistemd kullanıcı servisi `ay-gece-bekci`. İki uygulamadan da bağımsız; 9 Ara 10.00'da kendiliğinden duruyor.
+  - **Yeniden açma koşulları:** uygulama en az 40 sn kapalı kalmalı ve boş bellek en az 1 GB olmalı. Aynı anda iki açılış yok: arada en az 3 dk. Her uygulama en çok 3 kez açılıyor.
+  - **Koşullar tutmazsa:** açmıyor, `~/.local/state/ay-gece-bekci/NOTLAR.md`'ye not düşüyor. Kayıt dosyası `bekci.log`.
+  - **Bellek önlemi:** test tarayıcıları, test koşucuları ve codex "önce bunlar kapatılsın" diye işaretleniyor (oom_score_adj 1000).
+- **Devralma:** zamanlanmış görev "Ay Atlası gece görevi: Claude düşerse devral" saat başı çalışıyor.
+  - Yalnız Claude düşüp yeniden açıldıysa ve işi kimse devralmadıysa tek oturumla devralıyor (kilit dosyası). Diğer durumlarda tek satırla çıkıyor.
+  - ⚠️ Çalıştırmaları varsayılan izin modunda başlıyor; bir izin sorusunda takılabilir. İstersen uygulamada Zamanlanmış → bu görev → Düzenle'den modunu ayarla.
+  - **Sabah yapılacak:** bu görevi sil. Takvim ifadesi her Aralık'ın 8–9'unda tekrar ediyor; içindeki tarih denetimi iş yapmasını engelliyor ama silmek temiz olur.
+- **ChatGPT:** bekçi yalnız uygulamayı açar. ChatGPT'deki yarım iş kendiliğinden devam etmez (buluttaki Codex işleri zaten sunucuda sürer). Bunu ben doğrulayamam.
 
 ## Doğrulanamayanlar
-- Gerçek iPhone, native bildirim, canlı hesapla iki cihaz eşitlemesi: bu gece doğrulanmadı.
+- Gerçek iPhone (Safari ve uygulama), native bildirimler, canlı hesapla iki cihaz eşitlemesi: bu gece doğrulanmadı.
+- Android paylaş menüsü iptal sırası (Codex şüphesi): cihaz olmadan doğrulanamadı.
+- Push: GitHub kimlik bilgisi olmadığı için yapılamadı.
 
-## Sıradaki adımlar
-(son turda yazılacak)
+## Sıradaki adımlar (öncelik sırasıyla)
+1. **Telefon paketlerini güncelle.** `ios/` ve `android/` içindeki web dosyaları eski; İki Yol gizliliği orada yok. Telefona derlemeden önce proje klasöründe `npx cap sync` çalıştır. Bu gece yapılmadı: derleme çıktısı ve yerel proje ayarlarına dokunmamak için.
+2. **Dalı push et.** GitHub Desktop'ta `claude/ay-atlasi-gece-2026-12-08` dalını push et. Sonra aşağıdaki iPhone denemesini yap; uygunsa `main`'e birleştirme senin kararın.
+3. **Bildirimi cihazda dene.** Gerçek iPhone'da günlük kart bildirimini dene (izin, saat, yaz saati).
+
+## iPhone'da 3 adımlık deneme (kod okumadan; push sonrası ya da main'e alındıktan sonra)
+1. Ana sayfa → **Kartımı çek** → nota "deneme ğüş" yaz → **Notu kaydet**. Safari'yi tamamen kapatıp aç: kart ve not aynı olmalı. **Ayarlar**'da "Yedeği indir"e bas: altında "Yedeği en son indirdiğin gün: <bugün>" yazmalı.
+2. **Gökyüzü**'nü açık bırak, "24 gezegen saati"ni aç, ekranı kilitlemeden 5–10 dk bekle: "Şu an · …" gezegen saati ve "Anın haritası" saati güncel olmalı, bölüm açık kalmalı.
+3. **Tarot → İki Yol**: A ve B'ye isim yaz, kartları aç → **Paylaş**: metinde isimler yerine "A · Işık / B · Gölge" görünmeli.
+
+## ChatGPT'ye ikinci göz için kopyala
+```
+Ay Atlası — gece dalı: claude/ay-atlasi-gece-2026-12-08 (başlangıç 4ae1241, son kod commit'i c3217c0)
+Değişen yerler:
+- touches.js, story.js: İki Yol paylaşımında A/B yol adları hiç yazılmaz.
+- today.js: window.AyLive canlı ekran kuyruğu, 5 sn yoklama, holdView (açık bölüm/kaydırma),
+  busy() (pencere, seçim, basılı parmak), saat geri alınınca yeniden kurulum.
+- timeatlas.js, sky-pro.js, astro-time.js, moment.js, moonbook.js, wheel.js: canlı anlar.
+- app.js, native.js, guest-claim.js: Ayarlar'da "Yedeği en son indirdiğin gün".
+- taslak.js: "Notuma dön" ile açılan eski gün taslağı sonraki çizimde değişmez.
+Denenecek 3 senaryo (uydurma veri):
+1. Saat dilimi İstanbul, cihaz saati 20.03.2027 23:59, Zaman Atlası açık; 4 dk bekle →
+   "21 Mart · Anlık · 00:03" olmalı. Takvimden 2 Nisan seç → "Seçilen gün · 12:00" kalmalı.
+2. Gökyüzü açık, "24 gezegen saati"ni aç; o anki gezegen saati bitene dek bekle →
+   "Şu an" yeni saate geçmeli, bölüm açık kalmalı. Seçili metin ya da açık pencere varken değişmemeli.
+3. Misafir: kart çek, not yaz; Ayarlar'da hatırlatma → Yedeği indir → tarih; başka tarayıcıda
+   bu dosyayı iki kez yükle → tek kart, aynı not.
+Yanlış olabileceğinden şüphelendiklerim:
+- Android'de paylaş menüsü arka plana alınıp kapatılınca yedek tarihi yine yazılabilir.
+- Çok uzun süre açık kalan Gökyüzü ekranında 5 dakikalık tam çizimler pil tüketir mi (telefonda ölçülmedi).
+- holdView kaydırmayı "etiket + sınıf + sıra" ile eşliyor; aynı sınıflı iki tablo yer değiştirirse yanlış tabloya kaydırma verebilir.
+```
