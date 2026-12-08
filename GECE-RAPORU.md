@@ -5,7 +5,7 @@
 - **Push bekleyen:** `1a13287` sonrası commit'ler (`08c845d`, `4077815`, `5f6e184`, `613daf3`, `b784088` ve rapor commit'leri) yalnız yerelde. Bu terminalde GitHub kimliği yok; GitHub Desktop'tan bu dalı push etmen yeterli.
 - **Push:** dal GitHub'da (8 Ara 21.40 TR'de doğrulandı: uzaktaki dal `1a13287`, `main` hâlâ `4ae1241`; yayın tetiklenmedi). Dal linki: https://github.com/ssuheyyo/ay-atlasi/tree/claude/ay-atlasi-gece-2026-12-08
 - **Geçen testler:**
-  - 17 test dosyası tek tek çalıştırıldı, hepsi geçti: 366/366 (9 Ara 01.55 TR, `b784088` üzerinde).
+  - 17 test dosyası tek tek çalıştırıldı, hepsi geçti: 366/366 (9 Ara 01.30 TR, `b784088` üzerinde).
   - Not: puruz 33/33b yeni ay gecesi (9 Ara 00.40, yeni ay 03.52) eski ve yeni kodda birlikte düştü. Neden testin kartında çekiliş anının olmaması: anı olmayan eski kayıtlar kural gereği yeni ay gününde yeni döngüye sayılıyor. Gerçek kartlar anı taşıyor, uygulamada sorun yok; testin kartı gerçek biçime getirildi.
   - Genel tarama botu 14 kombinasyonda 0 bulgu; uç durum taraması 0 bulgu (ikisi de son kez 9 Ara 00.00 TR, `5f6e184` üzerinde).
   - Yaz saati ve saat dilimi eskime turu (21.45): Berlin ileri alınma gecesinde 7 ekran, New York geri alınma gecesinde 7+3 ekran güncel. Los Angeles gece yarısında 22 ekranın hepsinde gün doğru değişti.
@@ -113,7 +113,7 @@
   4. **Düzeltilmedi, bilerek:** aynı gün ikinci yedek, telefondaki ilk yedek dosyasının üstüne yazılıyor. Alıcı uygulama dosyayı geç okursa aynı kişinin daha yeni yedeğini alıyor. Veri kaybı ya da sızıntı yok.
   5. **Şüphe, Android:** eklenti, hedef seçildiği bilgisini bazen sonuçtan sonra iletebilir. Böyle olursa gerçekten kaydedilen yedekte de tarih yazılmaz; hatırlatma kalır. Bu güvenli taraf: yanlış "yedeklendi" demekten iyidir. Cihazda doğrulanmadı.
 
-### 3g. Codex son gözden geçirme: bütün gece diff'i taze gözle (9 Ara 01.00; commit `b784088`)
+### 3g. Codex son gözden geçirme: bütün gece diff'i taze gözle (9 Ara 00.55; commit `b784088`)
 - **Codex'in kararı:** misafir denemesini engelleyen çökme ya da sonsuz döngü yok. Genel tasarım değişmemiş, Güneş formüllerine dokunulmamış.
 - Telefon tarafını ise engelli buldu: eldeki `AyAtlasi-test.apk` ve `ios/`/`android/` kopyaları eski. Telefonda denemeden önce `npx cap sync` ve yeni paket gerekiyor.
 - Düzeltilenler:
