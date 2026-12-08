@@ -81,12 +81,14 @@
   const M = () => window.AY_MEANINGS || {};
   const cardById = id => (typeof deck !== 'undefined' ? deck.find(c => c.id === id) : null);
 
+  // İki Yol'da kişinin yazdığı yol adları da özeldir: paylaşımda hep nötr "A · Işık", "B · Gölge" yazar; "Soruyu da paylaş" yol adlarına izin sayılmaz.
+  // Okuma defteri ve kayıt adları korur (dot, 8 Aralık).
   function readingText() {
     const pos = spreadOf().positions, reader = mystic.mode === 'reader';
     const lines = mystic.selected.map((id, i) => {
       const c = cardById(id), m = M()[id], rev = !!mystic.orient?.[id];
       const text = reader ? '' : (rev ? m?.ters : m?.oz) || '';
-      return `${(pos[i] && window.ayPosName({ spread: mystic.spreadType, positions: pos.map(p => p[0]), optA: mystic.optA, optB: mystic.optB }, i)) || `${i + 1}. kart`}: ${c?.name || ''}${rev ? ' (ters)' : ''}${text ? ` — ${text}` : ''}`;
+      return `${(pos[i] && window.ayPosName({ spread: mystic.spreadType, positions: pos.map(p => p[0]) }, i)) || `${i + 1}. kart`}: ${c?.name || ''}${rev ? ' (ters)' : ''}${text ? ` — ${text}` : ''}`;
     });
     const q = window.ayShareQ() ? mystic.question?.trim() : ''; // soru yalnız bu okumada "Soruyu da paylaş" seçildiyse (dot, GPT)
     return `☽ Ay Atlası tarot okumam${q ? `\nSoru: ${q}` : ''}\n\n${lines.join('\n')}`;

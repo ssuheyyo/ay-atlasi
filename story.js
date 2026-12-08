@@ -180,7 +180,7 @@
     // Kişinin sorusu özeldir: yalnız "Soruyu da paylaş" seçildiyse görsele girer (dot). Kayıtlı soru değişmez.
     const q = window.ayShareQ?.() ? mystic.question?.trim() : ''; // bu okumada izin verildiyse (touches.js)
     const sp = typeof spreadOf === 'function' ? spreadOf() : null;
-    const label = i => sp?.positions[i] ? window.ayPosName({ spread: mystic.spreadType, positions: sp.positions.map(p => p[0]), optA: mystic.optA, optB: mystic.optB }, i) + ': ' : '';
+    const label = i => sp?.positions[i] ? window.ayPosName({ spread: mystic.spreadType, positions: sp.positions.map(p => p[0]) }, i) + ': ' : ''; // yol adları paylaşılmaz: nötr A/B (touches.js)
     const body = ids.map((id, i) => `${label(i)}${deck.find(x => x.id === id).name}${mystic.orient?.[id] ? ' (ters)' : ''}`).join(' · ');
     const blob = await draw({ cards: ids, reversed: ids.filter(id => mystic.orient?.[id]), title: sp ? sp.name : 'Tarot okumam', subtitle: `${sp ? sp.name + ' · ' : ''}${dateLine()}`, body, question: q ? `“${q}”` : '' });
     await deliver(blob, 'ay-atlasi-okuma.jpg');
