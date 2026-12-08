@@ -1,10 +1,11 @@
 # Karar: Kişisel misafir denemesine hazır (mağazaya değil; aşağıdaki 3 adımı iPhone'da dene)
 
 ## Şu anki durum (her turda güncellenir)
-- **Son kod commit'i:** `c3217c0`. Rapor commit'leri bunun üstünde.
+- **Son kod commit'i:** `4077815` (Codex 2. tur düzeltmeleri). Rapor commit'leri bunun üstünde.
+- **Push bekleyen:** `1a13287` sonrası commit'ler (`08c845d`, `4077815` ve sonraki rapor commit'leri) yalnız yerelde. Bu terminalde GitHub kimliği yok; GitHub Desktop'tan bu dalı push etmen yeterli.
 - **Push:** dal GitHub'da (8 Ara 21.40 TR'de doğrulandı: uzaktaki dal `1a13287`, `main` hâlâ `4ae1241`; yayın tetiklenmedi). Dal linki: https://github.com/ssuheyyo/ay-atlasi/tree/claude/ay-atlasi-gece-2026-12-08
 - **Geçen testler:**
-  - 17 test dosyası tek tek çalıştırıldı, hepsi geçti: 359/359.
+  - 17 test dosyası tek tek çalıştırıldı, hepsi geçti: 361/361 (8 Ara 23.50 TR, `4077815` üzerinde).
   - Genel tarama botu 14 kombinasyonda 0 bulgu.
   - Yaz saati ve saat dilimi eskime turu (21.45): Berlin ileri alınma gecesinde 7 ekran, New York geri alınma gecesinde 7+3 ekran güncel. Los Angeles gece yarısında 22 ekranın hepsinde gün doğru değişti.
 - **Açık kalan iş:** telefon paketleri (`ios/`, `android/`) eski web dosyalarını taşıyor.
@@ -77,6 +78,23 @@
   - Bir turda Ana sayfa Güneş'i 1 açı dakikası geride gösterdi (14°38′ / 14°39′). İki tekrarda (01:40 → 02:20, 01:10 → 01:50) güncel çıktı. Bu, tasarım gereği en fazla 30 saniyelik sınır gecikmesi.
 - **Los Angeles, 14 → 15 Haziran 2027 gece yarısı:** 22 ekranın hepsinde gün doğru değişti.
   - Zaman Atlası'ndaki tek fark sondanın ölçüm anından geliyor: ekran 00:08:59'da okundu, karşılaştırma sayfası 00:09'u geçmişti.
+
+### 3d. Codex ikinci turu: son düzeltmelerin kendisi (8 Ara 22.30; commit `4077815`)
+- Codex salt-okur çalıştı (diff `62a0e00 → c3217c0`, uydurma veri). 6 bulgu getirdi, 6'sı da düzeltildi:
+  1. **Telefon uygulamasında yedek tarihi hiç yazılmıyordu.** Benim önceki düzeltmem uygulama yolunda anahtar vermiyordu.
+     - Beklenen: paylaş menüsünde kaydedince "Yedeği en son indirdiğin gün: …".
+     - Görülen (önce): hatırlatma olduğu gibi kalıyordu. Uygulama taklidiyle (Capacitor sahte eklentileri) doğrulandı.
+     - Sonra: kaydedince tarih yazılıyor; paylaşım iptal edilirse yazılmıyor. Test: canli K26b.
+  2. **Ay Takvimi'nin kendi yoklaması metin seçiliyken yeniden çiziyordu.** Artık ortak etkileşim denetimini kullanıyor. Test: K25c.
+  3. **"Notuma dön" seçimi hesap kutusu değişince öbür kutuyu etkileyebiliyordu.** Seçim artık kutu ve taslak anahtarıyla tutuluyor; taslak eklenince ya da silinince unutuluyor. Test: dongu, ekleme sonrası sıradaki eski taslak geliyor.
+  4. **Kaydırılan öğe kümesi sayfadan çıkan düğümleri tutabiliyordu.** Ekran değişince boşaltılıyor; kopmuş düğümler ayıklanıyor.
+  5. **Bekleyen canlı çizim, araya giren bir tam çizimden sonra bir kez daha çiziyordu.** Tam çizim bekleyeni karşılıyor. Test: K25c (tek çizim).
+  6. **Saat geri alınınca Ay paneli ileri saatin önbelleğini (4°) gösteriyordu; doğrusu 3°.** Önbelleğe hesaplanma anı eklendi. Test: K25c.
+- Ek: hatırlatma metni "yalnız bu tarayıcıda" yerine "yalnız bu cihazda" (uygulamada da doğru olsun diye).
+- Ölçümler (kod değişikliği gerektirmedi):
+  - Odak sondası: alan bulunan her yerde odak, yazı ve imleç korunuyor.
+  - Çizim süreleri eski kodla aynı düzeyde. Ay Takvimi 40 → 50 ms (yeni derece hesabı).
+  - Uç durum taraması 14 kombinasyonda 0 bulgu.
 
 ### 4. Misafir verisi ve astroloji regresyon turu (gerçek düğmelerle, uydurma veri)
 - **Kart ve Türkçe not:** günün kartı çekildi, ğüşıöç İĞÜŞÖÇ, tırnak ve 🌙 içeren not kaydedildi. Beklenen 1 kayıt ve not aynen; görülen de bu.
