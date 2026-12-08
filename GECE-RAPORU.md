@@ -1,15 +1,14 @@
-# Karar: Kişisel misafir denemesine hazır (mağazaya değil; önce dalı push et, sonra aşağıdaki 3 adımı iPhone'da dene)
+# Karar: Kişisel misafir denemesine hazır (mağazaya değil; aşağıdaki 3 adımı iPhone'da dene)
 
 ## Şu anki durum (her turda güncellenir)
-- **Son kod commit'i:** `c3217c0`. Rapor commit'i bunun hemen üstünde.
-- **Geçen testler** (8 Ara 21.10 TR):
+- **Son kod commit'i:** `c3217c0`. Rapor commit'leri bunun üstünde.
+- **Push:** dal GitHub'da (8 Ara 21.40 TR'de doğrulandı: uzaktaki dal `1a13287`, `main` hâlâ `4ae1241`; yayın tetiklenmedi). Dal linki: https://github.com/ssuheyyo/ay-atlasi/tree/claude/ay-atlasi-gece-2026-12-08
+- **Geçen testler:**
   - 17 test dosyası tek tek çalıştırıldı, hepsi geçti: 359/359.
   - Genel tarama botu 14 kombinasyonda 0 bulgu.
-- **Açık kalan iş:**
-  - Dal push edilmedi (kimlik bilgisi yok).
-  - Telefon paketleri (`ios/`, `android/`) eski web dosyalarını taşıyor.
-- **Sıradaki tek adım:** GitHub Desktop'ta `claude/ay-atlasi-gece-2026-12-08` dalını push et (yayın tetiklemez: site yalnız `main`'den yayınlanıyor, iş akışı yok).
-- **Dal linki** (push'tan sonra açılır): https://github.com/ssuheyyo/ay-atlasi/tree/claude/ay-atlasi-gece-2026-12-08
+  - Yaz saati ve saat dilimi eskime turu (21.45): Berlin ileri alınma gecesinde 7 ekran, New York geri alınma gecesinde 7+3 ekran güncel. Los Angeles gece yarısında 22 ekranın hepsinde gün doğru değişti.
+- **Açık kalan iş:** telefon paketleri (`ios/`, `android/`) eski web dosyalarını taşıyor.
+- **Sıradaki tek adım:** telefona derlemeden önce proje klasöründe `npx cap sync`.
 
 ## Başlangıç ve bitiş
 - Tarih: 8 Aralık 2026, 16.43 TR (13.43 UTC). Bitiş hedefi: 9 Aralık 10.00 TR.
@@ -70,6 +69,14 @@
   - Yeni 5 sn'lik denetim bunu sık hâle getirdi; tam test setinde bu sayede yakalandı.
 - **Görülen (sonra):** açılan taslak eklenene ya da silinene dek yerinde kalıyor; sonraki çizimde de değişmiyor.
 - **Test:** dongu "gece yarısından sonra karttan dönüş", iki hâliyle. Eski kodda ikisi de düşüyor, yenide geçiyor.
+
+### 3c. Yaz saati ve başka saat dilimlerinde canlı yenileme (kod değişikliği yok)
+- **Berlin, 28 Mart 2027 01:58 → 03:03** (saatler ileri alınıyor). Ana sayfa, Burç yorumu, Gökyüzü, Ay Takvimi, Gök olayları, Zaman Atlası ve Ay Defteri için beklenen: açık ekran, o anda yeni açılmış ekranla aynı. Görülen: 7/7 aynı.
+- **New York, 7 Kasım 2027** (01.00–02.00 iki kez yaşanıyor):
+  - 00:58 → 01:30 ve 01:55 → 02:05: aynı 7 ekran güncel; Zaman Atlası etiketi GMT-4'ten GMT-5'e geçiyor.
+  - Bir turda Ana sayfa Güneş'i 1 açı dakikası geride gösterdi (14°38′ / 14°39′). İki tekrarda (01:40 → 02:20, 01:10 → 01:50) güncel çıktı. Bu, tasarım gereği en fazla 30 saniyelik sınır gecikmesi.
+- **Los Angeles, 14 → 15 Haziran 2027 gece yarısı:** 22 ekranın hepsinde gün doğru değişti.
+  - Zaman Atlası'ndaki tek fark sondanın ölçüm anından geliyor: ekran 00:08:59'da okundu, karşılaştırma sayfası 00:09'u geçmişti.
 
 ### 4. Misafir verisi ve astroloji regresyon turu (gerçek düğmelerle, uydurma veri)
 - **Kart ve Türkçe not:** günün kartı çekildi, ğüşıöç İĞÜŞÖÇ, tırnak ve 🌙 içeren not kaydedildi. Beklenen 1 kayıt ve not aynen; görülen de bu.
@@ -134,8 +141,9 @@
 - Push: GitHub kimlik bilgisi olmadığı için yapılamadı.
 
 ## Sıradaki adımlar (öncelik sırasıyla)
+1. ~~Dalı push et~~: yapıldı (8 Ara 21.40).
 1. **Telefon paketlerini güncelle.** `ios/` ve `android/` içindeki web dosyaları eski; İki Yol gizliliği orada yok. Telefona derlemeden önce proje klasöründe `npx cap sync` çalıştır. Bu gece yapılmadı: derleme çıktısı ve yerel proje ayarlarına dokunmamak için.
-2. **Dalı push et.** GitHub Desktop'ta `claude/ay-atlasi-gece-2026-12-08` dalını push et. Sonra aşağıdaki iPhone denemesini yap; uygunsa `main`'e birleştirme senin kararın.
+2. **iPhone denemesi.** Aşağıdaki 3 adımı yap; uygunsa `main`'e birleştirme senin kararın.
 3. **Bildirimi cihazda dene.** Gerçek iPhone'da günlük kart bildirimini dene (izin, saat, yaz saati).
 
 ## iPhone'da 3 adımlık deneme (kod okumadan; push sonrası ya da main'e alındıktan sonra)
