@@ -5,9 +5,9 @@
 - **Push bekleyen:** `1a13287` sonrası commit'ler (`08c845d`, `4077815`, `5f6e184`, `613daf3` ve rapor commit'leri) yalnız yerelde. Bu terminalde GitHub kimliği yok; GitHub Desktop'tan bu dalı push etmen yeterli.
 - **Push:** dal GitHub'da (8 Ara 21.40 TR'de doğrulandı: uzaktaki dal `1a13287`, `main` hâlâ `4ae1241`; yayın tetiklenmedi). Dal linki: https://github.com/ssuheyyo/ay-atlasi/tree/claude/ay-atlasi-gece-2026-12-08
 - **Geçen testler:**
-  - 17 test dosyası tek tek çalıştırıldı, hepsi geçti: 365/365 (9 Ara 00.50 TR, `613daf3` üzerinde).
+  - 17 test dosyası tek tek çalıştırıldı, hepsi geçti: 365/365 (9 Ara 00.45 TR, `613daf3` üzerinde).
   - Not: puruz 33/33b yeni ay gecesi (9 Ara 00.40, yeni ay 03.52) eski ve yeni kodda birlikte düştü. Neden testin kartında çekiliş anının olmaması: anı olmayan eski kayıtlar kural gereği yeni ay gününde yeni döngüye sayılıyor. Gerçek kartlar anı taşıyor, uygulamada sorun yok; testin kartı gerçek biçime getirildi.
-  - Genel tarama botu 14 kombinasyonda 0 bulgu; uç durum taraması 0 bulgu (ikisi de son kez 9 Ara 01.30 TR, `5f6e184` üzerinde).
+  - Genel tarama botu 14 kombinasyonda 0 bulgu; uç durum taraması 0 bulgu (ikisi de son kez 9 Ara 00.00 TR, `5f6e184` üzerinde).
   - Yaz saati ve saat dilimi eskime turu (21.45): Berlin ileri alınma gecesinde 7 ekran, New York geri alınma gecesinde 7+3 ekran güncel. Los Angeles gece yarısında 22 ekranın hepsinde gün doğru değişti.
 - **Açık kalan iş:** telefon paketleri (`ios/`, `android/`) eski web dosyalarını taşıyor.
 - **Sıradaki tek adım:** telefona derlemeden önce proje klasöründe `npx cap sync`.
@@ -97,7 +97,7 @@
   - Çizim süreleri eski kodla aynı düzeyde. Ay Takvimi 40 → 50 ms (yeni derece hesabı).
   - Uç durum taraması 14 kombinasyonda 0 bulgu.
 
-### 3e. Codex üçüncü turu (9 Ara 00.10; commit `5f6e184`)
+### 3e. Codex üçüncü turu (8 Ara 23.30; commit `5f6e184`)
 - Codex 2. tur düzeltmelerini salt-okur inceledi: 4 bulgu ve 1 şüphe getirdi. Beşi de düzeltildi:
   1. **Dosya yazılırken hesap değişirse öbür kutunun yedeği paylaşım menüsüne gidiyordu.** Artık menü açılmadan kutu kontrol ediliyor; değiştiyse durur. Test: K26b "kutu".
   2. **Saat geri alınınca kaçan bir "parmak kalktı" olayı ekranı 10 sn yerine dakikalarca kilitleyebiliyordu.** Süre artık duvar saatinden bağımsız ölçülüyor (`performance.now()`). Test: K25d.
@@ -105,7 +105,7 @@
   4. **Not normal kayıtla bitince "Notuma dön" seçimi kalıyordu.** Aynı güne yeni taslak yazılınca yine öne geliyordu. Kayıtla biten taslağın seçimi artık temizleniyor. Test: dongu "Codex 3. tur" (eski kodda düşüyor).
   5. **Şüphe, Android:** paylaşım menüsü açıkken uygulama arka plana alınıp menü kapatılırsa eklenti bunu başarı diye, hedefi boş döndürebiliyor. Artık Android'de hedef boşsa tarih yazılmıyor. Test: K26b "android". Cihazda doğrulanmadı.
 
-### 3f. Codex dördüncü turu (9 Ara 01.45; commit `613daf3`)
+### 3f. Codex dördüncü turu (9 Ara 00.10; commit `613daf3`)
 - Codex 3. tur düzeltmelerini doğruladı (beşi de beklendiği gibi). 4 yeni bulgu ve 1 şüphe getirdi:
   1. **Hesaptan çıkış başlarken (kutu daha değişmeden) yedek paylaşımı açılabiliyordu.** Artık oturum kimliği ve çıkış kilidi de kontrol ediliyor. Test: K26b "cikis".
   2. **Öbür sekmenin değişikliği, Ay Takvimi'nde seçili metin varken ekranı yeniden çiziyordu.** Ana sayfa dışında o da seçim bitene dek bekliyor. Test: K25e (eski kodda düşüyor).
