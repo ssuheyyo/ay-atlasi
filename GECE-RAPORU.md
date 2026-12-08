@@ -1,11 +1,11 @@
 # Karar: Kişisel misafir denemesine hazır (mağazaya değil; aşağıdaki 3 adımı iPhone'da dene)
 
 ## Şu anki durum (her turda güncellenir)
-- **Son kod commit'i:** `4077815` (Codex 2. tur düzeltmeleri). Rapor commit'leri bunun üstünde.
-- **Push bekleyen:** `1a13287` sonrası commit'ler (`08c845d`, `4077815` ve sonraki rapor commit'leri) yalnız yerelde. Bu terminalde GitHub kimliği yok; GitHub Desktop'tan bu dalı push etmen yeterli.
+- **Son kod commit'i:** `5f6e184` (Codex 3. tur düzeltmeleri). Rapor commit'leri bunun üstünde.
+- **Push bekleyen:** `1a13287` sonrası commit'ler (`08c845d`, `4077815`, `5f6e184` ve rapor commit'leri) yalnız yerelde. Bu terminalde GitHub kimliği yok; GitHub Desktop'tan bu dalı push etmen yeterli.
 - **Push:** dal GitHub'da (8 Ara 21.40 TR'de doğrulandı: uzaktaki dal `1a13287`, `main` hâlâ `4ae1241`; yayın tetiklenmedi). Dal linki: https://github.com/ssuheyyo/ay-atlasi/tree/claude/ay-atlasi-gece-2026-12-08
 - **Geçen testler:**
-  - 17 test dosyası tek tek çalıştırıldı, hepsi geçti: 361/361 (8 Ara 23.50 TR, `4077815` üzerinde).
+  - 17 test dosyası tek tek çalıştırıldı, hepsi geçti: 363/363 (9 Ara 00.55 TR, `5f6e184` üzerinde).
   - Genel tarama botu 14 kombinasyonda 0 bulgu.
   - Yaz saati ve saat dilimi eskime turu (21.45): Berlin ileri alınma gecesinde 7 ekran, New York geri alınma gecesinde 7+3 ekran güncel. Los Angeles gece yarısında 22 ekranın hepsinde gün doğru değişti.
 - **Açık kalan iş:** telefon paketleri (`ios/`, `android/`) eski web dosyalarını taşıyor.
@@ -96,6 +96,14 @@
   - Çizim süreleri eski kodla aynı düzeyde. Ay Takvimi 40 → 50 ms (yeni derece hesabı).
   - Uç durum taraması 14 kombinasyonda 0 bulgu.
 
+### 3e. Codex üçüncü turu (9 Ara 00.10; commit `5f6e184`)
+- Codex 2. tur düzeltmelerini salt-okur inceledi: 4 bulgu ve 1 şüphe getirdi. Beşi de düzeltildi:
+  1. **Dosya yazılırken hesap değişirse öbür kutunun yedeği paylaşım menüsüne gidiyordu.** Artık menü açılmadan kutu kontrol ediliyor; değiştiyse durur. Test: K26b "kutu".
+  2. **Saat geri alınınca kaçan bir "parmak kalktı" olayı ekranı 10 sn yerine dakikalarca kilitleyebiliyordu.** Süre artık duvar saatinden bağımsız ölçülüyor (`performance.now()`). Test: K25d.
+  3. **Gece yarısı, Ay Takvimi'nde seçili metin varken ekran yeniden çiziliyordu.** Gün değişimi artık ana sayfa dışında seçim, pencere ya da dokunma bitene dek bekliyor. Ana sayfa taslak kurtarma için eskisi gibi hemen çiziyor. Test: K25d (eski kodda düşüyor).
+  4. **Not normal kayıtla bitince "Notuma dön" seçimi kalıyordu.** Aynı güne yeni taslak yazılınca yine öne geliyordu. Kayıtla biten taslağın seçimi artık temizleniyor. Test: dongu "Codex 3. tur" (eski kodda düşüyor).
+  5. **Şüphe, Android:** paylaşım menüsü açıkken uygulama arka plana alınıp menü kapatılırsa eklenti bunu başarı diye, hedefi boş döndürebiliyor. Artık Android'de hedef boşsa tarih yazılmıyor. Test: K26b "android". Cihazda doğrulanmadı.
+
 ### 4. Misafir verisi ve astroloji regresyon turu (gerçek düğmelerle, uydurma veri)
 - **Kart ve Türkçe not:** günün kartı çekildi, ğüşıöç İĞÜŞÖÇ, tırnak ve 🌙 içeren not kaydedildi. Beklenen 1 kayıt ve not aynen; görülen de bu.
 - **Kapat-aç:** kart ve not aynı, not alanı dolu.
@@ -131,7 +139,8 @@
   - Yapay zekâ sohbeti ve astrolog görüşmesi: kapsam dışı. Gizlilik ve maliyet nedeniyle önerilmiyor.
 
 ## Çalıştırılan testler
-- Her test dosyası tek tek: 16 dosya, 357/357 geçti (Codex düzeltmelerinden önce).
+- Son durum: 17 test dosyası tek tek, 363/363 geçti (`5f6e184`). Codex'in 3 turundaki her düzeltmenin testi eski kodda düşüp yenide geçiyor.
+- Daha önce: 16 dosya, 357/357 geçti (Codex düzeltmelerinden önce).
 - Codex düzeltmelerinden sonra: canli 3/3, kapanis K14/K15/K17/K17b/K21, neden 18/18, dongu misafir-sil (eski ve yeni kod aynı sürede).
 - Tam `npm test` (3 dosya paralel): bu makinede bu gece süre sınırlarına takılıyor. Bunun nedeni RAM: 6,5 GB, ~7 GB takas kullanımda.
   - Aynı durum gece öncesi kodla da (`4ae1241`) görüldü: dongu 600 sn, kapanış 240 sn, puruz 400 sn.
@@ -156,7 +165,11 @@
 ## Doğrulanamayanlar
 - Gerçek iPhone (Safari ve uygulama), native bildirimler, canlı hesapla iki cihaz eşitlemesi: bu gece doğrulanmadı.
 - Android paylaş menüsü iptal sırası (Codex şüphesi): cihaz olmadan doğrulanamadı.
-- Push: GitHub kimlik bilgisi olmadığı için yapılamadı.
+- Push: bu terminalde GitHub kimliği yok. `1a13287`'ye kadarını sen push ettin; sonrakiler yerelde bekliyor.
+- **Safari'nin 7 gün kuralı (risk, kod değişmedi):** Safari, bir siteye 7 gün girilmezse o sitenin tarayıcıda tuttuğu verileri silebiliyor (WebKit'in izleme önleme kuralı). Misafir kayıtları da buna dahil.
+  - Ana ekrana eklenen site bu kuraldan ayrı sayılıyor; telefon uygulaması da etkilenmiyor.
+  - `navigator.storage.persist()` çağrısının Safari'de bu silmeyi durdurduğuna dair resmi bir kaynak bulamadım, o yüzden eklemedim.
+  - Şimdilik koruma "Yedeği indir" hatırlatması. iPhone'da Safari'den deneyeceksen ana ekrana ekleyerek dene.
 
 ## Sıradaki adımlar (öncelik sırasıyla)
 1. ~~Dalı push et~~: yapıldı (8 Ara 21.40).
@@ -171,7 +184,7 @@
 
 ## ChatGPT'ye ikinci göz için kopyala
 ```
-Ay Atlası — gece dalı: claude/ay-atlasi-gece-2026-12-08 (başlangıç 4ae1241, son kod commit'i c3217c0)
+Ay Atlası — gece dalı: claude/ay-atlasi-gece-2026-12-08 (başlangıç 4ae1241, son kod commit'i 5f6e184)
 Değişen yerler:
 - touches.js, story.js: İki Yol paylaşımında A/B yol adları hiç yazılmaz.
 - today.js: window.AyLive canlı ekran kuyruğu, 5 sn yoklama, holdView (açık bölüm/kaydırma),
