@@ -146,7 +146,8 @@
   const SAFE = ['tarotQuestion', 'tarotNote', 'optA', 'optB'];
   const dirty = () => [...document.querySelectorAll('#content input, #content textarea')].some(x => !SAFE.includes(x.id) && x.type !== 'file' && (x.type === 'checkbox' || x.type === 'radio' ? x.checked !== x.defaultChecked : x.value !== x.defaultValue)) || [...document.querySelectorAll('#content select')].some(x => x.selectedIndex !== Math.max(0, [...x.options].findIndex(o => o.defaultSelected)));
   function refresh() {
-    if (!stale || /input|textarea|select/i.test(document.activeElement?.tagName || '') || dirty() || (liveStale && busy())) return;
+    // Gün değişimi ana sayfa dışında da seçim/pencere/dokunma bitene dek bekler (yoklama sonra çizer); ana sayfa taslak kurtarma için hemen çizer (Codex 3. tur).
+    if (!stale || /input|textarea|select/i.test(document.activeElement?.tagName || '') || dirty() || ((liveStale || (!reload && state.view !== 'home')) && busy())) return;
     stale = liveStale = false; if (reload) { reload = false; window.refreshAyState(); } else render();
   }
   // Alandan çıkarken basılan düğmenin tıklaması kaybolmasın diye biraz beklenir.
@@ -169,8 +170,8 @@
   setInterval(recheck, 60000);
   // Etkileşim sürerken (parmak basılı, açık pencere ya da kart, seçili metin) hiçbir canlı iş ve yeniden çizim yapılmaz; bitince yapılır.
   // Basılı kalma 10 sn'den uzunsa (bırakma olayı kaçtıysa) yok sayılır. Pencereler body altında da olabilir (Neden bu sonuç?).
-  ['pointerdown', 'pointerup', 'pointercancel'].forEach(t => window.addEventListener(t, () => { pressed = t === 'pointerdown' ? Date.now() : 0; }, true));
-  function busy() { return (pressed && Date.now() - pressed < 1e4) || !!document.querySelector('#modalRoot > *, .atlas-overlay, [aria-modal="true"]') || (x => !!x && !x.isCollapsed && x.rangeCount > 0)(window.getSelection?.()); }
+  ['pointerdown', 'pointerup', 'pointercancel'].forEach(t => window.addEventListener(t, () => { pressed = t === 'pointerdown' ? performance.now() : 0; }, true)); // duvar saati geri alınsa da 10 sn sınırı işler (Codex 3. tur)
+  function busy() { return (pressed && performance.now() - pressed < 1e4) || !!document.querySelector('#modalRoot > *, .atlas-overlay, [aria-modal="true"]') || (x => !!x && !x.isCollapsed && x.rangeCount > 0)(window.getSelection?.()); }
   window.AyBusy = busy; // Ay Takvimi'nin kendi yoklaması da aynı denetimi kullanır
   let lastNow = Date.now();
   function tick() {
