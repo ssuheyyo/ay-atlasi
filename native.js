@@ -392,6 +392,7 @@
         const name = `ay-atlasi-yedek-${typeof today === 'function' ? today() : new Date().toISOString().slice(0, 10)}.json`; // yerel gün (gece yarısından sonra dünün adı çıkmasın)
         const { uri } = await Filesystem.writeFile({ path: name, data: JSON.stringify(data, null, 2), directory: 'CACHE', encoding: 'utf8' });
         await Share.share({ title: 'Ay Atlası yedeği', files: [uri], dialogTitle: 'Yedeği kaydet' });
+        window.AyBackupMark?.(); // paylaş menüsü iptal edilmediyse (iptal hata olarak gelir) son yedek tarihi yazılır
       } catch (error) { if (!String(error?.message || '').toLowerCase().includes('cancel')) toast('Yedek oluşturulamadı.'); }
     }
   }, true);
