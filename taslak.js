@@ -18,7 +18,8 @@
     try { Object.keys(all).length ? localStorage.setItem(k, JSON.stringify(all)) : localStorage.removeItem(k); delete mem[k]; return true; }
     catch (_) { mem[k] = JSON.parse(JSON.stringify(all)); if (!warned) { warned = true; toast('Taslak bu cihazda saklanamadı (yer dolu). Notunu kaydetmeden çıkma.'); } return false; }
   };
-  const drop = (k, name) => { const all = read(k); if (name in all) { delete all[name]; write(k, all); } };
+  let pinned = null; // "Notuma dön" ile açılan eski gün taslağı: { k: kutu, name: tam taslak anahtarı } — yalnız o kutuda geçerli (Codex 2. tur)
+  const drop = (k, name) => { const all = read(k); if (name in all) { delete all[name]; write(k, all); } if (pinned && pinned.k === k && rootOf(name) === pinned.name) pinned = null; };
   /* Aynı alanda iki sekme ayrı yazıyorsa ikincisi kendi taslağına ayrılır: "ruya" ve "ruya\nx7f…".
    * Hangi sekme hangisini yazıyor, sekmenin kendi belleğinde (sessionStorage) durur. */
   const SEP = '\n', rootOf = n => n.split(SEP)[0], PREF = 'ay_taslak_sekme';
@@ -133,8 +134,7 @@
 
   /* "Notuma dön" hangi günün taslağını açtıysa, ardından gelen bir yeniden çizim (ör. yeni günün mektubu kaydedilince) onu listedeki ilk
    * eski taslakla değiştirmez; o taslak eklenip silinene dek öne gelir (gece yarısı yarışı, 8 Ara 2026 gece turu). */
-  let pinned = null;
-  window.ayLeftover = id => { pinned = 'gun:' + id; leftovers(pinned); const el = document.querySelector('.taslak-eski'); return el?.dataset.id === id ? el : null; };
+  window.ayLeftover = id => { pinned = { k: box(), name: 'gun:' + id }; leftovers('gun:' + id); const el = document.querySelector('.taslak-eski'); return el?.dataset.id === id ? el : null; };
   function leftovers(first) {
     document.querySelector('.taslak-eski')?.remove();
     if (state.view !== 'home') {
@@ -144,7 +144,7 @@
     }
     const k = box(), all = read(k), card = document.querySelector('.daily-card'); if (!card) return;
     const old = Object.keys(all).filter(n => { const it = n.startsWith('gun:') && state.items.find(x => x.id === rootOf(n).slice(4) && !x.deleted); return it && it.data.date !== today(); });
-    const name = old.find(n => rootOf(n) === (first || pinned)) || old[0];
+    const want = first || (pinned && pinned.k === k ? pinned.name : null), name = old.find(n => rootOf(n) === want) || old[0];
     if (!name) return;
     const it = state.items.find(x => x.id === rootOf(name).slice(4)), text = (all[name].v?.ritualNote || '').trim();
     if (!text) { drop(k, name); return; }

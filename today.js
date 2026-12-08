@@ -103,10 +103,10 @@
   let liveQ = [], drawnAt = Date.now(), liveDrawn = 0, pressed = false, drawnView = null, panelHtml = '';
   window.AyLive = (at, fix) => { if (Number.isFinite(+at)) liveQ.push({ at: Math.max(+at, Date.now() + 1000), fix }); };
   const scrolled = new Set();
-  document.addEventListener('scroll', ev => { if (ev.target instanceof Element && ev.target.closest('#content')) scrolled.add(ev.target); }, { capture: true, passive: true });
+  document.addEventListener('scroll', ev => { if (ev.target instanceof Element && ev.target.closest('#content')) { if (scrolled.size > 20) scrolled.forEach(x => { if (!x.isConnected) scrolled.delete(x); }); scrolled.add(ev.target); } }, { capture: true, passive: true });
   function holdView() {
     const c = document.getElementById('content'), v = typeof state !== 'undefined' ? state.view : null, same = v === drawnView; drawnView = v;
-    if (!c || !same) return () => {};
+    if (!c || !same) { scrolled.clear(); return () => {}; } // başka ekrana geçildi: eski düğümler tutulmaz
     const key = x => x.tagName + '.' + (x.getAttribute('class') || ''), det = [...c.querySelectorAll('details')].map(d => d.open);
     // Yalnız kaydırılmış olan öğelere bakılır (scroll olayıyla toplanır); bütün öğelerin konumunu okumak her çizimde fazladan yerleşim hesaplatırdı.
     const scr = [...scrolled].filter(x => x.isConnected && c.contains(x) && (x.scrollLeft > 0 || x.scrollTop > 0)).map(x => [key(x), [...c.getElementsByTagName(x.tagName)].filter(y => key(y) === key(x)).indexOf(x), x.scrollLeft, x.scrollTop]); scrolled.clear();
@@ -126,7 +126,7 @@
   }
   if (typeof render === 'function') {
     const base = render;
-    render = function () { liveQ = []; drawnAt = Date.now(); const keep = holdView(); const out = base.apply(this, arguments); enhance(); queueMicrotask(keep); return out; };
+    render = function () { liveQ = []; drawnAt = Date.now(); if (liveStale) stale = liveStale = false; /* bu çizim bekleyen canlı çizimi karşılar (Codex 2. tur) */ const keep = holdView(); const out = base.apply(this, arguments); enhance(); queueMicrotask(keep); return out; };
   }
   // Gün değişimi ve saat dilimi değişimi (S16): uygulama açıkken gece yarısı geçerse ya da
   // telefon başka bir saat dilimine geçerse, uygulamaya dönüldüğünde "bugün" yeniden hesaplanır.
@@ -171,6 +171,7 @@
   // Basılı kalma 10 sn'den uzunsa (bırakma olayı kaçtıysa) yok sayılır. Pencereler body altında da olabilir (Neden bu sonuç?).
   ['pointerdown', 'pointerup', 'pointercancel'].forEach(t => window.addEventListener(t, () => { pressed = t === 'pointerdown' ? Date.now() : 0; }, true));
   function busy() { return (pressed && Date.now() - pressed < 1e4) || !!document.querySelector('#modalRoot > *, .atlas-overlay, [aria-modal="true"]') || (x => !!x && !x.isCollapsed && x.rangeCount > 0)(window.getSelection?.()); }
+  window.AyBusy = busy; // Ay Takvimi'nin kendi yoklaması da aynı denetimi kullanır
   let lastNow = Date.now();
   function tick() {
     if (document.hidden || typeof state === 'undefined') return;

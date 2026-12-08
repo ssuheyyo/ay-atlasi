@@ -136,7 +136,7 @@ ${voc}
     const inner = document.querySelector('#content .content-inner');
     if (!inner) return;
     if (state.view === 'lunar' && !inner.querySelector('.moon-tools')) {
-      try { const head = inner.querySelector('.moon-overview'); const k = 'moon' + zone(); if (!(Date.now() < memo[k]?.until)) memo[k] = { html: moonPanel(), until: moonUntil }; const html = memo[k].html; if (head) head.insertAdjacentHTML('afterend', html); else inner.insertAdjacentHTML('beforeend', html); } catch (_) {}
+      try { const head = inner.querySelector('.moon-overview'); const k = 'moon' + zone(); if (!(Date.now() < memo[k]?.until && Date.now() >= memo[k].at)) memo[k] = { html: moonPanel(), until: moonUntil, at: Date.now() }; const html = memo[k].html; if (head) head.insertAdjacentHTML('afterend', html); else inner.insertAdjacentHTML('beforeend', html); } catch (_) {}
     }
     if (state.view === 'natal' && mystic.chart && !inner.querySelector('.astro-cycles, .astro-cycles-slot')) {
       inner.insertAdjacentHTML('beforeend', '<div class="astro-cycles-slot"></div>');
@@ -156,11 +156,11 @@ ${voc}
   function fresh() {
     if (document.hidden || typeof state === 'undefined' || state.view !== 'lunar' || typeof render !== 'function') return;
     const m = memo['moon' + zone()];
-    if (!m || Date.now() < m.until + 1000 || !document.querySelector('#content .moon-tools')) return;
+    if (!m || (Date.now() < m.until + 1000 && Date.now() >= m.at) || !document.querySelector('#content .moon-tools')) return; // saat geri alındıysa da (m.at)
     const a = document.activeElement;
     if (a?.closest?.('#content') && a.matches('input,textarea,select,[contenteditable]:not([contenteditable="false"])')) return;
     if ([...document.querySelectorAll('#content input,#content textarea')].some(x => x.type !== 'file' && (x.type === 'checkbox' || x.type === 'radio' ? x.checked !== x.defaultChecked : x.value !== x.defaultValue))) return;
-    if (document.querySelector('#modalRoot > *, #content .atlas-overlay')) return;
+    if (document.querySelector('#modalRoot > *, #content .atlas-overlay') || window.AyBusy?.()) return; // seçili metin, basılı parmak, body altındaki pencere de (Codex 2. tur)
     render();
   }
   setInterval(fresh, 5000);

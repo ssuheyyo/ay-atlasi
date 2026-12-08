@@ -386,13 +386,14 @@
     // Dosyalar'a, Drive'a, WhatsApp'a ... kaydedebilir.
     if (isNative && event.target.closest('#exportBtn')) {
       event.preventDefault(); event.stopImmediatePropagation();
+      const box = window.AyBackupKey?.(); // dışa aktarım başlarken hangi kutuysa tarih ona yazılır (Codex 2. tur: anahtarsız çağrı hiç yazmıyordu)
       try {
         const Filesystem = cap.registerPlugin('Filesystem'), Share = cap.registerPlugin('Share');
         const data = await window.localApi('backup'); // mektupsuz yedek (storage.js)
         const name = `ay-atlasi-yedek-${typeof today === 'function' ? today() : new Date().toISOString().slice(0, 10)}.json`; // yerel gün (gece yarısından sonra dünün adı çıkmasın)
         const { uri } = await Filesystem.writeFile({ path: name, data: JSON.stringify(data, null, 2), directory: 'CACHE', encoding: 'utf8' });
         await Share.share({ title: 'Ay Atlası yedeği', files: [uri], dialogTitle: 'Yedeği kaydet' });
-        window.AyBackupMark?.(); // paylaş menüsü iptal edilmediyse (iptal hata olarak gelir) son yedek tarihi yazılır
+        window.AyBackupMark?.(box); // paylaş menüsü iptal edilmediyse (iptal hata olarak gelir) son yedek tarihi yazılır
       } catch (error) { if (!String(error?.message || '').toLowerCase().includes('cancel')) toast('Yedek oluşturulamadı.'); }
     }
   }, true);
