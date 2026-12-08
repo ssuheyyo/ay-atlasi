@@ -131,7 +131,10 @@
   // Hesap bu cihazdan silinince bellekteki taslağı da unut.
   window.ayDraftForget = uid => { const k = box(uid); gone[k] = 1; delete mem[k]; try { localStorage.removeItem(k); } catch (_) {} KINDS.forEach(x => { const f = x.find(); if (f?.taslak?.box === k) f.taslak.done = true; }); Object.keys(failed).filter(x => x.startsWith(k + '|')).forEach(x => delete failed[x]); };
 
-  window.ayLeftover = id => { leftovers('gun:' + id); const el = document.querySelector('.taslak-eski'); return el?.dataset.id === id ? el : null; };
+  /* "Notuma dön" hangi günün taslağını açtıysa, ardından gelen bir yeniden çizim (ör. yeni günün mektubu kaydedilince) onu listedeki ilk
+   * eski taslakla değiştirmez; o taslak eklenip silinene dek öne gelir (gece yarısı yarışı, 8 Ara 2026 gece turu). */
+  let pinned = null;
+  window.ayLeftover = id => { pinned = 'gun:' + id; leftovers(pinned); const el = document.querySelector('.taslak-eski'); return el?.dataset.id === id ? el : null; };
   function leftovers(first) {
     document.querySelector('.taslak-eski')?.remove();
     if (state.view !== 'home') {
@@ -141,7 +144,7 @@
     }
     const k = box(), all = read(k), card = document.querySelector('.daily-card'); if (!card) return;
     const old = Object.keys(all).filter(n => { const it = n.startsWith('gun:') && state.items.find(x => x.id === rootOf(n).slice(4) && !x.deleted); return it && it.data.date !== today(); });
-    const name = old.find(n => rootOf(n) === first) || old[0];
+    const name = old.find(n => rootOf(n) === (first || pinned)) || old[0];
     if (!name) return;
     const it = state.items.find(x => x.id === rootOf(name).slice(4)), text = (all[name].v?.ritualNote || '').trim();
     if (!text) { drop(k, name); return; }
