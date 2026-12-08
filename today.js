@@ -55,7 +55,7 @@
   <div class="today-moon" style="--illum:${ph.illumination}" aria-hidden="true"><span></span></div>
 </div>
 <div class="today-mood"><span class="today-label">Bugün nasılsın?</span>
-  <div class="mood-row" role="group" aria-label="Ruh hâli">${MOODS.map(([k, g, l, c]) => `<button class="mood-btn ${mood === k ? 'active' : ''}" data-mood="${k}" style="--mc:${c}" aria-pressed="${mood === k}"><span>${g}</span><small>${l}</small></button>`).join('')}</div>
+  <div class="mood-row" role="group" aria-label="Ruh hâli">${MOODS.map(([k, g, l, c]) => `<button class="mood-btn ${mood === k ? 'active' : ''}" data-mood="${k}" style="--mc:${c}" aria-pressed="${mood === k}" aria-label="Ruh hâli: ${l}"><span>${g}</span><small>${l}</small></button>`).join('')}</div>
 </div>
 <div class="today-actions">
   ${card ? `<button class="today-action" data-open-card="${e(card.id)}"><img src="${e(card.image)}" alt=""><b>Günün kartı</b><small>${e(card.name)}</small></button>`
@@ -110,10 +110,13 @@
     const key = x => x.tagName + '.' + (x.getAttribute('class') || ''), det = [...c.querySelectorAll('details')].map(d => d.open);
     // Yalnız kaydırılmış olan öğelere bakılır (scroll olayıyla toplanır); bütün öğelerin konumunu okumak her çizimde fazladan yerleşim hesaplatırdı.
     const scr = [...scrolled].filter(x => x.isConnected && c.contains(x) && (x.scrollLeft > 0 || x.scrollTop > 0)).map(x => [key(x), [...c.getElementsByTagName(x.tagName)].filter(y => key(y) === key(x)).indexOf(x), x.scrollLeft, x.scrollTop]); scrolled.clear();
+    // Klavye odağı (ör. Tab ile gelinen "24 gezegen saati" başlığı) yeniden çizimde silinirse aynı yerdeki eşdeğer öğeye geri verilir (Codex son tur). Yazı alanları hariç: onları app.js'teki keepTyping korur, başka kaydın alanına taşımaz.
+    const fa = document.activeElement, foc = fa && fa !== document.body && c.contains(fa) && !fa.matches('input,textarea,select,[contenteditable]:not([contenteditable="false"])') ? [key(fa), [...c.getElementsByTagName(fa.tagName)].filter(y => key(y) === key(fa)).indexOf(fa)] : null;
     return () => {
       if (state.view !== v) return;
       const d2 = [...c.querySelectorAll('details')]; if (d2.length === det.length) d2.forEach((d, i) => { if (d.open !== det[i]) d.open = det[i]; });
       for (const [k, i, l, t] of scr) { const x = [...c.getElementsByTagName(k.split('.')[0])].filter(y => key(y) === k)[i]; if (x) { x.scrollLeft = l; x.scrollTop = t; } }
+      if (foc && !fa.isConnected && (!document.activeElement || document.activeElement === document.body)) { const x = [...c.getElementsByTagName(foc[0].split('.')[0])].filter(y => key(y) === foc[0])[foc[1]]; try { x?.focus({ preventScroll: true }); } catch (_) {} }
     };
   }
   // Ana sayfa yerinde yenilenir: Güneş/Ay dereceleri ve evre, selam, Ay Defteri'ne kalan süre. Kart ve not alanı yeniden çizilmez.

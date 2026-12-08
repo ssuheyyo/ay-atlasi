@@ -25,7 +25,7 @@
   const posCache = new Map();
   // Kaba tarama: tam saat başlarındaki konum (önbellekte). Değer her zaman o saat başının kendisi için hesaplanır; eskiden ilk sorulan anın
   // konumu saklanıyordu ve sonuç oturumun başladığı saate göre değişiyordu (dot: aynı transit bir oturumda 8, öbüründe 9 Aralık).
-  const pos = (k, t) => { const h = Math.round(t / 36e5), key = k + h + (window.AyZodiac?.sidereal?.() ? 's' : ''); if (!posCache.has(key)) posCache.set(key, astronomyPosition(k, new Date(h * 36e5))); return posCache.get(key); };
+  const pos = (k, t) => { const h = Math.round(t / 36e5), key = k + h + (window.AyZodiac?.sidereal?.() ? 's' : ''); if (!posCache.has(key)) { posCache.set(key, astronomyPosition(k, new Date(h * 36e5))); if (posCache.size > 8000) posCache.delete(posCache.keys().next().value); } return posCache.get(key); }; // sınır: ekran saatlerce açık kalıp yeniden tarasa da büyümez (Codex son tur)
   // Kesin an: konum istenen gerçek zaman damgasında (önbelleksiz). Illinois (regula falsi) yöntemi; uçlardaki değerler bilinir
   // (tarama anları saat başında, önbellekteki değer gerçek). Kökü çevreleyen aralık 1 saniyeden daralınca durur.
   const exact = (k, t) => astronomyPosition(k, new Date(t));
@@ -107,7 +107,7 @@
       }
     });
     out.sort((a, b) => (a.exacts[0] || a.start) - (b.exacts[0] || b.start));
-    tCache.set(ck, out);
+    tCache.set(ck, out); if (tCache.size > 12) tCache.delete(tCache.keys().next().value);
     return out;
   }
 
