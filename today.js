@@ -74,7 +74,8 @@
     if (!inner || inner.querySelector('.today-panel')) return;
     // Sıra: sitenin büyük görseli ve tarot/gökyüzü bölümü en üstte, ardından Bugün paneli ve mektup.
     const after = inner.querySelector('.home-grid') || inner.querySelector('.home-stats') || inner.querySelector('.home-hero');
-    if (after) after.insertAdjacentHTML('afterend', panel()); else inner.insertAdjacentHTML('afterbegin', panel());
+    panelHtml = panel(); window.AyLive(Date.now() + 30e3, homeLive);
+    if (after) after.insertAdjacentHTML('afterend', panelHtml); else inner.insertAdjacentHTML('afterbegin', panelHtml);
     const letter = inner.querySelector('.letter-card');
     if (letter) inner.querySelector('.today-panel').after(letter);
   }
@@ -90,13 +91,47 @@
     toast(`${m[1]} ${m[2]} olarak not ettim.`);
   });
 
+  /* Canlı ekran (bağımsız test 4ae1241: Zaman yolculuğu 00.03'te hâlâ "Anlık · 23:59"; eskime sondası Ana sayfa, Burçlar, Gökyüzü,
+   * Ay takvimi ve Zaman Atlası'nda da açık kalınca eskiyen değer buldu). Hesaplar değişmez; yalnız ekran zamanında yenilenir.
+   *   • "Şu an"a bağlı değer gösteren kod değişeceği anı bildirir: AyLive(an) → o an ekran yeniden çizilir; AyLive(an, yerinde) →
+   *     yalnız o parça yerinde yenilenir (dakikalık saat ve dereceler; kart görselleri, yazı ve düğmeler yerinde kalır).
+   *   • Yavaş değişen değerler (Ay'ın derecesi, aydınlanma, transit ilerlemesi) için gök ekranları açıkken en geç 5 dakikada bir yenilenir.
+   *   • Yazı yazılırken, değiştirilmiş alan, açık pencere, seçili yazı ya da basılı parmak varken beklenir; arka planda bakılmaz,
+   *     dönünce hemen bakılır. Gün ve saat dilimi değişimi de 5 sn içinde görülür.
+   *   • Aynı ekran yeniden çizilince açılan bölümler ve yana kaydırılan tablolar yerinde kalır (canlı yenileme, gece yarısı, eşitleme). */
+  const SKY_VIEWS = ['sky', 'lunar', 'events', 'timeatlas', 'horoscope', 'moonbook'], EVERY = 5 * 60e3;
+  let liveQ = [], drawnAt = Date.now(), liveDrawn = 0, pressed = false, drawnView = null, panelHtml = '';
+  window.AyLive = (at, fix) => { if (Number.isFinite(+at)) liveQ.push({ at: Math.max(+at, Date.now() + 1000), fix }); };
+  const scrolled = new Set();
+  document.addEventListener('scroll', ev => { if (ev.target instanceof Element && ev.target.closest('#content')) scrolled.add(ev.target); }, { capture: true, passive: true });
+  function holdView() {
+    const c = document.getElementById('content'), v = typeof state !== 'undefined' ? state.view : null, same = v === drawnView; drawnView = v;
+    if (!c || !same) return () => {};
+    const key = x => x.tagName + '.' + (x.getAttribute('class') || ''), det = [...c.querySelectorAll('details')].map(d => d.open);
+    // Yalnız kaydırılmış olan öğelere bakılır (scroll olayıyla toplanır); bütün öğelerin konumunu okumak her çizimde fazladan yerleşim hesaplatırdı.
+    const scr = [...scrolled].filter(x => x.isConnected && c.contains(x) && (x.scrollLeft > 0 || x.scrollTop > 0)).map(x => [key(x), [...c.getElementsByTagName(x.tagName)].filter(y => key(y) === key(x)).indexOf(x), x.scrollLeft, x.scrollTop]); scrolled.clear();
+    return () => {
+      if (state.view !== v) return;
+      const d2 = [...c.querySelectorAll('details')]; if (d2.length === det.length) d2.forEach((d, i) => { if (d.open !== det[i]) d.open = det[i]; });
+      for (const [k, i, l, t] of scr) { const x = [...c.getElementsByTagName(k.split('.')[0])].filter(y => key(y) === k)[i]; if (x) { x.scrollLeft = l; x.scrollTop = t; } }
+    };
+  }
+  // Ana sayfa yerinde yenilenir: Güneş/Ay dereceleri ve evre, selam, Ay Defteri'ne kalan süre. Kart ve not alanı yeniden çizilmez.
+  function homeLive() {
+    if (state.view !== 'home') return;
+    try { const p = skyAt(new Date()), ph = moonPhase(p), v = [signText(p[0].lon), ph.name, signText(p[1].lon)]; document.querySelectorAll('#content .home-stats strong').forEach((x, i) => { if (v[i] !== undefined && x.textContent !== v[i]) x.textContent = v[i]; }); } catch (_) {}
+    const old = document.querySelector('#content .today-panel');
+    if (old && !old.contains(document.activeElement)) { const html = panel(); if (html !== panelHtml) { const d = document.createElement('div'); d.innerHTML = html; if (d.firstElementChild) { old.replaceWith(d.firstElementChild); panelHtml = html; } } }
+    return Date.now() + 30e3;
+  }
   if (typeof render === 'function') {
     const base = render;
-    render = function () { const out = base.apply(this, arguments); enhance(); return out; };
+    render = function () { liveQ = []; drawnAt = Date.now(); const keep = holdView(); const out = base.apply(this, arguments); enhance(); queueMicrotask(keep); return out; };
   }
   // Gün değişimi ve saat dilimi değişimi (S16): uygulama açıkken gece yarısı geçerse ya da
   // telefon başka bir saat dilimine geçerse, uygulamaya dönüldüğünde "bugün" yeniden hesaplanır.
-  let stale = false, reload = false, lastDay = today(), lastTz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  // liveStale: bekleyen çizim yalnız canlı yenileme (saat ilerledi) içinse; etkileşim sürerken (busy) beklenir. Gün değişimi ve başka sekme eskisi gibi.
+  let stale = false, liveStale = false, reload = false, lastDay = today(), lastTz = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const recheck = () => {
     if (document.hidden) return;
     const d = today(), tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -105,18 +140,18 @@
     if (typeof mystic !== 'undefined' && mystic.transitDate === lastDay) mystic.transitDate = d;
     lastDay = d; lastTz = tz;
     const pill = document.getElementById('todayPill'); if (pill) pill.textContent = niceDate(d);
-    stale = true; refresh();
+    stale = true; liveStale = false; refresh();
   };
   // Yazı yazılırken ya da kaydedilmemiş yazı varken çizim ertelenir; yazı bitince yapılır.
   const SAFE = ['tarotQuestion', 'tarotNote', 'optA', 'optB'];
   const dirty = () => [...document.querySelectorAll('#content input, #content textarea')].some(x => !SAFE.includes(x.id) && x.type !== 'file' && (x.type === 'checkbox' || x.type === 'radio' ? x.checked !== x.defaultChecked : x.value !== x.defaultValue)) || [...document.querySelectorAll('#content select')].some(x => x.selectedIndex !== Math.max(0, [...x.options].findIndex(o => o.defaultSelected)));
   function refresh() {
-    if (!stale || /input|textarea|select/i.test(document.activeElement?.tagName || '') || dirty()) return;
-    stale = false; if (reload) { reload = false; window.refreshAyState(); } else render();
+    if (!stale || /input|textarea|select/i.test(document.activeElement?.tagName || '') || dirty() || (liveStale && busy())) return;
+    stale = liveStale = false; if (reload) { reload = false; window.refreshAyState(); } else render();
   }
   // Alandan çıkarken basılan düğmenin tıklaması kaybolmasın diye biraz beklenir.
   document.addEventListener('focusout', () => { if (stale) setTimeout(refresh, 700); });
-  if (typeof navigate === 'function') { const baseNav = navigate; navigate = function () { stale = false; const out = baseNav.apply(this, arguments); if (reload) { reload = false; window.refreshAyState(); } return out; }; }
+  if (typeof navigate === 'function') { const baseNav = navigate; navigate = function () { stale = liveStale = false; const out = baseNav.apply(this, arguments); if (reload) { reload = false; window.refreshAyState(); } return out; }; }
   // Aynı kutu başka sekmede değiştiyse güncel kayıtları getir (yazı yazılıyorsa bitince).
   async function other() {
     const key = window.ayStorageKey();
@@ -124,7 +159,7 @@
       const { items } = await api('items'), { settings } = await api('settings');
       const mine = new Map(state.items.filter(x => !x.deleted).map(x => [x.id, x.updated]));
       if (key !== window.ayStorageKey() || (items.length === mine.size && items.every(x => mine.get(x.id) === x.updated) && JSON.stringify(settings) === JSON.stringify(state.settings))) return;
-      reload = stale = true; refresh();
+      reload = stale = true; liveStale = false; refresh();
     } catch (_) {}
   }
   window.addEventListener('storage', ev => { if (ev.key === window.ayStorageKey()) other(); });
@@ -132,4 +167,25 @@
   document.addEventListener('visibilitychange', recheck);
   window.addEventListener('focus', recheck);
   setInterval(recheck, 60000);
+  // Etkileşim sürerken (parmak basılı, açık pencere ya da kart, seçili metin) hiçbir canlı iş ve yeniden çizim yapılmaz; bitince yapılır.
+  // Basılı kalma 10 sn'den uzunsa (bırakma olayı kaçtıysa) yok sayılır. Pencereler body altında da olabilir (Neden bu sonuç?).
+  ['pointerdown', 'pointerup', 'pointercancel'].forEach(t => window.addEventListener(t, () => { pressed = t === 'pointerdown' ? Date.now() : 0; }, true));
+  function busy() { return (pressed && Date.now() - pressed < 1e4) || !!document.querySelector('#modalRoot > *, .atlas-overlay, [aria-modal="true"]') || (x => !!x && !x.isCollapsed && x.rangeCount > 0)(window.getSelection?.()); }
+  let lastNow = Date.now();
+  function tick() {
+    if (document.hidden || typeof state === 'undefined') return;
+    if (today() !== lastDay || Intl.DateTimeFormat().resolvedOptions().timeZone !== lastTz) { recheck(); return; }
+    const now = Date.now();
+    // Saat elle geri alındıysa bekleyen anlar ileride kalır: hepsi şimdi sayılır, ekran yeniden kurulur.
+    if (now < lastNow - 30e3) { liveQ.forEach(x => { x.at = now; }); drawnAt = -Infinity; liveDrawn = 0; }
+    lastNow = now;
+    if (busy()) return;
+    if (stale) { refresh(); return; }
+    liveQ.filter(x => x.fix && now >= x.at).forEach(x => { liveQ = liveQ.filter(y => y !== x); let n; try { n = x.fix(); } catch (_) {} if (Number.isFinite(n)) window.AyLive(n, x.fix); });
+    const due = liveQ.some(x => !x.fix && now >= x.at) || (SKY_VIEWS.includes(state.view) && now - drawnAt >= EVERY);
+    if (!due || now - liveDrawn < 20000) return;
+    liveDrawn = now; stale = liveStale = true; refresh();
+  }
+  setInterval(tick, 5000);
+  document.addEventListener('visibilitychange', tick); window.addEventListener('pageshow', tick);
 })();

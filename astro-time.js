@@ -83,7 +83,13 @@
     // Panel ilk değişeceği ana dek geçerli: saat başı, sıradaki evre (yeni ay, dolunay, dördünler), burç geçişi, açı ya da boşluk sınırı
     // (GPT 17. tur: saatlik önbellek yeni aydan sonra bir saate dek "29 gün · küçülüyor" gösteriyordu).
     let q = null; try { q = A.SearchMoonQuarter(new Date(now))?.time?.date?.getTime(); } catch (_) {}
-    moonUntil = Math.min(...[(Math.floor(now / H) + 1) * H, q, nextIn?.t?.getTime(), upcoming[0]?.t?.getTime(), ...asp.map(a => a.t.getTime())].filter(t => Number.isFinite(t) && t > now));
+    // Ay yaşı saate yuvarlanır, aydınlanma 0,1 hassasiyetle yazılır: ikisi de değiştiği anda yenilensin (eskime sondası: "12 gün 11 saat", "%96.7" kalıyordu).
+    let ageAt = null, illAt = null;
+    if (age !== null) ageAt = now + ((Math.round(age * 24) + 0.5) / 24 - age) * DAY;
+    try { if (illum !== null) { const r = (A.Illumination(A.Body.Moon, new Date(now + 6e5)).phase_fraction * 100 - illum) / 6e5, edge = Math.round(illum * 10) / 10 + (r > 0 ? 0.05 : -0.05); if (r) illAt = now + Math.min(H, Math.max(3e4, (edge - illum) / r)); } } catch (_) {}
+    // Panel Ay'ı tam derece yazar (Başak 3°): bir sonraki derece geçişinde önbellek biter (Codex: 5 dk'lık yenileme eski dereceyi gösteriyordu).
+    let degAt = null; try { const l0 = pos('Moon', now), r = (((pos('Moon', now + 6e5) - l0) % 360) + 360) % 360 / 6e5; if (r > 0) degAt = now + (Math.floor(l0) + 1 - l0) / r + 1000; } catch (_) {}
+    moonUntil = Math.min(...[(Math.floor(now / H) + 1) * H, ageAt, illAt, degAt, q, nextIn?.t?.getTime(), upcoming[0]?.t?.getTime(), ...asp.map(a => a.t.getTime())].filter(t => Number.isFinite(t) && t > now));
     return `<div class="card pad moon-tools"><div class="eyebrow">AY BUGÜN</div>
 <div class="mt-stats">${age !== null ? `<div><b>${Math.floor(Math.round(age * 24) / 24)} gün ${Math.round(age * 24) % 24} saat</b><small>Ay yaşı</small></div>` : ''}${illum !== null ? `<div><b>%${illum.toFixed(1)}</b><small>Aydınlanma · ${growing ? 'büyüyor' : 'küçülüyor'}</small></div>` : ''}<div><b>${signs[signIndex(pos('Moon', now))][1]} ${e(signs[signIndex(pos('Moon', now))][0])} ${Math.floor(pos('Moon', now) % 30)}°</b><small>Ay'ın konumu</small></div></div>
 ${voc}

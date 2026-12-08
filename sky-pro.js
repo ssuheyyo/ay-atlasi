@@ -91,6 +91,7 @@
   function panel() {
     const h = hours(), now = Date.now();
     const cur = h.list?.find(x => x.s <= now && x.en > now);
+    if (cur || h.next) window.AyLive?.(+(cur ? cur.en : h.next)); // "Şu an" gezegen saati bitince ekran yenilenir (eskime sondası)
     const eph = showEph ? ephemeris() : null;
     return `<div class="card pad sky-pro"><div class="eyebrow">GÜNÜN SAATLERİ · ${e(h.pl.name.toLocaleUpperCase('tr-TR'))}</div>
 <div class="mt-stats"><div><b>${t(h.sunRise)} / ${t(h.sunSet)}</b><small>Güneş doğuş / batış</small></div><div><b>${t(h.moonRise)} / ${t(h.moonSet)}</b><small>Ay doğuş / batış</small></div>${h.dayRuler ? `<div><b>${h.dayRuler[2]} ${e(h.dayRuler[1])}</b><small>Günün gezegeni</small></div>` : ''}${cur ? `<div><b>${cur.r[2]} ${e(cur.r[1])} saati</b><small>Şu an · ${t(cur.s)}–${t(cur.en)}</small></div>` : ''}</div>

@@ -76,6 +76,7 @@
       svg += `<g class="wh-planet ${sel === i ? 'sel' : ''}" data-wp="${i}" tabindex="0" role="button" aria-label="${e(p.name)} ${e(posText(p))}"><circle cx="${f(sx)}" cy="${f(sy)}" r="13" class="wh-pbg"/><text x="${f(sx)}" y="${f(sy)}" class="wh-psym">${p.symbol}</text><text x="${f(dx)}" y="${f(dy)}" class="wh-pdeg">${p.text ? '≈' : `${Math.floor(p.lon % 30)}°`}</text></g>`;
     });
     // Dış halka: bugünün gökyüzü (transit çift çark)
+    if (showTransit && !outer) window.AyLive?.(Date.now() + 5 * 60e3); // bugünün gökyüzü halkası açık kaldıkça 5 dakikada bir yenilenir
     if (showTransit || outer) {
       const tr = outer || skyAt(new Date()), tdisp = spread(tr.map(p => p.lon), 6.5);
       tr.forEach((p, i) => { const [x, y] = P(rOut + 34, tdisp[i]), [a, b] = P(rOut, p.lon), [a2, b2] = P(rOut + 20, tdisp[i]); svg += `<line x1="${f(a)}" y1="${f(b)}" x2="${f(a2)}" y2="${f(b2)}" class="wh-tlead"/><text x="${f(x)}" y="${f(y)}" class="wh-tsym"><title>${outer ? e(outerLabel) : 'Bugün'} ${e(p.name)} ${e(posText(p))}</title>${p.symbol}</text>`; });

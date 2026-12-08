@@ -141,7 +141,8 @@
 <small class="ta-dates">${x.startedBefore ? 'Başladı' : 'Başlangıç'}: ${fmtD(new Date(x.start))}${x.startCut ? ' ya da daha önce' : ''} · ${x.exacts.length ? `${c.profile?.unknownTime ? 'Yaklaşık kesinleşme' : 'Kesinleşme'}: ${x.exacts.map(t => fmtD(new Date(t))).join(', ')}` : 'Bu dönemde tam kesinleşmiyor'} · ${x.end ? `Bitiş: ${fmtD(new Date(x.end))}` : 'Dönem sonrasında sürüyor'}</small></div></div>`;
     };
 
-    // Zaman yolculuğu
+    // Zaman yolculuğu. Anlık hâlde (gün seçilmemişse) kart dakikada bir yerinde yenilenir: başlıktaki saat hep hesaplanan an olur.
+    const travelCard = () => {
     const tDate = travel ? new Date(travel + 'T12:00:00') : new Date();
     const sky = skyAt(tDate), ph = moonPhase(sky);
     const tAsp = []; // orblar transit listesindekiyle aynı (TB): Mars 2°, GPT'de Zaman Yolculuğu 1,5° kullanıp etkin açıyı gizliyordu
@@ -150,12 +151,19 @@
     const memories = (typeof state !== 'undefined' ? state.items : []).filter(x => !x.deleted && (x.data?.date === dayKey));
     // Yalnız gösterilen türler (kart, okuma, ruh hâli) başlık açar: doğum haritası ya da rüya tarihi boş başlık bırakmasın (dot).
     const memoryHtml = memories.map(m => { if (m.kind === 'daily_card') { const cd = deck.find(y => y.id === m.data.card); return `<p class="ap-dig">✦ Günün kartı: <b>${e(cd?.name || '')}</b>${m.data.note ? ` — “${e(m.data.note)}”` : ''}</p>`; } if (m.kind === 'tarot_reading') return `<p class="ap-dig">◈ Okuma: ${e(m.data.question || 'Soru yazılmamış')}</p>`; if (m.kind === 'mood') { const md = (window.AY_MOODS || []).find(x => x[0] === m.data.mood); return md ? `<p class="ap-dig">${md[1]} Ruh hâli: ${e(md[2])}</p>` : ''; } return ''; }).join('');
-    const travelHtml = `<div class="card pad ta-travel letter-card"><div class="ae-head"><h2 class="card-title">⧗ Zaman yolculuğu</h2><div class="ta-travel-ctl"><button class="soft-btn" data-ta-shift="-30">−30g</button><button class="soft-btn" data-ta-shift="-1">−1g</button><input type="date" id="taDate" aria-label="Tarih" value="${dayKey}"><button class="soft-btn" data-ta-shift="1">+1g</button><button class="soft-btn" data-ta-shift="30">+30g</button><button class="link-btn" data-ta-shift="0">Bugün</button></div></div>
+    return `<div class="card pad ta-travel letter-card"><div class="ae-head"><h2 class="card-title">⧗ Zaman yolculuğu</h2><div class="ta-travel-ctl"><button class="soft-btn" data-ta-shift="-30">−30g</button><button class="soft-btn" data-ta-shift="-1">−1g</button><input type="date" id="taDate" aria-label="Tarih" value="${dayKey}"><button class="soft-btn" data-ta-shift="1">+1g</button><button class="soft-btn" data-ta-shift="30">+30g</button><button class="link-btn" data-ta-shift="0">Bugün</button></div></div>
 <p class="hs-lead"><em>${e(tDate.toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))} · ${travel ? 'Seçilen gün' : 'Anlık'} · ${e(tDate.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }))}${window.AyTzAt?.(tDate) ? ` (${e(window.AyTzAt(tDate))})` : ''} · ${e(ph.name)} (%${ph.illumination})</em></p>
 <div class="ta-sky">${sky.map(p => `<span>${p.symbol} ${e(signs[signIndex(p.lon)][0])} ${Math.floor(p.lon % 30)}°${hf.cusps ? ` · ${hf.houseOf(p.lon)}. ev` : ''}</span>`).join('')}</div>${hNote ? `<p class="hint">${e(hNote)}</p>` : ''}
 <h3 class="ap-sub">O gün haritana yapılan açılar</h3>${tAsp.sort((a, b) => a.o - b.o).slice(0, 12).map(a => `<p class="ap-dig">${a.p.symbol} ${e(a.p.name)} ${a.ag} natal ${e(a.np.name)} <small>${a.o.toFixed(1)}°</small></p>`).join('') || '<p class="hint">Bu gün yakın bir transit yok.</p>'}
 ${memoryHtml ? `<h3 class="ap-sub">O günden anıların</h3>${memoryHtml}` : ''}
 </div>`;
+    };
+    const travelHtml = travelCard(), nextMin = () => (Math.floor(Date.now() / 60e3) + 1) * 60e3;
+    // Tarih alanı ya da düğme odaktaysa beklenir (klavye/seçici kapanmasın). Seçilen gün öğlen 12.00'de kalır, yenilenmez.
+    if (!travel) window.AyLive?.(nextMin(), () => { const el = document.querySelector('#content .ta-travel'); if (!el || travel) return; if (el.contains(document.activeElement)) return Date.now() + 5000; const d = document.createElement('div'); d.innerHTML = travelCard(); el.replaceWith(d.firstElementChild); return nextMin(); });
+    // "Şu an etkin" listesi transit başlayınca/bitince yeniden çizilir; ilerleme yüzdesi 5 dakikalık genel yenilemeyle gelir.
+    const edges = all.flatMap(x => [x.start, x.end, x.end === null ? null : x.end + 3 * DAY, ...x.exacts.map(t => t + 3 * DAY)]).filter(t => Number.isFinite(t) && t > now);
+    if (edges.length) window.AyLive?.(Math.min(...edges));
 
     return `${header('KİŞİSEL ZAMAN', 'Zaman Atlası ⧗', 'Gezegenlerin doğum haritana yaptığı açılar: ne zaman başlıyor, ne zaman tam hâle geliyor, ne zaman bitiyor.')}
 ${c.profile?.unknownTime ? '<p class="hint">Doğum saatin bilinmediği için tarihler öğlen saatine göre yaklaşıktır; yavaş gezegenlerde haftalarca kayabilir. Yükselen, MC ve doğum Ay\'ı listeye alınmadı.</p>' : ''}

@@ -97,6 +97,7 @@
     const entryId = inArchive ? viewCycle : curId;
     const data = entry?.data || {};
     const active = openPhase !== null && openPhase <= cycle.current ? openPhase : cycle.current;
+    { const t = [...cur.times, cur.end].map(Number).find(x => x > now); if (t) window.AyLive?.(t); } // sıradaki evre başlayınca sayfa açılır (canlı ekran)
 
     const markers = PHASES.map((p, i) => {
       const reached = i <= cycle.current;
