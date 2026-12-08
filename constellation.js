@@ -89,6 +89,7 @@
     const now = new Date();
     let cyc = window.AyMoonbook.cycleAt(now);
     for (let i = 0; i < offset; i++) cyc = window.AyMoonbook.cycleAt(new Date(cyc.start.getTime() - DAY));
+    if (!offset) window.AyLive?.(+cyc.end); // açıkken yeni ay gelirse yeni döngüye geçer (9 Ara yeni ay eskime sondası)
     const all = allStars();
     // Kart, not ve okuma Ay Defteri'yle aynı kurala göre döngüye girer.
     const stars = all.filter(s => ['daily', 'note', 'reading'].includes(s.kind) ? window.AyMoonbook.belongs(s.item, cyc) : s.date >= cyc.start && s.date < cyc.end);
