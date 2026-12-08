@@ -5,7 +5,7 @@
 - **Push bekleyen:** `1a13287` sonrası commit'ler (`08c845d`, `4077815`, `5f6e184`, `613daf3`, `b784088`, `6300be8` ve rapor commit'leri) yalnız yerelde. Bu terminalde GitHub kimliği yok; GitHub Desktop'tan bu dalı push etmen yeterli.
 - **Push:** dal GitHub'da (8 Ara 21.40 TR'de doğrulandı: uzaktaki dal `1a13287`, `main` hâlâ `4ae1241`; yayın tetiklenmedi). Dal linki: https://github.com/ssuheyyo/ay-atlasi/tree/claude/ay-atlasi-gece-2026-12-08
 - **Geçen testler:**
-  - 17 test dosyası tek tek çalıştırıldı, hepsi geçti: 366/366 (9 Ara 02.25 TR, `6300be8` üzerinde).
+  - 17 test dosyası tek tek çalıştırıldı, hepsi geçti: 366/366 (9 Ara 01.55 TR, `6300be8` üzerinde).
   - Not: puruz 33/33b yeni ay gecesi (9 Ara 00.40, yeni ay 03.52) eski ve yeni kodda birlikte düştü. Neden testin kartında çekiliş anının olmaması: anı olmayan eski kayıtlar kural gereği yeni ay gününde yeni döngüye sayılıyor. Gerçek kartlar anı taşıyor, uygulamada sorun yok; testin kartı gerçek biçime getirildi.
   - Genel tarama botu 14 kombinasyonda 0 bulgu; uç durum taraması 0 bulgu (ikisi de son kez 9 Ara 00.00 TR, `5f6e184` üzerinde).
   - Yaz saati ve saat dilimi eskime turu (21.45): Berlin ileri alınma gecesinde 7 ekran, New York geri alınma gecesinde 7+3 ekran güncel. Los Angeles gece yarısında 22 ekranın hepsinde gün doğru değişti.
@@ -125,7 +125,7 @@
   - **Ay Takvimi tam çizimi:** derece değişiminde yaklaşık 2 dakikada bir tam çiziliyor (ölçüm ~50 ms). Pil etkisi telefonda ölçülmedi.
   - **Web'de yedek tarihi:** tarayıcı dosyanın kaydedildiğini bildirmiyor. Bu yüzden metin "en son indirdiğin gün" diyor.
 
-### 3h. Codex iPhone Safari turu: ilk kez gelen misafir (9 Ara 01.45; commit `6300be8`)
+### 3h. Codex iPhone Safari turu: ilk kez gelen misafir (9 Ara 01.35; commit `6300be8`)
 - Codex'in kararı: ilk dört adımda (tur, kart ve not, kapat-aç ve ertesi gün, yedek indir-yükle) akışı durduran hata yok. Türkçe karakter ve emoji yedekte korunuyor.
 - Düzeltilenler:
   1. **Açılır menünün altı Safari çubuğunun altında kalabilir.** `100vh` iPhone Safari'de görünen alandan uzun. Menü sınırı artık görünen alana göre (`100dvh`) ve alt güvenli alan düşülerek hesaplanıyor; eski tarayıcılar eski satırı kullanıyor.
