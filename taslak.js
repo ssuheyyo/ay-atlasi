@@ -19,8 +19,9 @@
     catch (_) { mem[k] = JSON.parse(JSON.stringify(all)); if (!warned) { warned = true; toast('Taslak bu cihazda saklanamadı (yer dolu). Notunu kaydetmeden çıkma.'); } return false; }
   };
   let pinned = null; // "Notuma dön" ile açılan eski gün taslağı: { k: kutu, name: tam taslak anahtarı } — yalnız o kutuda geçerli (Codex 2. tur)
-  const unpin = (k, name) => { if (pinned && pinned.k === k && rootOf(name) === pinned.name) pinned = null; };
-  const drop = (k, name) => { const all = read(k); if (name in all) { delete all[name]; write(k, all); } unpin(k, name); };
+  // Seçim, o günün (kökün) hiç taslağı kalmayınca biter; başka sekmenin kopyası duruyorsa öne gelmeye devam eder (Codex 4. tur).
+  const unpin = (k, name, all) => { if (pinned && pinned.k === k && rootOf(name) === pinned.name && !Object.keys(all).some(n => rootOf(n) === pinned.name)) pinned = null; };
+  const drop = (k, name) => { const all = read(k); if (name in all) { delete all[name]; write(k, all); } unpin(k, name, all); };
   /* Aynı alanda iki sekme ayrı yazıyorsa ikincisi kendi taslağına ayrılır: "ruya" ve "ruya\nx7f…".
    * Hangi sekme hangisini yazıyor, sekmenin kendi belleğinde (sessionStorage) durur. */
   const SEP = '\n', rootOf = n => n.split(SEP)[0], PREF = 'ay_taslak_sekme';
@@ -247,9 +248,9 @@
       if (f && (item.deleted || (fresh || Object.keys(now)).every(n => (now[n] || '') === (was[n] || '')))) f.taslak.done = true;
       else if (f && !fresh) f.taslak.base = Object.fromEntries(Object.keys(now).map(n => [n, saved[n] ?? '']));
       if (!t) return;
-      if (item.deleted) { delete all[name]; unpin(k, name); return; }
+      if (item.deleted) { delete all[name]; unpin(k, name, all); return; }
       const v = trim(t.v), s = trim(saved), only = fresh || Object.keys(v);
-      if (only.every(n => (v[n] || '') === (s[n] || ''))) { delete all[name]; unpin(k, name); } else if (!fresh && f) t.base = saved; // kayıtla biten taslağın "Notuma dön" seçimi de biter (Codex 3. tur)
+      if (only.every(n => (v[n] || '') === (s[n] || ''))) { delete all[name]; unpin(k, name, all); } else if (!fresh && f) t.base = saved; // kayıtla biten taslağın "Notuma dön" seçimi de biter (Codex 3. tur)
     };
     const names = [...new Set([...Object.keys(all), ...KINDS.map(x => x.find()?.taslak?.name || '')])], forks = root => names.filter(n => rootOf(n) === root);
     if (item.kind === 'daily_card') forks('gun:' + item.id).forEach(n => settle(n, { ritualNote: d.note || '' }));

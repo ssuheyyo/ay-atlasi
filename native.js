@@ -386,13 +386,14 @@
     // Dosyalar'a, Drive'a, WhatsApp'a ... kaydedebilir.
     if (isNative && event.target.closest('#exportBtn')) {
       event.preventDefault(); event.stopImmediatePropagation();
-      const box = window.AyBackupKey?.(); // dışa aktarım başlarken hangi kutuysa tarih ona yazılır (Codex 2. tur: anahtarsız çağrı hiç yazmıyordu)
+      const box = window.AyBackupKey?.();
+      const who = cloud.user?.uid || ''; // çıkış başladıysa (kutu henüz değişmeden) de paylaşım durur (Codex 4. tur) // dışa aktarım başlarken hangi kutuysa tarih ona yazılır (Codex 2. tur: anahtarsız çağrı hiç yazmıyordu)
       try {
         const Filesystem = cap.registerPlugin('Filesystem'), Share = cap.registerPlugin('Share');
         const data = await window.localApi('backup'); // mektupsuz yedek (storage.js)
         const name = `ay-atlasi-yedek-${typeof today === 'function' ? today() : new Date().toISOString().slice(0, 10)}.json`; // yerel gün (gece yarısından sonra dünün adı çıkmasın)
         const { uri } = await Filesystem.writeFile({ path: name, data: JSON.stringify(data, null, 2), directory: 'CACHE', encoding: 'utf8' });
-        if (window.AyBackupKey && window.AyBackupKey() !== box) return; // arada hesap/kutu değiştiyse öbür kutunun yedeği paylaşılmaz (Codex 3. tur)
+        if ((window.AyBackupKey && window.AyBackupKey() !== box) || (cloud.user?.uid || '') !== who || document.body.inert) return; // arada hesap/kutu değiştiyse öbür kutunun yedeği paylaşılmaz (Codex 3. tur)
         const r = await Share.share({ title: 'Ay Atlası yedeği', files: [uri], dialogTitle: 'Yedeği kaydet' });
         // Android, uygulama arka plana alındıktan sonra kapatılan menüyü başarı diye, hedefi boş döndürebiliyor: hedef yoksa tarih yazılmaz (Codex 3. tur şüphesi; cihazda doğrulanmadı)
         if (platform === 'android' && !r?.activityType) return;

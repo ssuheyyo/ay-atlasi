@@ -146,8 +146,8 @@
   const SAFE = ['tarotQuestion', 'tarotNote', 'optA', 'optB'];
   const dirty = () => [...document.querySelectorAll('#content input, #content textarea')].some(x => !SAFE.includes(x.id) && x.type !== 'file' && (x.type === 'checkbox' || x.type === 'radio' ? x.checked !== x.defaultChecked : x.value !== x.defaultValue)) || [...document.querySelectorAll('#content select')].some(x => x.selectedIndex !== Math.max(0, [...x.options].findIndex(o => o.defaultSelected)));
   function refresh() {
-    // Gün değişimi ana sayfa dışında da seçim/pencere/dokunma bitene dek bekler (yoklama sonra çizer); ana sayfa taslak kurtarma için hemen çizer (Codex 3. tur).
-    if (!stale || /input|textarea|select/i.test(document.activeElement?.tagName || '') || dirty() || ((liveStale || (!reload && state.view !== 'home')) && busy())) return;
+    // Gün değişimi ve öbür sekmenin değişikliği ana sayfa dışında seçim/pencere/dokunma bitene dek bekler (yoklama sonra çizer); ana sayfa taslak kurtarma için hemen çizer (Codex 3-4. tur).
+    if (!stale || /input|textarea|select/i.test(document.activeElement?.tagName || '') || dirty() || ((liveStale || state.view !== 'home') && busy())) return;
     stale = liveStale = false; if (reload) { reload = false; window.refreshAyState(); } else render();
   }
   // Alandan çıkarken basılan düğmenin tıklaması kaybolmasın diye biraz beklenir.
