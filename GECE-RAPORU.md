@@ -1,12 +1,13 @@
 # Karar: Kişisel misafir denemesine hazır (mağazaya değil; aşağıdaki 3 adımı iPhone'da dene)
 
 ## Şu anki durum (her turda güncellenir)
-- **Son kod commit'i:** `5f6e184` (Codex 3. tur düzeltmeleri). Rapor commit'leri bunun üstünde.
-- **Push bekleyen:** `1a13287` sonrası commit'ler (`08c845d`, `4077815`, `5f6e184` ve rapor commit'leri) yalnız yerelde. Bu terminalde GitHub kimliği yok; GitHub Desktop'tan bu dalı push etmen yeterli.
+- **Son kod commit'i:** `613daf3` (Codex 4. tur düzeltmeleri). Rapor commit'leri bunun üstünde.
+- **Push bekleyen:** `1a13287` sonrası commit'ler (`08c845d`, `4077815`, `5f6e184`, `613daf3` ve rapor commit'leri) yalnız yerelde. Bu terminalde GitHub kimliği yok; GitHub Desktop'tan bu dalı push etmen yeterli.
 - **Push:** dal GitHub'da (8 Ara 21.40 TR'de doğrulandı: uzaktaki dal `1a13287`, `main` hâlâ `4ae1241`; yayın tetiklenmedi). Dal linki: https://github.com/ssuheyyo/ay-atlasi/tree/claude/ay-atlasi-gece-2026-12-08
 - **Geçen testler:**
-  - 17 test dosyası tek tek çalıştırıldı, hepsi geçti: 363/363 (9 Ara 00.55 TR, `5f6e184` üzerinde).
-  - Genel tarama botu 14 kombinasyonda 0 bulgu.
+  - 17 test dosyası tek tek çalıştırıldı, hepsi geçti: 365/365 (9 Ara 00.50 TR, `613daf3` üzerinde).
+  - Not: puruz 33/33b yeni ay gecesi (9 Ara 00.40, yeni ay 03.52) eski ve yeni kodda birlikte düştü. Neden testin kartında çekiliş anının olmaması: anı olmayan eski kayıtlar kural gereği yeni ay gününde yeni döngüye sayılıyor. Gerçek kartlar anı taşıyor, uygulamada sorun yok; testin kartı gerçek biçime getirildi.
+  - Genel tarama botu 14 kombinasyonda 0 bulgu; uç durum taraması 0 bulgu (ikisi de son kez 9 Ara 01.30 TR, `5f6e184` üzerinde).
   - Yaz saati ve saat dilimi eskime turu (21.45): Berlin ileri alınma gecesinde 7 ekran, New York geri alınma gecesinde 7+3 ekran güncel. Los Angeles gece yarısında 22 ekranın hepsinde gün doğru değişti.
 - **Açık kalan iş:** telefon paketleri (`ios/`, `android/`) eski web dosyalarını taşıyor.
 - **Sıradaki tek adım:** telefona derlemeden önce proje klasöründe `npx cap sync`.
@@ -104,6 +105,14 @@
   4. **Not normal kayıtla bitince "Notuma dön" seçimi kalıyordu.** Aynı güne yeni taslak yazılınca yine öne geliyordu. Kayıtla biten taslağın seçimi artık temizleniyor. Test: dongu "Codex 3. tur" (eski kodda düşüyor).
   5. **Şüphe, Android:** paylaşım menüsü açıkken uygulama arka plana alınıp menü kapatılırsa eklenti bunu başarı diye, hedefi boş döndürebiliyor. Artık Android'de hedef boşsa tarih yazılmıyor. Test: K26b "android". Cihazda doğrulanmadı.
 
+### 3f. Codex dördüncü turu (9 Ara 01.45; commit `613daf3`)
+- Codex 3. tur düzeltmelerini doğruladı (beşi de beklendiği gibi). 4 yeni bulgu ve 1 şüphe getirdi:
+  1. **Hesaptan çıkış başlarken (kutu daha değişmeden) yedek paylaşımı açılabiliyordu.** Artık oturum kimliği ve çıkış kilidi de kontrol ediliyor. Test: K26b "cikis".
+  2. **Öbür sekmenin değişikliği, Ay Takvimi'nde seçili metin varken ekranı yeniden çiziyordu.** Ana sayfa dışında o da seçim bitene dek bekliyor. Test: K25e (eski kodda düşüyor).
+  3. **Aynı günün iki sekmede iki taslağı varken biri kaydedilince "Notuma dön" seçimi kalkıyordu.** Artık o günün hiç taslağı kalmayınca kalkıyor. Test: dongu "Codex 4. tur" (eski kodda düşüyor).
+  4. **Düzeltilmedi, bilerek:** aynı gün ikinci yedek, telefondaki ilk yedek dosyasının üstüne yazılıyor. Alıcı uygulama dosyayı geç okursa aynı kişinin daha yeni yedeğini alıyor. Veri kaybı ya da sızıntı yok.
+  5. **Şüphe, Android:** eklenti, hedef seçildiği bilgisini bazen sonuçtan sonra iletebilir. Böyle olursa gerçekten kaydedilen yedekte de tarih yazılmaz; hatırlatma kalır. Bu güvenli taraf: yanlış "yedeklendi" demekten iyidir. Cihazda doğrulanmadı.
+
 ### 4. Misafir verisi ve astroloji regresyon turu (gerçek düğmelerle, uydurma veri)
 - **Kart ve Türkçe not:** günün kartı çekildi, ğüşıöç İĞÜŞÖÇ, tırnak ve 🌙 içeren not kaydedildi. Beklenen 1 kayıt ve not aynen; görülen de bu.
 - **Kapat-aç:** kart ve not aynı, not alanı dolu.
@@ -139,7 +148,7 @@
   - Yapay zekâ sohbeti ve astrolog görüşmesi: kapsam dışı. Gizlilik ve maliyet nedeniyle önerilmiyor.
 
 ## Çalıştırılan testler
-- Son durum: 17 test dosyası tek tek, 363/363 geçti (`5f6e184`). Codex'in 3 turundaki her düzeltmenin testi eski kodda düşüp yenide geçiyor.
+- Son durum: 17 test dosyası tek tek, 365/365 geçti (`613daf3`). Codex'in 3 turundaki her düzeltmenin testi eski kodda düşüp yenide geçiyor.
 - Daha önce: 16 dosya, 357/357 geçti (Codex düzeltmelerinden önce).
 - Codex düzeltmelerinden sonra: canli 3/3, kapanis K14/K15/K17/K17b/K21, neden 18/18, dongu misafir-sil (eski ve yeni kod aynı sürede).
 - Tam `npm test` (3 dosya paralel): bu makinede bu gece süre sınırlarına takılıyor. Bunun nedeni RAM: 6,5 GB, ~7 GB takas kullanımda.
@@ -184,7 +193,7 @@
 
 ## ChatGPT'ye ikinci göz için kopyala
 ```
-Ay Atlası — gece dalı: claude/ay-atlasi-gece-2026-12-08 (başlangıç 4ae1241, son kod commit'i 5f6e184)
+Ay Atlası — gece dalı: claude/ay-atlasi-gece-2026-12-08 (başlangıç 4ae1241, son kod commit'i 613daf3)
 Değişen yerler:
 - touches.js, story.js: İki Yol paylaşımında A/B yol adları hiç yazılmaz.
 - today.js: window.AyLive canlı ekran kuyruğu, 5 sn yoklama, holdView (açık bölüm/kaydırma),
@@ -192,6 +201,8 @@ Değişen yerler:
 - timeatlas.js, sky-pro.js, astro-time.js, moment.js, moonbook.js, wheel.js: canlı anlar.
 - app.js, native.js, guest-claim.js: Ayarlar'da "Yedeği en son indirdiğin gün".
 - taslak.js: "Notuma dön" ile açılan eski gün taslağı sonraki çizimde değişmez.
+- Codex 4 tur salt-okur inceledi (20 bulgu düzeltildi): kutuya özel yedek tarihi, saat geri alma, seçimde bekleme,
+  Android'de hedefsiz paylaşımda tarih yazılmaması (cihazda doğrulanmadı).
 Denenecek 3 senaryo (uydurma veri):
 1. Saat dilimi İstanbul, cihaz saati 20.03.2027 23:59, Zaman Atlası açık; 4 dk bekle →
    "21 Mart · Anlık · 00:03" olmalı. Takvimden 2 Nisan seç → "Seçilen gün · 12:00" kalmalı.
