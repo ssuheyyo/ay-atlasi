@@ -33,7 +33,7 @@
     right: 0;
     max-height: calc(100vh - 60px);
     /* iPhone Safari'de alt çubuk görünürken 100vh görünen alandan uzun: son öğe çubuğun altında kalmasın (Codex). dvh bilmeyen tarayıcı üstteki satırı kullanır. */
-    max-height: calc(100dvh - 60px - env(safe-area-inset-bottom, 0px));
+    max-height: calc(100dvh - 60px - var(--sat, 0px) - var(--sab, 0px)); /* üst şerit güvenli alan kadar uzar; alt boşluk uygulamada da (Codex) */
     overflow-y: auto;
     padding: 12px 13px 16px;
     background: linear-gradient(180deg, var(--side), #0a0c18 95%);

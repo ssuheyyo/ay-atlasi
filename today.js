@@ -100,7 +100,7 @@
    *     dönünce hemen bakılır. Gün ve saat dilimi değişimi de 5 sn içinde görülür.
    *   • Aynı ekran yeniden çizilince açılan bölümler ve yana kaydırılan tablolar yerinde kalır (canlı yenileme, gece yarısı, eşitleme). */
   const SKY_VIEWS = ['sky', 'lunar', 'events', 'timeatlas', 'horoscope', 'moonbook'], EVERY = 5 * 60e3;
-  let liveQ = [], drawnAt = Date.now(), liveDrawn = 0, pressed = false, drawnView = null, panelHtml = '';
+  let liveQ = [], drawnAt = Date.now(), liveDrawn = 0, pressed = false, drawnView = null, panelHtml = '', autoDraw = false;
   window.AyLive = (at, fix) => { if (Number.isFinite(+at)) liveQ.push({ at: Math.max(+at, Date.now() + 1000), fix }); };
   const scrolled = new Set();
   document.addEventListener('scroll', ev => { if (ev.target instanceof Element && ev.target.closest('#content')) { if (scrolled.size > 20) scrolled.forEach(x => { if (!x.isConnected) scrolled.delete(x); }); scrolled.add(ev.target); } }, { capture: true, passive: true });
@@ -111,12 +111,14 @@
     // Yalnız kaydırılmış olan öğelere bakılır (scroll olayıyla toplanır); bütün öğelerin konumunu okumak her çizimde fazladan yerleşim hesaplatırdı.
     const scr = [...scrolled].filter(x => x.isConnected && c.contains(x) && (x.scrollLeft > 0 || x.scrollTop > 0)).map(x => [key(x), [...c.getElementsByTagName(x.tagName)].filter(y => key(y) === key(x)).indexOf(x), x.scrollLeft, x.scrollTop]); scrolled.clear();
     // Klavye odağı (ör. Tab ile gelinen "24 gezegen saati" başlığı) yeniden çizimde silinirse aynı yerdeki eşdeğer öğeye geri verilir (Codex son tur). Yazı alanları hariç: onları app.js'teki keepTyping korur, başka kaydın alanına taşımaz.
-    const fa = document.activeElement, foc = fa && fa !== document.body && c.contains(fa) && !fa.matches('input,textarea,select,[contenteditable]:not([contenteditable="false"])') ? [key(fa), [...c.getElementsByTagName(fa.tagName)].filter(y => key(y) === key(fa)).indexOf(fa)] : null;
+    // Yalnız kendiliğinden çizimlerde (gün değişimi, öbür sekme, canlı yenileme): kullanıcının kendi işleminden sonra odak başka kaydın düğmesine taşınmaz (Codex: silinen kaydın yerine sonrakinin "Sil" düğmesi). Kimliği (id ya da ilk data-*) olan öğe birebir aranır; kimlik kaybolduysa odak verilmez.
+    const fa = document.activeElement, ident = x => x.id ? '#' + CSS.escape(x.id) : (d => d ? `${x.tagName.toLowerCase()}[${d.name}="${CSS.escape(d.value)}"]` : null)([...x.attributes].find(t => t.name.startsWith('data-')));
+    const foc = autoDraw && fa && fa !== document.body && c.contains(fa) && !fa.matches('input,textarea,select,[contenteditable]:not([contenteditable="false"])') ? [key(fa), [...c.getElementsByTagName(fa.tagName)].filter(y => key(y) === key(fa)).indexOf(fa), ident(fa)] : null;
     return () => {
       if (state.view !== v) return;
       const d2 = [...c.querySelectorAll('details')]; if (d2.length === det.length) d2.forEach((d, i) => { if (d.open !== det[i]) d.open = det[i]; });
       for (const [k, i, l, t] of scr) { const x = [...c.getElementsByTagName(k.split('.')[0])].filter(y => key(y) === k)[i]; if (x) { x.scrollLeft = l; x.scrollTop = t; } }
-      if (foc && !fa.isConnected && (!document.activeElement || document.activeElement === document.body)) { const x = [...c.getElementsByTagName(foc[0].split('.')[0])].filter(y => key(y) === foc[0])[foc[1]]; try { x?.focus({ preventScroll: true }); } catch (_) {} }
+      if (foc && !fa.isConnected && (!document.activeElement || document.activeElement === document.body)) { let x = null; if (foc[2]) { try { const m = c.querySelectorAll(foc[2]); if (m.length === 1) x = m[0]; } catch (_) {} } else x = [...c.getElementsByTagName(foc[0].split('.')[0])].filter(y => key(y) === foc[0])[foc[1]]; try { x?.focus({ preventScroll: true }); } catch (_) {} }
     };
   }
   // Ana sayfa yerinde yenilenir: Güneş/Ay dereceleri ve evre, selam, Ay Defteri'ne kalan süre. Kart ve not alanı yeniden çizilmez.
@@ -151,7 +153,7 @@
   function refresh() {
     // Gün değişimi ve öbür sekmenin değişikliği ana sayfa dışında seçim/pencere/dokunma bitene dek bekler (yoklama sonra çizer); ana sayfa taslak kurtarma için hemen çizer (Codex 3-4. tur).
     if (!stale || /input|textarea|select/i.test(document.activeElement?.tagName || '') || dirty() || ((liveStale || state.view !== 'home') && busy())) return;
-    stale = liveStale = false; if (reload) { reload = false; window.refreshAyState(); } else render();
+    stale = liveStale = false; autoDraw = true; try { if (reload) { reload = false; window.refreshAyState(); } else render(); } finally { autoDraw = false; }
   }
   // Alandan çıkarken basılan düğmenin tıklaması kaybolmasın diye biraz beklenir.
   document.addEventListener('focusout', () => { if (stale) setTimeout(refresh, 700); });
@@ -174,7 +176,7 @@
   // Etkileşim sürerken (parmak basılı, açık pencere ya da kart, seçili metin) hiçbir canlı iş ve yeniden çizim yapılmaz; bitince yapılır.
   // Basılı kalma 10 sn'den uzunsa (bırakma olayı kaçtıysa) yok sayılır. Pencereler body altında da olabilir (Neden bu sonuç?).
   ['pointerdown', 'pointerup', 'pointercancel'].forEach(t => window.addEventListener(t, () => { pressed = t === 'pointerdown' ? performance.now() : 0; }, true)); // duvar saati geri alınsa da 10 sn sınırı işler (Codex 3. tur)
-  function busy() { return (pressed && performance.now() - pressed < 1e4) || !!document.querySelector('#modalRoot > *, .atlas-overlay, [aria-modal="true"]') || (x => !!x && !x.isCollapsed && x.rangeCount > 0)(window.getSelection?.()); }
+  function busy() { return (pressed && performance.now() - pressed < 1e4) || document.body.classList.contains('menu-open') || !!document.querySelector('#modalRoot > *, .atlas-overlay, [aria-modal="true"]') || (x => !!x && !x.isCollapsed && x.rangeCount > 0)(window.getSelection?.()); }
   window.AyBusy = busy; // Ay Takvimi'nin kendi yoklaması da aynı denetimi kullanır
   let lastNow = Date.now();
   function tick() {
