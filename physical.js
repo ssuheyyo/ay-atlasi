@@ -40,7 +40,8 @@
     if (new Set(ids).size !== ids.length) { toast('Aynı kart iki kez seçilmiş; bir destede her kart bir kez bulunur.'); return; }
     const orient = {};
     m.querySelectorAll('[data-phys-rev]').forEach(cb => { orient[ids[+cb.dataset.physRev]] = cb.checked; });
-    mystic.savedId = null; mystic.selected = ids; mystic.orient = orient; mystic.spread = ids.slice();
+    // Yeni okuma: normal çekilişteki gibi önceki okumanın notu ve paylaşım seçimi taşınmaz (Codex).
+    mystic.savedId = null; mystic.note = ''; mystic.shareQ = false; mystic.selected = ids; mystic.orient = orient; mystic.spread = ids.slice();
     mystic.stage = 'revealed'; mystic.revealed = true;
     m.remove();
     render();
