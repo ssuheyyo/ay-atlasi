@@ -1,5 +1,51 @@
 # Karar: Kişisel misafir denemesine hazır (mağazaya değil; aşağıdaki 3 adımı iPhone'da dene)
 
+## 9 Aralık öğle turu: bağımsız denetimin iki açık sorunu (`c0fa710` + `7df169c`; denetime gidecek ve test edilen tam commit: `7df169c`)
+- **Başlangıç:** GitHub'daki dal `75ad7bb` (push sonrası; denetimin baktığı aday `1a13287`'den 46 commit ileride), canlı `main` `4ae1241`. Yeni özellik yok.
+- **1. Zaman yolculuğu "Anlık" etiketi.** Yenileme bekletilirken (tarih alanı ya da kartın düğmesi odakta, açık pencere, açık menü, gün değişimi bekliyor) ekran yine zorla yenilenmiyor. Ama gösterilen hesap artık o dakikaya ait değilse "Anlık" yerine yerinde **"Son hesaplama"** yazıyor. Aynı satırda hesabın tarihi, saati ve saat dilimi zaten var.
+  - Odak kalkınca, pencere kapanınca ya da uygulamaya dönünce "Bugün"e basmadan güncel değerler geliyor: başlık, gökyüzü ve o günün notu birlikte.
+  - Elle seçilen gün 12.00'de kalıyor.
+  - Sentetik saatle denenen durumlar (canli K31; 20 Mart 23.59 → 21 Mart 00.03, İstanbul):
+
+    | Durum | Beklenen | Görülen |
+    |---|---|---|
+    | Boşta | 21 Mart · Anlık · 00.03, o günün notu | aynı |
+    | Tarih alanı odakta | 20 Mart · Son hesaplama · 23.59 (saat dilimi), odak tarih alanında; odak kalkınca 21 Mart · Anlık, not | aynı |
+    | "Neden bu sonuç?" penceresinin Kapat düğmesi odakta | pencere ve odak yerinde, Son hesaplama; Kapat'la 21 Mart · Anlık | aynı |
+    | Arka plana gidip dönme | arka planda çizilmez; dönünce 21 Mart · Anlık | aynı |
+    | Elle seçilen 5 Ocak | Seçilen gün · 12.00, 10 dk sonra da | aynı |
+
+  - Eski kodda (`75ad7bb`): tarih alanı odaktayken "20 Mart · Anlık · 23:59" kalıyordu (K31 düşüyor).
+- **2. İlk açılışta klavye odağı.**
+  - **Giriş penceresi:** ortak pencere düzeneğinin dışındaydı. Açılınca odak sayfada (`BODY`) kalıyordu; Tab arkadaki menüye gidebiliyordu.
+    - Artık ilk tuştan önce odak "Misafir olarak devam et"te ve halka görünür.
+    - Tab ve Shift+Tab pencerenin içinde dönüyor; Enter misafir olarak devam ettiriyor.
+  - **Tanıtım turu:** İleri, Geri ve tema seçimi içeriği yeniden yazınca odak düşüyordu. Artık aynı (ya da eşdeğer) düğmede kalıyor; tur bitince odak sayfanın başlığına geçiyor.
+  - **Ortak pencere kodu değiştiği için Kart Atlası penceresi de denendi.** Bu gece "eskiden beri var" diye not ettiğim sorun da kapandı: Esc'ten sonra odak `BODY`'ye düşüyordu, artık açan karta dönüyor.
+  - Test: canli K32, gerçek tuş olaylarıyla (Chrome DevTools `Input.dispatchKeyEvent`). Eski kodda ilk adımda düşüyor (odak `BODY`).
+  - Not: başsız Chrome pencereyi odakta saymıyor; testte odak emülasyonu açıldı, gerçek pencere gibi `:focus` çalışıyor. Görünürlük, çizilen halkanın (outline) kendisiyle ölçüldü.
+- **Ek: `c0fa710` üzerine bağımsız Codex kontrolü (salt okur) 4 açık buldu; dördü de `7df169c`'de kapandı.** Test canli K33; dört adımın her biri `c0fa710`'da kendi sebebiyle düşüyor, yeni kodda geçiyor.
+  1. "Bugün" düğmesi odaktayken gece yarısında kart baştan çiziliyordu. Artık kart yerinde kalıyor ve "Son hesaplama" yazıyor; odak kalkınca yeni gün geliyor.
+  2. Giriş penceresinin üstünde başka bir pencere açılınca (ör. Google hesap seçimi) Tab arkadaki girişe kaçıyordu. Artık en üstteki pencerede kalıyor. Giriş açıkken "/" araması da açılmıyor.
+  3. Kısayolla açılan pencere (ör. "/" araması), kapanınca az önce tıklanmış ama pencereyle ilgisi olmayan düğmeye dönebiliyordu. Artık yalnız aynı tıklamanın açtığı pencere o düğmeye dönüyor.
+  4. Turda fareyle tıklamada (Safari, tıklanan düğmeye odak vermez) odak `BODY`'ye düşebiliyordu. Artık tıklanan düğme hatırlanıyor; odak turun içinde aynı ya da eşdeğer düğmede kalıyor.
+  - Ayrıca: kullanıcı kartta yazı seçmişse etiket değiştirilmiyor (seçili yazı oynamasın), seçim bitince kart zaten yenileniyor (K25b).
+- **Son kontrol, İki Yol paylaşımı (K24, genişletildi):**
+  - Metinde ve JPG'de (görselin türü `image/jpeg` olarak doğrulandı) özel seçenek adları ve soru yok.
+  - Kayıttaki adlar, soru, kart sırası ve ters kart korunuyor.
+  - Hem yeni hem önceki kodda geçiyor (bu düzeltme zaten daldaydı).
+- **Geçti** (`7df169c` kodunda, 17 test dosyası tek tek, Chromium ile):
+  - 382/382 test geçti, 0 kaldı. Sürüm numaraları testten sonra artırıldı; yalnız `?v=` değişti.
+  - K31: Zaman yolculuğu, dört durum, sentetik saatle.
+  - K32: giriş penceresi, tanıtım turu ve Kart Atlası, gerçek tuşlarla.
+  - K33: Codex'in dört bulgusu.
+  - K24: İki Yol paylaşım metni, JPG ve kayıt.
+  - K25 ve K25b: eski canlı yenileme testleri, yeni etikete göre güncellendi.
+  - `c0fa710` kodunda ayrıca misafir turu (8/8) ve genel tarama (0 bulgu) temiz çıktı.
+- **Not:** `zaman` Z8 bir önceki tam turda bir kez düştü. Tek başına 2/2 ve dosya olarak 2/2 geçti, son turda da geçti. Aralıklı (zamanlamaya bağlı) bir test sorunu olarak izleniyor.
+- **Kaldı:** yok.
+- **Cihaz erişimi olmadığı için doğrulanmadı:** gerçek iPhone ve Android, VoiceOver ve TalkBack, telefon uygulamasında klavye, gerçek eşitleme. Tarayıcı benzetimi bunların yerine sayılmadı.
+
 ## Sabah için kısa özet (3 dakikalık okuma)
 - **Dal:** https://github.com/ssuheyyo/ay-atlasi/tree/claude/ay-atlasi-gece-2026-12-08. `main`'e, canlı siteye ve Supabase'e dokunulmadı.
 - **Push:** GitHub'daki dal `1a13287`'de. Sonraki commit'ler yalnız bu bilgisayarda; GitHub Desktop'tan bu dalı push etmen yeterli.
