@@ -13,7 +13,7 @@
   - 17 test dosyası tek tek: 367/367.
   - Genel tarama ve uç durum taraması: 0 bulgu.
   - Eskime sondaları: gece yarısı, yaz saati, yeni ay, dolunay, gündönümü, yılbaşı; 22 ekran.
-  - Codex 7 tur salt-okur inceledi; her düzeltmenin testi eski kodda düşüp yenide geçiyor.
+  - Codex 8 tur salt-okur inceledi; her düzeltmenin testi eski kodda düşüp yenide geçiyor.
 - **Doğrulanmadı:** gerçek iPhone, native bildirimler, canlı hesapla eşitleme, Android paylaşım iptali.
 - **Sıradaki 3 adım:**
   1. Dalı push et. Telefona derleyeceksen proje klasöründe `npx cap sync`; eldeki APK eski.
@@ -279,7 +279,7 @@ Değişen yerler:
 - timeatlas.js, sky-pro.js, astro-time.js, moment.js, moonbook.js, wheel.js: canlı anlar.
 - app.js, native.js, guest-claim.js: Ayarlar'da "Yedeği en son indirdiğin gün".
 - taslak.js: "Notuma dön" ile açılan eski gün taslağı sonraki çizimde değişmez.
-- Codex 7 tur salt-okur inceledi (her turun düzeltmeleri testli): kutuya özel yedek tarihi, saat geri alma, seçimde bekleme,
+- Codex 8 tur salt-okur inceledi (her turun düzeltmeleri testli): kutuya özel yedek tarihi, saat geri alma, seçimde bekleme,
   Android'de hedefsiz paylaşımda tarih yazılmaması (cihazda doğrulanmadı).
 Denenecek 3 senaryo (uydurma veri):
 1. Saat dilimi İstanbul, cihaz saati 20.03.2027 23:59, Zaman Atlası açık; 4 dk bekle →
