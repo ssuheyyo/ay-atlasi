@@ -15,7 +15,7 @@
   - Telefonda menünün Safari çubuğunun altında kalmaması; yedek bildiriminin dürüst metni.
 - **Nasıl doğrulandı:**
   - 17 test dosyası tek tek: 378/378.
-  - Genel tarama ve uç durum taraması: 0 bulgu; misafir turu 8/8 (son kodla, 08.05).
+  - Genel tarama ve uç durum taraması: 0 bulgu; misafir turu 8/8 (son kodla, 08.45).
   - Eskime sondaları: gece yarısı, yaz saati, yeni ay, dolunay, gündönümü, yılbaşı; 22 ekran.
   - Codex 15 tur salt-okur inceledi; her düzeltmenin testi eski kodda düşüp yenide geçiyor.
 - **Doğrulanmadı:** gerçek iPhone, native bildirimler, canlı hesapla eşitleme, Android paylaşım iptali.
@@ -31,7 +31,8 @@
 - **Geçen testler:**
   - 17 test dosyası tek tek çalıştırıldı, hepsi geçti: 378/378 (9 Ara 08.40 TR, `85f891c` üzerinde).
   - Not: puruz 33/33b yeni ay gecesi (9 Ara 00.40, yeni ay 03.52) eski ve yeni kodda birlikte düştü. Neden testin kartında çekiliş anının olmaması: anı olmayan eski kayıtlar kural gereği yeni ay gününde yeni döngüye sayılıyor. Gerçek kartlar anı taşıyor, uygulamada sorun yok; testin kartı gerçek biçime getirildi.
-  - Genel tarama botu 14 kombinasyonda 0 bulgu; uç durum taraması 14 kombinasyonda 0 bulgu; misafir turu 8/8 (üçü de son kez 9 Ara 07.45–08.05 TR, `266ca8d` üzerinde).
+  - Son kodla (`85f891c`, 9 Ara 08.40–08.50 TR): genel tarama botu 14 kombinasyonda 0 bulgu, misafir turu 8/8.
+  - Uç durum taraması 14 kombinasyonda 0 bulgu (`266ca8d`, 07.55; sonraki tek değişiklik `physical.js`'te 1 satır).
   - Yaz saati ve saat dilimi eskime turu (21.45): Berlin ileri alınma gecesinde 7 ekran, New York geri alınma gecesinde 7+3 ekran güncel. Los Angeles gece yarısında 22 ekranın hepsinde gün doğru değişti.
 - **Açık kalan iş:** telefon paketleri (`ios/`, `android/`) ve eldeki `AyAtlasi-test.apk` eski web dosyalarını taşıyor.
 - **Sıradaki tek adım:** telefona derlemeden önce proje klasöründe `npx cap sync`.
@@ -249,7 +250,7 @@
   - **Hatırlatma saati başka cihazdan eşitlenince Ayarlar güncelleniyor ama telefondaki bildirim eski saatte kalabiliyor.** Yerel bildirim ve iki cihaz gerekiyor.
 
 ### 4. Misafir verisi ve astroloji regresyon turu (gerçek düğmelerle, uydurma veri)
-- Son kodla aynı tur iki kez yeniden koşuldu (`be2dbeb` 9 Ara 04.35; `266ca8d` 08.05): ikisinde de 8/8, sayfa hatası yok.
+- Son kodla aynı tur üç kez yeniden koşuldu (`be2dbeb` 04.35; `266ca8d` 08.05; `85f891c` 08.45): üçünde de 8/8, sayfa hatası yok.
 - **Kart ve Türkçe not:** günün kartı çekildi, ğüşıöç İĞÜŞÖÇ, tırnak ve 🌙 içeren not kaydedildi. Beklenen 1 kayıt ve not aynen; görülen de bu.
 - **Kapat-aç:** kart ve not aynı, not alanı dolu.
 - **Yedeği indir:** beklenen `ay-atlasi-yedek-2026-12-08.json`, içinde 1 kart ve not aynen; görülen de bu.
