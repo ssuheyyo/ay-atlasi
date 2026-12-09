@@ -19,6 +19,7 @@
   - Eskime sondaları: gece yarısı, yaz saati, yeni ay, dolunay, gündönümü, yılbaşı; 22 ekran.
   - Codex 15 tur salt-okur inceledi; her düzeltmenin testi eski kodda düşüp yenide geçiyor.
 - **Doğrulanmadı:** gerçek iPhone, native bildirimler, canlı hesapla eşitleme, Android paylaşım iptali.
+- **Bilerek düzeltilmeyen:** cihaz ya da hesap gerektiren 3 Codex bulgusu (Android'de saat dilimi değişince mektup bildirimi, hesaba geçişte Sideral tercihi, eşitlenen hatırlatma saati) ve yalnız iki sekmede oluşan 3 uç durum. Ayrıntısı "Doğrulanamayanlar" ve 3k–3n'de.
 - **Sıradaki 3 adım:**
   1. Dalı push et. Telefona derleyeceksen proje klasöründe `npx cap sync`; eldeki APK eski.
   2. iPhone'da aşağıdaki 3 adımlık denemeyi yap. Uygunsa `main`'e birleştirme senin kararın.
