@@ -169,6 +169,9 @@
     - İlk denemede 5 ekran "eski" göründü. Sebep sondanın kendisiydi: 60× hızla okuma gece yarısını geçmişti. 15× hızla tekrarlandı.
   - **Dolunay** (24 Ara 04.28): Ay Defteri, Takımyıldızım, Ay Takvimi, Gök Olayları güncel.
   - Ana sayfada Güneş/Ay derecesi bazen 1 açı dakikası geride çıktı. Sebep hızlandırılmış sondada okuma ile karşılaştırma arasındaki birkaç saniye; ana sayfa 30 sn'de bir yenileniyor.
+  - **Tokyo'da yeni ay** (yerel 09.52): 9 ekran güncel.
+  - **Sidney'de yaz saatinin bitişi** (4 Nis 2027, 01.50 yaz saati → 03.10 kış saati): 6 ekran güncel.
+    - İlk denemede iki kez yaşanan saatleri (02.50 → 02.20) seçmiştim; bu kurulum geçersizdi. Belirsiz olmayan saatlerle tekrarlandı.
 
 ### 3j. Codex son düzeltmeleri inceledi (9 Ara 03.10; commit `af73b5c`)
 - Önbellek sınırı, yedek metni, ruh hâli adları ve Takımyıldızım'da bulgu yok. Sınırlı ve sınırsız önbellek 1.000 günlük taramada aynı sonucu verdi.
@@ -233,6 +236,7 @@
 - Not: bu gece birkaç tam koşu süre sınırına takıldı; hiçbiri doğrulama (assertion) hatası değildi.
   - Neden: süre aşımına uğrayan saatsiz test sürecinin kapanmadan arkada kalması, sonraki koşulara çift yük bindirdi. Takılı süreçler kapatıldıktan sonra temiz koşu yapıldı.
   - Yeni beklemeli testler ayrı dosyaya (`canli.test.js`) alındı; kapanış dosyası eski boyuna döndü.
+- Temizlik: dün 21.30'daki iki sonda tarayıcısı zaman aşımından sonra 7 saat arkada kalmıştı (~270 MB). 04.50'de kapatıldı; testleri etkilemedi, yalnız belleği daralttı.
 - Yan araçlar: eskime sondası (22 ekran; gece yarısı, yaz saati, yeni ay, dolunay, gündönümü, yılbaşı), misafir turu betiği, yaz saati karşılaştırması, genel ve uç durum tarama botları.
 
 ## Gece bekçisi (senin isteğin, 8 Ara 20.30)
