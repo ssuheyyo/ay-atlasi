@@ -1,11 +1,11 @@
 # Karar: Kişisel misafir denemesine hazır (mağazaya değil; aşağıdaki 3 adımı iPhone'da dene)
 
 ## Şu anki durum (her turda güncellenir)
-- **Son kod commit'i:** `af73b5c` (odak yalnız kendiliğinden çizimde, menü). Rapor commit'leri bunun üstünde.
-- **Push bekleyen:** `1a13287` sonrası commit'ler (`08c845d`, `4077815`, `5f6e184`, `613daf3`, `b784088`, `6300be8`, `22de794`, `af73b5c` ve rapor commit'leri) yalnız yerelde. Bu terminalde GitHub kimliği yok; GitHub Desktop'tan bu dalı push etmen yeterli.
+- **Son kod commit'i:** `be2dbeb` (açık menü her ekranda çizimi bekletir). Rapor commit'leri bunun üstünde.
+- **Push bekleyen:** `1a13287` sonrası commit'ler (`08c845d`, `4077815`, `5f6e184`, `613daf3`, `b784088`, `6300be8`, `22de794`, `af73b5c`, `be2dbeb` ve rapor commit'leri) yalnız yerelde. Bu terminalde GitHub kimliği yok; GitHub Desktop'tan bu dalı push etmen yeterli.
 - **Push:** dal GitHub'da (8 Ara 21.40 TR'de doğrulandı: uzaktaki dal `1a13287`, `main` hâlâ `4ae1241`; yayın tetiklenmedi). Dal linki: https://github.com/ssuheyyo/ay-atlasi/tree/claude/ay-atlasi-gece-2026-12-08
 - **Geçen testler:**
-  - 17 test dosyası tek tek çalıştırıldı, hepsi geçti: 367/367 (9 Ara 03.30 TR, `af73b5c` üzerinde).
+  - 17 test dosyası tek tek çalıştırıldı, hepsi geçti: 367/367 (9 Ara 03.55 TR, `be2dbeb` üzerinde).
   - Not: puruz 33/33b yeni ay gecesi (9 Ara 00.40, yeni ay 03.52) eski ve yeni kodda birlikte düştü. Neden testin kartında çekiliş anının olmaması: anı olmayan eski kayıtlar kural gereği yeni ay gününde yeni döngüye sayılıyor. Gerçek kartlar anı taşıyor, uygulamada sorun yok; testin kartı gerçek biçime getirildi.
   - Genel tarama botu 14 kombinasyonda 0 bulgu; uç durum taraması 0 bulgu (ikisi de son kez 9 Ara 00.00 TR, `5f6e184` üzerinde).
   - Yaz saati ve saat dilimi eskime turu (21.45): Berlin ileri alınma gecesinde 7 ekran, New York geri alınma gecesinde 7+3 ekran güncel. Los Angeles gece yarısında 22 ekranın hepsinde gün doğru değişti.
@@ -163,6 +163,12 @@
   - Test: K25f; kullanıcı çiziminde odak taşınmıyor, eski kodda düşüyor.
 - **Açık telefon menüsü:** menü açıkken kendiliğinden çizim menüdeki odağı düşürüyordu. Artık menü açıkken çizim bekliyor.
 - **Menü yüksekliği:** üst ve alt güvenli alan (çentik ve ana çubuk) da düşülüyor; uygulamadaki değerler de dahil. Cihazda doğrulanmadı.
+- **Codex kısa kontrolü (03.30; commit `be2dbeb`):** bulgular kapanmış.
+  - Kalan tek gerçek açık: ana sayfada gece yarısı ya da öbür sekme değişikliği açık telefon menüsünü yeniden çizebiliyordu. Artık açık menü her ekranda bekletiyor. Test: K25f (eski kodda düşüyor).
+  - Bilinen sınırlar, güvenli taraf (odak geri gelmez ama yanlış yere de gitmez):
+    - öbür sekme yenilemesi (eşzamansız yol) ve Ay Takvimi'nin kendi yoklaması,
+    - aynı kimliği taşıyan birden çok düğme (ör. okuma değerlendirme düğmeleri).
+  - Kart Atlası'nda pencere kapanınca odağın açan karta dönmemesi bu geceden önce de vardı; dokunmadım.
 
 ### 4. Misafir verisi ve astroloji regresyon turu (gerçek düğmelerle, uydurma veri)
 - **Kart ve Türkçe not:** günün kartı çekildi, ğüşıöç İĞÜŞÖÇ, tırnak ve 🌙 içeren not kaydedildi. Beklenen 1 kayıt ve not aynen; görülen de bu.
@@ -199,7 +205,7 @@
   - Yapay zekâ sohbeti ve astrolog görüşmesi: kapsam dışı. Gizlilik ve maliyet nedeniyle önerilmiyor.
 
 ## Çalıştırılan testler
-- Son durum: 17 test dosyası tek tek, 367/367 geçti (`af73b5c`). Codex'in 3 turundaki her düzeltmenin testi eski kodda düşüp yenide geçiyor.
+- Son durum: 17 test dosyası tek tek, 367/367 geçti (`be2dbeb`). Codex'in 3 turundaki her düzeltmenin testi eski kodda düşüp yenide geçiyor.
 - Daha önce: 16 dosya, 357/357 geçti (Codex düzeltmelerinden önce).
 - Codex düzeltmelerinden sonra: canli 3/3, kapanis K14/K15/K17/K17b/K21, neden 18/18, dongu misafir-sil (eski ve yeni kod aynı sürede).
 - Tam `npm test` (3 dosya paralel): bu makinede bu gece süre sınırlarına takılıyor. Bunun nedeni RAM: 6,5 GB, ~7 GB takas kullanımda.
@@ -248,7 +254,7 @@
 
 ## ChatGPT'ye ikinci göz için kopyala
 ```
-Ay Atlası — gece dalı: claude/ay-atlasi-gece-2026-12-08 (başlangıç 4ae1241, son kod commit'i af73b5c)
+Ay Atlası — gece dalı: claude/ay-atlasi-gece-2026-12-08 (başlangıç 4ae1241, son kod commit'i be2dbeb)
 Değişen yerler:
 - touches.js, story.js: İki Yol paylaşımında A/B yol adları hiç yazılmaz.
 - today.js: window.AyLive canlı ekran kuyruğu, 5 sn yoklama, holdView (açık bölüm/kaydırma),
