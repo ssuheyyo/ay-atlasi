@@ -10,12 +10,13 @@
   - Gece yarısı karttan "Notuma dön"de açılan taslağın kaybolmaması (eskiden beri vardı).
   - Gece yarısından sonra eski paneldeki ruh hâlinin yeni güne yazılmaması; Takvimim'in ay değişiminde seçili ayda kalması; Ay Defteri arşiv tarihinin batı saat dilimlerinde doğru olması (üçü de eskiden beri vardı).
   - Mektup taslağındaki geçmiş tarihin sessizce 3 ay sonraya kaymaması; aramanın kişisel kayıtları yazıldığı gibi bulması; okuma favori filtresinin "Bütün okumaları göster"le kalkması (üçü de eskiden beri vardı).
+  - "Doğum saatimi bilmiyorum" kutusunun doğum saatini bozmaması; şehir değişip koordinat eski kalınca kaydın reddedilmesi; burç yorumunun profille güncellenmesi; haritası olmayan kullanıcının eklediği kişiyi düzenleyip silebilmesi (dördü de eskiden beri vardı).
   - Telefonda menünün Safari çubuğunun altında kalmaması; yedek bildiriminin dürüst metni.
 - **Nasıl doğrulandı:**
-  - 17 test dosyası tek tek: 373/373.
+  - 17 test dosyası tek tek: 377/377.
   - Genel tarama ve uç durum taraması: 0 bulgu.
   - Eskime sondaları: gece yarısı, yaz saati, yeni ay, dolunay, gündönümü, yılbaşı; 22 ekran.
-  - Codex 12 tur salt-okur inceledi; her düzeltmenin testi eski kodda düşüp yenide geçiyor.
+  - Codex 13 tur salt-okur inceledi; her düzeltmenin testi eski kodda düşüp yenide geçiyor.
 - **Doğrulanmadı:** gerçek iPhone, native bildirimler, canlı hesapla eşitleme, Android paylaşım iptali.
 - **Sıradaki 3 adım:**
   1. Dalı push et. Telefona derleyeceksen proje klasöründe `npx cap sync`; eldeki APK eski.
@@ -23,11 +24,11 @@
   3. Zamanlanmış görev "Ay Atlası gece görevi: Claude düşerse devral"ı sil. Bekçi 10.00'da kendiliğinden duruyor.
 
 ## Şu anki durum (her turda güncellenir)
-- **Son kod commit'i:** `aab7e8e` (arama: Codex kontrolünden ek düzeltme). Rapor commit'leri bunun üstünde.
-- **Push bekleyen:** `1a13287` sonrası commit'ler (`08c845d`, `4077815`, `5f6e184`, `613daf3`, `b784088`, `6300be8`, `22de794`, `af73b5c`, `be2dbeb`, `2b6a2ab`, `b5395ae`, `01f2ad2`, `aab7e8e` ve rapor commit'leri) yalnız yerelde. Bu terminalde GitHub kimliği yok; GitHub Desktop'tan bu dalı push etmen yeterli.
+- **Son kod commit'i:** `cef6cae` (profil akışı: doğum saati, şehir koordinatı, burç yorumu, kişi düzenleme). Rapor commit'leri bunun üstünde.
+- **Push bekleyen:** `1a13287` sonrası commit'ler (`08c845d`, `4077815`, `5f6e184`, `613daf3`, `b784088`, `6300be8`, `22de794`, `af73b5c`, `be2dbeb`, `2b6a2ab`, `b5395ae`, `01f2ad2`, `aab7e8e`, `cef6cae` ve rapor commit'leri) yalnız yerelde. Bu terminalde GitHub kimliği yok; GitHub Desktop'tan bu dalı push etmen yeterli.
 - **Push:** dal GitHub'da (8 Ara 21.40 TR'de doğrulandı: uzaktaki dal `1a13287`, `main` hâlâ `4ae1241`; yayın tetiklenmedi). Dal linki: https://github.com/ssuheyyo/ay-atlasi/tree/claude/ay-atlasi-gece-2026-12-08
 - **Geçen testler:**
-  - 17 test dosyası tek tek çalıştırıldı, hepsi geçti: 373/373 (9 Ara 06.50 TR, `aab7e8e` üzerinde).
+  - 17 test dosyası tek tek çalıştırıldı, hepsi geçti: 377/377 (9 Ara 07.20 TR, `cef6cae` üzerinde).
   - Not: puruz 33/33b yeni ay gecesi (9 Ara 00.40, yeni ay 03.52) eski ve yeni kodda birlikte düştü. Neden testin kartında çekiliş anının olmaması: anı olmayan eski kayıtlar kural gereği yeni ay gününde yeni döngüye sayılıyor. Gerçek kartlar anı taşıyor, uygulamada sorun yok; testin kartı gerçek biçime getirildi.
   - Genel tarama botu 14 kombinasyonda 0 bulgu; uç durum taraması 0 bulgu; misafir turu 8/8 (üçü de son kez 9 Ara 04.00–04.35 TR, `be2dbeb` üzerinde).
   - Yaz saati ve saat dilimi eskime turu (21.45): Berlin ileri alınma gecesinde 7 ekran, New York geri alınma gecesinde 7+3 ekran güncel. Los Angeles gece yarısında 22 ekranın hepsinde gün doğru değişti.
@@ -226,6 +227,15 @@
   - Aramadan Ay Defteri'ne gidince açılan evre, listeden farklı bir sorguyla seçiliyordu. Aynı sorguya bağlandı. Bunun ayrı bir testi yok.
   - "Vazgeç'ten sonra eski taslak kalabilir" bulgusu tarayıcıda oluşmadı: geri yüklemeden hemen sonra taslak boş tarihle yeniden yazılıyor ve Vazgeç onu siliyor. Kod değiştirilmedi; K29a bu adımı koruyor.
 
+### 3m. Codex bağımsız denetim: profil ve kişisel hesaplar (9 Ara 06.50; commit `cef6cae`)
+- Kapsam: doğum bilgisi girişi, Doğum Haritası, İlişkiler, Sayılar, Burç Yorumları'nın profile bağlı kısmı.
+- 5 bulgu geldi. Dördü düzeltildi; dördü de bu geceden önce vardı.
+  1. **"Doğum saatimi bilmiyorum" kutusunu açıp kapatmak doğum saatini 12.00'ye çeviriyordu** (hesap doğruluğu). Senaryo: 08.15 kayıtlı, kutu işaretlenip kaldırılıyor, kaydediliyor; harita 12.00'ye göre çıkıyordu. Artık işaret kaldırılınca yazılı saat geri geliyor. Test: D8c (eski kodda düşüyor).
+  2. **Şehir adıyla birlikte yalnız saat dilimi değişince eski koordinatlarla kayda izin veriliyordu.** Berlin adı ve saat dilimi İzmir koordinatlarıyla kaydediliyor, yükselen yanlış çıkıyordu. Artık şehir adı değişip koordinatlar aynı kalınca saat dilimine bakılmadan kayıt reddediliyor. Test: D8b (eski kodda düşüyor).
+  3. **Profil değişince Burç Yorumları'nda otomatik seçilmiş burç eskide kalıyordu.** Elle seçilmemişse burç artık güncel profilden geliyor; elle seçilen burç korunuyor. Test: D8d (eski kodda düşüyor).
+  4. **Kendi doğum haritası olmayan kullanıcı eklediği kişiyi düzenleyemiyor ve silemiyordu.** Düğmeler yalnız ilişki raporunun içindeydi. Rapor yokken kişinin adı, "İlişki raporu için önce kendi doğum haritanı ekle." notu ve Düzenle / Bu kişiyi sil düğmeleri çıkıyor. Var olan sınıflar kullanıldı; görünüm değişmedi. Test: D8e (eski kodda düşüyor).
+- Düzeltilmeyen: **iki sekmede biri doğum profilini silerken öbürü eski formu kaydederse profil geri geliyor.** Yalnız aynı tarayıcıda iki sekmeyle oluşuyor.
+
 ### 4. Misafir verisi ve astroloji regresyon turu (gerçek düğmelerle, uydurma veri)
 - Son kodla (`be2dbeb`, 9 Ara 04.35) aynı tur yeniden koşuldu: 8/8 aynı sonuç, sayfa hatası yok.
 - **Kart ve Türkçe not:** günün kartı çekildi, ğüşıöç İĞÜŞÖÇ, tırnak ve 🌙 içeren not kaydedildi. Beklenen 1 kayıt ve not aynen; görülen de bu.
@@ -262,8 +272,8 @@
   - Yapay zekâ sohbeti ve astrolog görüşmesi: kapsam dışı. Gizlilik ve maliyet nedeniyle önerilmiyor.
 
 ## Çalıştırılan testler
-- Son durum: 17 test dosyası tek tek, 373/373 geçti (`aab7e8e`). Codex'in 3 turundaki her düzeltmenin testi eski kodda düşüp yenide geçiyor.
-- Gece boyunca her düzeltmeden sonra bütün dosyalar yeniden koşuldu: 357 → 359 → 361 → 363 → 365 → 366 → 367 → 370 → 373 (yeni testler eklendikçe).
+- Son durum: 17 test dosyası tek tek, 377/377 geçti (`cef6cae`). Codex'in 3 turundaki her düzeltmenin testi eski kodda düşüp yenide geçiyor.
+- Gece boyunca her düzeltmeden sonra bütün dosyalar yeniden koşuldu: 357 → 359 → 361 → 363 → 365 → 366 → 367 → 370 → 373 → 377 (yeni testler eklendikçe).
 - Tam `npm test` (3 dosya paralel): bu makinede bu gece süre sınırlarına takılıyor. Bunun nedeni RAM: 6,5 GB, ~7 GB takas kullanımda.
   - Aynı durum gece öncesi kodla da (`4ae1241`) görüldü: dongu 600 sn, kapanış 240 sn, puruz 400 sn.
   - Doğrulama bu yüzden dosya dosya yapıldı.
@@ -310,7 +320,7 @@
 
 ## ChatGPT'ye ikinci göz için kopyala
 ```
-Ay Atlası — gece dalı: claude/ay-atlasi-gece-2026-12-08 (başlangıç 4ae1241, son kod commit'i aab7e8e)
+Ay Atlası — gece dalı: claude/ay-atlasi-gece-2026-12-08 (başlangıç 4ae1241, son kod commit'i cef6cae)
 Değişen yerler:
 - touches.js, story.js: İki Yol paylaşımında A/B yol adları hiç yazılmaz.
 - today.js: window.AyLive canlı ekran kuyruğu, 5 sn yoklama, holdView (açık bölüm/kaydırma),
@@ -318,7 +328,7 @@ Değişen yerler:
 - timeatlas.js, sky-pro.js, astro-time.js, moment.js, moonbook.js, wheel.js: canlı anlar.
 - app.js, native.js, guest-claim.js: Ayarlar'da "Yedeği en son indirdiğin gün".
 - taslak.js: "Notuma dön" ile açılan eski gün taslağı sonraki çizimde değişmez.
-- Codex 12 tur salt-okur inceledi (her turun düzeltmeleri testli): kutuya özel yedek tarihi, saat geri alma, seçimde bekleme,
+- Codex 13 tur salt-okur inceledi (her turun düzeltmeleri testli): kutuya özel yedek tarihi, saat geri alma, seçimde bekleme,
   Android'de hedefsiz paylaşımda tarih yazılmaması (cihazda doğrulanmadı).
 Denenecek 3 senaryo (uydurma veri):
 1. Saat dilimi İstanbul, cihaz saati 20.03.2027 23:59, Zaman Atlası açık; 4 dk bekle →
