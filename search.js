@@ -57,12 +57,12 @@
     return out;
   }
 
+  // Tarot eşanlamlıları ("of coins" → "of pentacles", "3 of" → "three of", "the moon" → "moon") kişisel kayıtlarda uygulanmaz: onlar yazıldığı gibi aranır (Codex).
+  const qOf = (x, q) => x.id ? norm(q).trim().replace(/\s+/g, ' ') : query(q);
   let items = [], sel = 0;
   function results(q) {
     const nq = query(q); if (!nq) return [];
-    // Tarot eşanlamlıları ("of coins" → "of pentacles", "3 of" → "three of") yalnız kartlarda; kişisel kayıtlar yazıldığı gibi aranır (Codex).
-    const raw = norm(q).trim().replace(/\s+/g, ' ');
-    return items.map(x => ({ x, s: score(x.en !== undefined ? nq : raw, x.key, x.label, x.en) })).filter(r => r.s).sort((a, b) => b.s - a.s).slice(0, 30).map(r => r.x);
+    return items.map(x => ({ x, s: score(qOf(x, q), x.key, x.label, x.en) })).filter(r => r.s).sort((a, b) => b.s - a.s).slice(0, 30).map(r => r.x);
   }
   function paint(q) {
     const box = document.querySelector('#searchModal .sr-list'); if (!box) return;
@@ -78,7 +78,7 @@
   function go(x) {
     // Arama açıkken eşitleme kaydı kaldırmış olabilir.
     if (x.id && !state.items.some(y => y.id === x.id && !y.deleted)) { refresh(); window.toast?.('Bu kayıt artık yok.'); return; }
-    const said = query(document.getElementById('srInput')?.value || '');
+    const said = qOf(x, document.getElementById('srInput')?.value || '');
     close();
     if (x.go.card) window.AyGo('library', { card: x.go.card });
     else if (x.go.guide) window.AyGo('academy', { t: 'guides', g: x.go.guide });
