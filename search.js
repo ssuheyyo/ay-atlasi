@@ -121,6 +121,6 @@
     b.addEventListener('click', open);
     tools.prepend(b);
   }
-  document.addEventListener('keydown', ev => { if (ev.key === '/' && !/input|textarea|select/i.test(document.activeElement?.tagName || '')) { ev.preventDefault(); open(); } });
+  document.addEventListener('keydown', ev => { if (ev.key === '/' && !document.getElementById('authGate') && !/input|textarea|select/i.test(document.activeElement?.tagName || '')) { ev.preventDefault(); open(); } });
   window.AySearch = { open, norm, cards, cardEn, find: q => { items = index(); return results(q); } };
 })();

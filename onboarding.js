@@ -43,10 +43,10 @@ ${isNative ? `<label class="motion-setting"><input id="obRemind" type="checkbox"
     document.body.appendChild(m);
     paint();
   }
-  function paint() {
+  function paint(hit) {
     const m = document.getElementById('onboard'); if (!m) return;
     // İleri/Geri/tema içeriği yeniden yazar: odak içerideyse aynı düğmeye (yoksa adımın ilk öğesine) geri verilir; sayfanın başına düşmez.
-    const a = document.activeElement, had = m.contains(a), sel = had && a.dataset?.obTheme ? `[data-ob-theme="${CSS.escape(a.dataset.obTheme)}"]` : had && a.dataset?.ob ? `[data-ob="${CSS.escape(a.dataset.ob)}"]` : null;
+    const a = hit && (!m.contains(document.activeElement) || document.activeElement === document.body) ? hit : document.activeElement, had = m.contains(a), sel = had && a.dataset?.obTheme ? `[data-ob-theme="${CSS.escape(a.dataset.obTheme)}"]` : had && a.dataset?.ob ? `[data-ob="${CSS.escape(a.dataset.ob)}"]` : null;
     m.querySelector('.ob-dots').innerHTML = [0, 1, 2, 3].map(i => `<span class="${i === step ? 'on' : ''}"></span>`).join('');
     m.querySelector('.ob-body').innerHTML = stepHtml();
     if (had && !m.contains(document.activeElement)) (sel && m.querySelector(sel) || m.querySelector('.ob-body input, .ob-body button'))?.focus({ preventScroll: true });
@@ -79,15 +79,15 @@ ${isNative ? `<label class="motion-setting"><input id="obRemind" type="checkbox"
     const th = ev.target.closest('[data-ob-theme]');
     if (th) {
       const { settings } = await window.localApi('settings', { theme: th.dataset.obTheme });
-      state.settings = settings; applyTheme(); paint(); return;
+      state.settings = settings; applyTheme(); paint(th); return;
     }
     const b = ev.target.closest('[data-ob]');
     if (!b) return;
     const name = document.getElementById('obName');
     if (name) draft.name = b.dataset.ob === 'skip' ? '' : name.value; // ad adımında "Atla": yazılan ad kaydedilmez (Codex)
     const a = b.dataset.ob;
-    if (a === 'next' || a === 'skip') { if (step < 3) { step++; paint(); } else finish(); }
-    else if (a === 'back') { step = Math.max(0, step - 1); paint(); }
+    if (a === 'next' || a === 'skip') { if (step < 3) { step++; paint(b); } else finish(); }
+    else if (a === 'back') { step = Math.max(0, step - 1); paint(b); }
     else if (a === 'natal') pause();
     else if (a === 'finish') finish();
   });
