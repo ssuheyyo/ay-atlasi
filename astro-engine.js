@@ -217,7 +217,8 @@ ${mids.length ? `<div class="card pad"><h2 class="card-title">◎ Orta noktalar<
   document.addEventListener('change', ev => {
     if (ev.target.id !== 'unknownTime') return;
     const t = document.getElementById('birthForm')?.elements.time;
-    if (t && ev.target.checked) t.value = '12:00';
+    // İşaret kaldırılınca yazılı saat geri gelir; açıp kapatmak saati 12.00'ye çevirmez (Codex).
+    if (t && ev.target.checked) { t.dataset.was = t.value; t.value = '12:00'; } else if (t && t.dataset.was !== undefined) { t.value = t.dataset.was; delete t.dataset.was; }
   });
   if (typeof render === 'function') {
     const base = render;

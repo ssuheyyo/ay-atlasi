@@ -160,7 +160,7 @@ ${window.AyWheel ? `<div class="card pad"><h2 class="card-title">◎ Çift çark
 <div class="card pad rl-people"><div class="atlas-filters">${list.map(p => `<button class="mini-btn ${p.id === picked ? 'active' : ''}" data-rl-person="${e(p.id)}">${(TYPES[p.data.rel] || TYPES.arkadas)[0]} ${e(p.data.name)}</button>`).join('')}<button class="soft-btn" data-rl-add>+ Kişi ekle</button></div>
 ${!me ? '<p class="hint">Karşılaştırma için önce kendi doğum haritanı ekle. <button class="link-btn" data-nav="natal">Doğum haritam ↗</button></p>' : !list.length ? '<p class="hint">Henüz kimseyi eklemedin. Partnerini, bir arkadaşını ya da aile üyeni ekleyerek başlayabilirsin.</p>' : ''}</div>
 ${adding ? form() : ''}
-${sel && me ? report(me, sel) : ''}
+${sel && me ? report(me, sel) : sel ? `<div class="card pad rl-head"><h2 class="card-title">${e(sel.data.name)}</h2><p class="hint">İlişki raporu için önce kendi doğum haritanı ekle.</p><button class="link-btn" data-rl-edit="${e(sel.id)}">Düzenle</button> <button class="link-btn" data-rl-delete="${e(sel.id)}">Bu kişiyi sil</button></div>` : ''}
 <div class="card pad rl-pair"><h2 class="card-title">☉ Burç uyumu</h2><p class="hint">Doğum bilgisi olmadan, iki Güneş burcu arasındaki ilişki.</p>
 <div class="rl-pair-ctl"><select id="rlA" aria-label="Birinci burç">${signs.map((s, i) => `<option value="${i}" ${i === pairA ? 'selected' : ''}>${s[1]} ${e(s[0])}</option>`).join('')}</select><span>✦</span><select id="rlB" aria-label="İkinci burç">${signs.map((s, i) => `<option value="${i}" ${i === pairB ? 'selected' : ''}>${s[1]} ${e(s[0])}</option>`).join('')}</select></div></div>
 ${signPair(pairA, pairB)}`;

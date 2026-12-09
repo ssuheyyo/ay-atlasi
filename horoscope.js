@@ -217,13 +217,13 @@ ${Y.ecl.length ? `<h3 class="ap-sub">◉ Tutulmalar</h3>${Y.ecl.map(x => { const
 ${!Y.retro ? '<h3 class="ap-sub">℞ Merkür retroları</h3><p class="hint">Retro tarihleri şu an alınamadı. Sayfayı yenileyince tekrar denenir.</p>' : Y.retro.length ? `<h3 class="ap-sub">℞ Merkür retroları</h3><div class="hs-keys">${Y.retro.map(r => `<div><small>${e(signs[r.sign][0].toLocaleUpperCase('tr-TR'))} · ${hOf(r.sign) + 1}. EV</small><b>${e(dshort(r.from))} – ${e(dshort(r.to))}</b><span>${e(low(houseTopics[hOf(r.sign)]))} alanında gözden geçirme</span></div>`).join('')}</div><p class="hint">Merkür retrolarında yeni sözleşme ve büyük alımları ertelemek, yarım kalan işleri bitirmek geleneksel öneridir.</p>` : ''}`;
   }
 
-  let active = null, tab = 'day';
+  let active = null, tab = 'day', auto = true; // auto: burç elle seçilmedi, profilden (yoksa bugünkü Güneş'ten) gelir; profil değişince güncellenir (Codex)
   function renderHoroscope() {
     const prof = typeof profileItem === 'function' ? profileItem() : null;
     let mine = null, mines = []; // saati bilinmeyen doğumda Güneş o gün burç değiştirdiyse iki rozet
     let myAsc = null;
     if (prof) { try { const ch = buildChart(prof.data); mines = signsOf(ch.points[0]); mine = mines[0]; if (!prof.data.unknownTime) myAsc = signIndex(ch.asc); } catch (_) {} }
-    if (active === null) active = mine ?? signIndex(skyAt(new Date())[0].lon);
+    if (active === null || auto) active = mine ?? signIndex(skyAt(new Date())[0].lon);
     const s = signs[active];
     const TABS = [['day', 'Bugün'], ['personal', '✦ Sana özel'], ['week', 'Bu hafta'], ['month', 'Bu ay'], ['year', `${hYear()} yılı`], ['profile', 'Burç profili']];
     const body = tab === 'week' ? weekView(active, s) : tab === 'month' ? monthView(active, s) : tab === 'profile' ? profileView(active, s) : tab === 'year' ? yearView(active, s) : tab === 'personal' ? (window.AyPersonalReport ? window.AyPersonalReport() : '') : dayView(active, s);
@@ -273,16 +273,16 @@ ${body}
   }
 
   document.addEventListener('click', ev => {
-    const s = ev.target.closest('[data-hs-sign]'); if (s) { active = +s.dataset.hsSign; render(); return; }
+    const s = ev.target.closest('[data-hs-sign]'); if (s) { active = +s.dataset.hsSign; auto = false; render(); return; }
     const t = ev.target.closest('[data-hs-tab]'); if (t) { tab = t.dataset.hsTab; render(); }
   });
   document.addEventListener('change', ev => { if (ev.target.id === 'numDate') { numDate = ev.target.value; render(); } });
 
   window.AY_PLACE = Object.assign(window.AY_PLACE || {}, { horoscope: {
-    get: () => ({ a: active, t: tab }),
-    set: v => { if (signs[v?.a]) active = v.a; if (v?.t) tab = v.t; else if (v && tab === 'personal') tab = 'day'; }
+    get: () => ({ a: auto ? null : active, t: tab }),
+    set: v => { if (signs[v?.a]) { active = v.a; auto = false; } else if (v && v.a === null) auto = true; if (v?.t) tab = v.t; else if (v && tab === 'personal') tab = 'day'; }
   } });
-  window.AyHoroscopeSign = i => { active = i; if (tab === 'personal') tab = 'day'; };
+  window.AyHoroscopeSign = i => { active = i; auto = false; if (tab === 'personal') tab = 'day'; };
   window.AY_VIEWS = Object.assign(window.AY_VIEWS || {}, { horoscope: renderHoroscope, numbers: renderNumbers });
   if (typeof navItems !== 'undefined') {
     if (!navItems.some(x => x[0] === 'horoscope')) navItems.splice(1, 0, ['horoscope', '♈', 'Burç yorumları']);
