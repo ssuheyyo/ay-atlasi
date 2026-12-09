@@ -27,7 +27,7 @@
 - **Geçen testler:**
   - 17 test dosyası tek tek çalıştırıldı, hepsi geçti: 367/367 (9 Ara 03.55 TR, `be2dbeb` üzerinde).
   - Not: puruz 33/33b yeni ay gecesi (9 Ara 00.40, yeni ay 03.52) eski ve yeni kodda birlikte düştü. Neden testin kartında çekiliş anının olmaması: anı olmayan eski kayıtlar kural gereği yeni ay gününde yeni döngüye sayılıyor. Gerçek kartlar anı taşıyor, uygulamada sorun yok; testin kartı gerçek biçime getirildi.
-  - Genel tarama botu 14 kombinasyonda 0 bulgu; uç durum taraması 0 bulgu (ikisi de son kez 9 Ara 00.00 TR, `5f6e184` üzerinde).
+  - Genel tarama botu 14 kombinasyonda 0 bulgu; uç durum taraması 0 bulgu; misafir turu 8/8 (üçü de son kez 9 Ara 04.00–04.35 TR, `be2dbeb` üzerinde).
   - Yaz saati ve saat dilimi eskime turu (21.45): Berlin ileri alınma gecesinde 7 ekran, New York geri alınma gecesinde 7+3 ekran güncel. Los Angeles gece yarısında 22 ekranın hepsinde gün doğru değişti.
 - **Açık kalan iş:** telefon paketleri (`ios/`, `android/`) ve eldeki `AyAtlasi-test.apk` eski web dosyalarını taşıyor.
 - **Sıradaki tek adım:** telefona derlemeden önce proje klasöründe `npx cap sync`.
@@ -190,6 +190,7 @@
   - Kart Atlası'nda pencere kapanınca odağın açan karta dönmemesi bu geceden önce de vardı; dokunmadım.
 
 ### 4. Misafir verisi ve astroloji regresyon turu (gerçek düğmelerle, uydurma veri)
+- Son kodla (`be2dbeb`, 9 Ara 04.35) aynı tur yeniden koşuldu: 8/8 aynı sonuç, sayfa hatası yok.
 - **Kart ve Türkçe not:** günün kartı çekildi, ğüşıöç İĞÜŞÖÇ, tırnak ve 🌙 içeren not kaydedildi. Beklenen 1 kayıt ve not aynen; görülen de bu.
 - **Kapat-aç:** kart ve not aynı, not alanı dolu.
 - **Yedeği indir:** beklenen `ay-atlasi-yedek-2026-12-08.json`, içinde 1 kart ve not aynen; görülen de bu.
