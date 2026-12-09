@@ -33,7 +33,7 @@
   - 17 test dosyası tek tek çalıştırıldı, hepsi geçti: 379/379 (9 Ara 09.27 TR, `517eda6` üzerinde).
   - Not: puruz 33/33b yeni ay gecesi (9 Ara 00.40, yeni ay 03.52) eski ve yeni kodda birlikte düştü. Neden testin kartında çekiliş anının olmaması: anı olmayan eski kayıtlar kural gereği yeni ay gününde yeni döngüye sayılıyor. Gerçek kartlar anı taşıyor, uygulamada sorun yok; testin kartı gerçek biçime getirildi.
   - Misafir turu 8/8 son kodla (`517eda6`, 09.28). Betik kapanışta geçici tarayıcı klasörünü silerken hata verdi (tarayıcı henüz kapanmamıştı); uygulamayla ilgisi yok.
-  - Genel tarama botu 14 kombinasyonda 0 bulgu (`85f891c`, 08.50).
+  - Genel tarama botu 14 kombinasyonda 0 bulgu (son kodla `517eda6`, 09.38).
   - Uç durum taraması 14 kombinasyonda 0 bulgu (`266ca8d`, 07.55; sonraki tek değişiklik `physical.js`'te 1 satır).
   - Yaz saati ve saat dilimi eskime turu (21.45): Berlin ileri alınma gecesinde 7 ekran, New York geri alınma gecesinde 7+3 ekran güncel. Los Angeles gece yarısında 22 ekranın hepsinde gün doğru değişti.
 - **Açık kalan iş:** telefon paketleri (`ios/`, `android/`) ve eldeki `AyAtlasi-test.apk` eski web dosyalarını taşıyor.
