@@ -11,7 +11,7 @@
   const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const WD = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
   const PH_NAME = { '●': 'yeni ay', '◐': 'ilk dördün', '○': 'dolunay', '◑': 'son dördün' };
-  let monthOffset = 0, picked = null, pickedId = null;
+  let monthOffset = 0, picked = null, pickedId = null, base = null; // base: monthOffset'in hangi aya göre olduğu (YYYY-AA)
 
   function phasesInMonth(y, m) {
     // Ay'ın dört ana evresinin bu aydaki günleri
@@ -29,6 +29,10 @@
 
   function renderCalendar() {
     const now = new Date();
+    // Ekran açıkken ay değişirse (31 Aralık → 1 Ocak), seçili gün ya da gezilen ay kendi ızgarasıyla kalır (Codex).
+    const key = iso(now).slice(0, 7);
+    if (base && base !== key && (picked || monthOffset)) { const [y0, m0] = base.split('-').map(Number), [y1, m1] = key.split('-').map(Number); monthOffset = Math.min(0, monthOffset - ((y1 - y0) * 12 + m1 - m0)); }
+    base = key;
     const first = new Date(now.getFullYear(), now.getMonth() + monthOffset, 1);
     const y = first.getFullYear(), m = first.getMonth();
     const days = new Date(y, m + 1, 0).getDate();

@@ -55,7 +55,7 @@
   <div class="today-moon" style="--illum:${ph.illumination}" aria-hidden="true"><span></span></div>
 </div>
 <div class="today-mood"><span class="today-label">Bugün nasılsın?</span>
-  <div class="mood-row" role="group" aria-label="Ruh hâli">${MOODS.map(([k, g, l, c]) => `<button class="mood-btn ${mood === k ? 'active' : ''}" data-mood="${k}" style="--mc:${c}" aria-pressed="${mood === k}" aria-label="Ruh hâli: ${l}"><span>${g}</span><small>${l}</small></button>`).join('')}</div>
+  <div class="mood-row" role="group" aria-label="Ruh hâli" data-day="${today()}">${MOODS.map(([k, g, l, c]) => `<button class="mood-btn ${mood === k ? 'active' : ''}" data-mood="${k}" style="--mc:${c}" aria-pressed="${mood === k}" aria-label="Ruh hâli: ${l}"><span>${g}</span><small>${l}</small></button>`).join('')}</div>
 </div>
 <div class="today-actions">
   ${card ? `<button class="today-action" data-open-card="${e(card.id)}"><img src="${e(card.image)}" alt=""><b>Günün kartı</b><small>${e(card.name)}</small></button>`
@@ -83,6 +83,9 @@
   document.addEventListener('click', async event => {
     const b = event.target.closest('[data-mood]');
     if (!b) return;
+    // Panel eski günü gösterirken (gece yarısı geçti, kaydedilmemiş not çizimi bekletiyor) dokunulursa yeni güne kayıt yazılmaz; panel yerinde yenilenir (Codex).
+    const day = b.closest('.mood-row')?.dataset.day;
+    if (day && day !== today()) { const old = b.closest('.today-panel'), d = document.createElement('div'); d.innerHTML = panelHtml = panel(); if (old && d.firstElementChild) old.replaceWith(d.firstElementChild); toast('Gün değişti; bugünün ruh hâlini seç.'); return; }
     const cur = moodToday();
     const k = b.dataset.mood;
     if (cur?.data.mood === k) { await remove(cur.id); return; }
