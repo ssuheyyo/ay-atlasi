@@ -214,11 +214,14 @@ ${mids.length ? `<div class="card pad"><h2 class="card-title">◎ Orta noktalar<
     const prof = typeof profileItem === 'function' ? profileItem()?.data : null;
     time?.closest('.form-field')?.insertAdjacentHTML('beforeend', `<label class="ae-unknown"><input type="checkbox" id="unknownTime" name="unknownTime" ${prof?.unknownTime ? 'checked' : ''}> Doğum saatimi bilmiyorum</label>`);
   }
+  let wasTime = null;
   document.addEventListener('change', ev => {
     if (ev.target.id !== 'unknownTime') return;
     const t = document.getElementById('birthForm')?.elements.time;
-    // İşaret kaldırılınca yazılı saat geri gelir; açıp kapatmak saati 12.00'ye çevirmez (Codex).
-    if (t && ev.target.checked) { t.dataset.was = t.value; t.value = '12:00'; } else if (t && t.dataset.was !== undefined) { t.value = t.dataset.was; delete t.dataset.was; }
+    // İşaret kaldırılınca yazılı saat geri gelir; açıp kapatmak saati 12.00'ye çevirmez. Saat formun dışında tutulur (arka plan yeniden çizimi formu yeniler).
+    // Geri getirecek saat yoksa (profil zaten saatsiz kayıtlı) alan boş açılır: 12.00 yer tutucusu gerçek saat diye kaydedilmez (Codex).
+    if (!t) return; const who = typeof profileItem === 'function' ? profileItem()?.id || '' : '';
+    if (ev.target.checked) { wasTime = { v: t.value, who }; t.value = '12:00'; } else { t.value = wasTime && wasTime.who === who ? wasTime.v : ''; wasTime = null; }
   });
   if (typeof render === 'function') {
     const base = render;
