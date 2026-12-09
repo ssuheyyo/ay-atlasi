@@ -43,7 +43,8 @@
   const fields = f => [...f.querySelectorAll('textarea, input')].filter(x => x.name || x.id);
   const idOf = x => x.name || x.id;
   const values = f => Object.fromEntries(fields(f).map(x => [idOf(x), x.value]));
-  const fill = (f, v) => fields(f).forEach(x => { const t = v[idOf(x)]; if (typeof t !== 'string') return; if (x.type === 'date' && x.min && t < x.min) return; x.value = t; });
+  // Taslaktaki tarih artık geçmişse (ör. mektubun açılış günü dün kaldı) varsayılan tarihe sessizce dönülmez: alan boşalır, kullanıcı yeni gün seçer (Codex).
+  const fill = (f, v) => { let gone = false; fields(f).forEach(x => { const t = v[idOf(x)]; if (typeof t !== 'string') return; if (x.type === 'date' && x.min && t && t < x.min) { x.value = ''; gone = true; return; } x.value = t; }); if (gone && typeof toast === 'function') toast('Taslaktaki tarih geçmişte kaldı; yeni bir gün seç.'); };
 
   function keep(f) {
     const d = f.taslak; if (!d) return;

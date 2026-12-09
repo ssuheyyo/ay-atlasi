@@ -45,7 +45,7 @@ ${showCol ? `<div class="ts-col">${deck.map(c => `<button class="ts-c ${seen.has
     });
   }
   document.addEventListener('click', async ev => {
-    if (ev.target.closest('[data-ts-all]')) { cardF = null; render(); document.querySelector('.readings-grid')?.scrollIntoView({ block: 'start' }); return; }
+    if (ev.target.closest('[data-ts-all]')) { cardF = null; onlyFav = false; render(); document.querySelector('.readings-grid')?.scrollIntoView({ block: 'start' }); return; }
     const cr = ev.target.closest('[data-card-reads]'); if (cr) { window.AyGo('readings', { card: cr.dataset.cardReads }); return; }
     if (ev.target.closest('[data-ts-col]')) { showCol = !showCol; render(); return; }
     const f = ev.target.closest('[data-ts-fav]');

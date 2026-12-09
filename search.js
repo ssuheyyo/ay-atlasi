@@ -60,7 +60,9 @@
   let items = [], sel = 0;
   function results(q) {
     const nq = query(q); if (!nq) return [];
-    return items.map(x => ({ x, s: score(nq, x.key, x.label, x.en) })).filter(r => r.s).sort((a, b) => b.s - a.s).slice(0, 30).map(r => r.x);
+    // Tarot eşanlamlıları ("of coins" → "of pentacles", "3 of" → "three of") yalnız kartlarda; kişisel kayıtlar yazıldığı gibi aranır (Codex).
+    const raw = norm(q).trim().replace(/\s+/g, ' ');
+    return items.map(x => ({ x, s: score(x.en !== undefined ? nq : raw, x.key, x.label, x.en) })).filter(r => r.s).sort((a, b) => b.s - a.s).slice(0, 30).map(r => r.x);
   }
   function paint(q) {
     const box = document.querySelector('#searchModal .sr-list'); if (!box) return;
