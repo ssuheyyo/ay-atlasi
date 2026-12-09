@@ -276,7 +276,7 @@
   - Yapay zekâ sohbeti ve astrolog görüşmesi: kapsam dışı. Gizlilik ve maliyet nedeniyle önerilmiyor.
 
 ## Çalıştırılan testler
-- Son durum: 17 test dosyası tek tek, 377/377 geçti (`266ca8d`). Codex'in 3 turundaki her düzeltmenin testi eski kodda düşüp yenide geçiyor.
+- Son durum: 17 test dosyası tek tek, 377/377 geçti (`266ca8d`). Codex turlarındaki her düzeltmenin testi eski kodda düşüp yenide geçiyor.
 - Gece boyunca her düzeltmeden sonra bütün dosyalar yeniden koşuldu: 357 → 359 → 361 → 363 → 365 → 366 → 367 → 370 → 373 → 377 (yeni testler eklendikçe).
 - Tam `npm test` (3 dosya paralel): bu makinede bu gece süre sınırlarına takılıyor. Bunun nedeni RAM: 6,5 GB, ~7 GB takas kullanımda.
   - Aynı durum gece öncesi kodla da (`4ae1241`) görüldü: dongu 600 sn, kapanış 240 sn, puruz 400 sn.
@@ -303,6 +303,7 @@
 - Gerçek iPhone (Safari ve uygulama), native bildirimler, canlı hesapla iki cihaz eşitlemesi: bu gece doğrulanmadı.
 - Android paylaş menüsü: arka plana alınıp kapatılan menüde tarih artık yazılmıyor (hedef boşsa). Cihazda doğrulanmadı; ters yönde gerçek kayıtta tarih eksik kalabilir (güvenli taraf).
 - Push: bu terminalde GitHub kimliği yok. `1a13287`'ye kadarını sen push ettin; sonrakiler yerelde bekliyor.
+- Android'de saat dilimi değişince mektup bildirimi bir gün erken çalabilir (Codex buldu, düzeltilmedi). Mektup doğru günde açılıyor; yalnız hatırlatma erken gelebilir. Düzeltmesi küçük ama yerel bildirimi cihazda doğrulayamadığım için yapmadım.
 - **Safari'nin 7 gün kuralı (risk, kod değişmedi):** Safari, bir siteye 7 gün girilmezse o sitenin tarayıcıda tuttuğu verileri silebiliyor (WebKit'in izleme önleme kuralı). Misafir kayıtları da buna dahil.
   - Telefon uygulaması (Capacitor) bundan etkilenmiyor.
   - **Düzeltme (Codex iPhone turu):** önceki sürümde "ana ekrana ekleyerek dene" yazmıştım, bu yanlıştı.
@@ -331,7 +332,10 @@ Değişen yerler:
   busy() (pencere, seçim, basılı parmak), saat geri alınınca yeniden kurulum.
 - timeatlas.js, sky-pro.js, astro-time.js, moment.js, moonbook.js, wheel.js: canlı anlar.
 - app.js, native.js, guest-claim.js: Ayarlar'da "Yedeği en son indirdiğin gün".
-- taslak.js: "Notuma dön" ile açılan eski gün taslağı sonraki çizimde değişmez.
+- taslak.js: "Notuma dön" ile açılan eski gün taslağı sonraki çizimde değişmez; geri yüklenen taslaktaki geçmiş tarih boşalır.
+- today.js (ruh hâli), calendar.js (sync/base), moonbook.js (arşiv etiketi): gece yarısı ve ay değişimi.
+- search.js (kişisel kayıtlarda ham sorgu), tarot-stats.js (favori filtresi).
+- astro-engine.js (saatsiz kutusu), mystic.js cityGuard, horoscope.js (auto burç), relations.js (haritasız kişi düzenleme).
 - Codex 14 tur salt-okur inceledi (her turun düzeltmeleri testli): kutuya özel yedek tarihi, saat geri alma, seçimde bekleme,
   Android'de hedefsiz paylaşımda tarih yazılmaması (cihazda doğrulanmadı).
 Denenecek 3 senaryo (uydurma veri):
@@ -346,4 +350,5 @@ Yanlış olabileceğinden şüphelendiklerim:
 - Odak geri verme yalnız kendiliğinden çizimlerde; kimliksiz öğede etiket+sınıf+sıra ile eşliyor.
 - Çok uzun süre açık kalan Gökyüzü ekranında 5 dakikalık tam çizimler pil tüketir mi (telefonda ölçülmedi).
 - holdView kaydırmayı "etiket + sınıf + sıra" ile eşliyor; aynı sınıflı iki tablo yer değiştirirse yanlış tabloya kaydırma verebilir.
+- calendar.js: monthOffset base ayına göre; ay geçişi sırasında geri tuşu kaydı ve oklar sync() ile düzeltiliyor. Başka bir yol (ör. arama) sync'ten önce monthOffset okursa bir ay kayabilir.
 ```
