@@ -14,7 +14,7 @@
   - Telefonda menünün Safari çubuğunun altında kalmaması; yedek bildiriminin dürüst metni.
 - **Nasıl doğrulandı:**
   - 17 test dosyası tek tek: 377/377.
-  - Genel tarama ve uç durum taraması: 0 bulgu.
+  - Genel tarama ve uç durum taraması: 0 bulgu; misafir turu 8/8 (son kodla, 08.05).
   - Eskime sondaları: gece yarısı, yaz saati, yeni ay, dolunay, gündönümü, yılbaşı; 22 ekran.
   - Codex 14 tur salt-okur inceledi; her düzeltmenin testi eski kodda düşüp yenide geçiyor.
 - **Doğrulanmadı:** gerçek iPhone, native bildirimler, canlı hesapla eşitleme, Android paylaşım iptali.
@@ -28,9 +28,9 @@
 - **Push bekleyen:** `1a13287` sonrası commit'ler (`08c845d`, `4077815`, `5f6e184`, `613daf3`, `b784088`, `6300be8`, `22de794`, `af73b5c`, `be2dbeb`, `2b6a2ab`, `b5395ae`, `01f2ad2`, `aab7e8e`, `cef6cae`, `266ca8d` ve rapor commit'leri) yalnız yerelde. Bu terminalde GitHub kimliği yok; GitHub Desktop'tan bu dalı push etmen yeterli.
 - **Push:** dal GitHub'da (8 Ara 21.40 TR'de doğrulandı: uzaktaki dal `1a13287`, `main` hâlâ `4ae1241`; yayın tetiklenmedi). Dal linki: https://github.com/ssuheyyo/ay-atlasi/tree/claude/ay-atlasi-gece-2026-12-08
 - **Geçen testler:**
-  - 17 test dosyası tek tek çalıştırıldı, hepsi geçti: 377/377 (9 Ara 07.45 TR, `266ca8d` üzerinde).
+  - 17 test dosyası tek tek çalıştırıldı, hepsi geçti: 377/377 (9 Ara 07.40 TR, `266ca8d` üzerinde).
   - Not: puruz 33/33b yeni ay gecesi (9 Ara 00.40, yeni ay 03.52) eski ve yeni kodda birlikte düştü. Neden testin kartında çekiliş anının olmaması: anı olmayan eski kayıtlar kural gereği yeni ay gününde yeni döngüye sayılıyor. Gerçek kartlar anı taşıyor, uygulamada sorun yok; testin kartı gerçek biçime getirildi.
-  - Genel tarama botu 14 kombinasyonda 0 bulgu; uç durum taraması 0 bulgu; misafir turu 8/8 (üçü de son kez 9 Ara 04.00–04.35 TR, `be2dbeb` üzerinde).
+  - Genel tarama botu 14 kombinasyonda 0 bulgu; uç durum taraması 14 kombinasyonda 0 bulgu; misafir turu 8/8 (üçü de son kez 9 Ara 07.45–08.05 TR, `266ca8d` üzerinde).
   - Yaz saati ve saat dilimi eskime turu (21.45): Berlin ileri alınma gecesinde 7 ekran, New York geri alınma gecesinde 7+3 ekran güncel. Los Angeles gece yarısında 22 ekranın hepsinde gün doğru değişti.
 - **Açık kalan iş:** telefon paketleri (`ios/`, `android/`) ve eldeki `AyAtlasi-test.apk` eski web dosyalarını taşıyor.
 - **Sıradaki tek adım:** telefona derlemeden önce proje klasöründe `npx cap sync`.
@@ -241,7 +241,7 @@
   - "`AyGo('horoscope', { sign })` burcu açmıyor." Uygulamada böyle bir çağrı yok; arama `{ a }` kullanıyor. Kod değiştirilmedi.
 
 ### 4. Misafir verisi ve astroloji regresyon turu (gerçek düğmelerle, uydurma veri)
-- Son kodla (`be2dbeb`, 9 Ara 04.35) aynı tur yeniden koşuldu: 8/8 aynı sonuç, sayfa hatası yok.
+- Son kodla aynı tur iki kez yeniden koşuldu (`be2dbeb` 9 Ara 04.35; `266ca8d` 08.05): ikisinde de 8/8, sayfa hatası yok.
 - **Kart ve Türkçe not:** günün kartı çekildi, ğüşıöç İĞÜŞÖÇ, tırnak ve 🌙 içeren not kaydedildi. Beklenen 1 kayıt ve not aynen; görülen de bu.
 - **Kapat-aç:** kart ve not aynı, not alanı dolu.
 - **Yedeği indir:** beklenen `ay-atlasi-yedek-2026-12-08.json`, içinde 1 kart ve not aynen; görülen de bu.
