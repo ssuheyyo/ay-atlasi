@@ -649,6 +649,8 @@ button.sym-link { background: none; border: 0; padding: 0; margin: 0; font: inhe
   .star-layer, .hero-orbit, .page-head-orbit, .tarot-card, .today-action { animation: none !important; transition: none !important; }
 }
 :focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+/* Giriş penceresi açılınca odak kodla misafir düğmesine verilir; bazı tarayıcılar bu ilk odakta halkayı çizmez. Burada her zaman görünür. */
+#authGate button:focus, #authGate a:focus { outline: 2px solid var(--gold); outline-offset: 3px; }
 .hint, .ap-dig, .ta-dates, .ev-text p { color: color-mix(in srgb, var(--muted) 85%, white); }
 .moment-card { margin-bottom: 18px; }
 .dr-item, .dr-tags { margin-bottom: 14px; } .dr-tags .active { background: var(--gold); color: var(--bg); }

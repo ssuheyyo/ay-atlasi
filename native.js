@@ -339,6 +339,7 @@
     gate.className = 'auth-gate';
     gate.setAttribute('role', 'dialog');
     gate.setAttribute('aria-label', 'Ay Atlası giriş');
+    gate.setAttribute('aria-modal', 'true');
     gate.innerHTML = gateHtml();
     // Olay devri (event delegation): tek dinleyici, data-gate özniteliğine bakar.
     gate.addEventListener('click', async event => {
@@ -357,6 +358,8 @@
       }
     });
     document.body.appendChild(gate);
+    // İlk tuşa basmadan odak pencerenin içinde ve görünür: misafir düğmesi (Enter ile seçilir). Tab/Shift+Tab içeride döner (a11y.js).
+    setTimeout(() => { if (gate.isConnected && !gate.contains(document.activeElement)) gate.querySelector('[data-gate="guest"]')?.focus({ preventScroll: true, focusVisible: true }); }, 0);
   }
 
   /* ---------------- Hesap silme ve yedek indirme ----------------

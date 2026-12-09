@@ -45,9 +45,14 @@ ${isNative ? `<label class="motion-setting"><input id="obRemind" type="checkbox"
   }
   function paint() {
     const m = document.getElementById('onboard'); if (!m) return;
+    // İleri/Geri/tema içeriği yeniden yazar: odak içerideyse aynı düğmeye (yoksa adımın ilk öğesine) geri verilir; sayfanın başına düşmez.
+    const a = document.activeElement, had = m.contains(a), sel = had && a.dataset?.obTheme ? `[data-ob-theme="${CSS.escape(a.dataset.obTheme)}"]` : had && a.dataset?.ob ? `[data-ob="${CSS.escape(a.dataset.ob)}"]` : null;
     m.querySelector('.ob-dots').innerHTML = [0, 1, 2, 3].map(i => `<span class="${i === step ? 'on' : ''}"></span>`).join('');
     m.querySelector('.ob-body').innerHTML = stepHtml();
+    if (had && !m.contains(document.activeElement)) (sel && m.querySelector(sel) || m.querySelector('.ob-body input, .ob-body button'))?.focus({ preventScroll: true });
   }
+  // Tur bitince odak uygulamaya döner: sayfanın başlığı (klavye ve ekran okuyucu nerede olduğunu bilir).
+  const toApp = () => { const h = document.querySelector('#content h1, #content h2'); if (!h) return; if (!h.hasAttribute('tabindex')) h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); };
   // Haritayı eklemeye giden kişi turu bitirmiş sayılmaz: haritasını kaydedince (ya da sayfadan çıkınca) son adımdan sürer.
   async function pause() {
     const patch = { onboard_resume: true };
@@ -65,6 +70,7 @@ ${isNative ? `<label class="motion-setting"><input id="obRemind" type="checkbox"
     if (remind?.checked && isNative) document.dispatchEvent(new CustomEvent('ay-reminder-request', { detail: { on: true, time: '09:00' } }));
     document.getElementById('onboard')?.remove();
     if (goto) navigate(goto); else render();
+    toApp();
   }
 
   document.addEventListener('click', async ev => {

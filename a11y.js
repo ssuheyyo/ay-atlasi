@@ -10,13 +10,21 @@
   const focusStack = []; // iç içe pencerelerde her biri kapanınca odak onu açan yere döner
   const toast = document.querySelector('.toast, #toast');
   if (toast) { toast.setAttribute('role', 'status'); toast.setAttribute('aria-live', 'polite'); }
+  let lastHit = null; // [seçici, sıra, an]: son tıklanan/Enter'lanan düğme (id ya da ilk data-* özniteliği)
+  document.addEventListener('click', ev => {
+    const t = ev.target.closest?.('button, a[href], [tabindex]'); if (!t || t.closest('.atlas-overlay')) return;
+    const d = [...t.attributes].find(x => x.name.startsWith('data-')), sel = t.id ? '#' + CSS.escape(t.id) : d ? `${t.tagName.toLowerCase()}[${d.name}="${CSS.escape(d.value)}"]` : null;
+    lastHit = sel ? [sel, [...document.querySelectorAll(sel)].indexOf(t), performance.now()] : null;
+  }, true);
   const obs = new MutationObserver(muts => {
     for (const m of muts) for (const n of m.addedNodes) {
       if (!(n instanceof HTMLElement)) continue;
       const modal = n.matches?.('.atlas-overlay') ? n : n.querySelector?.('.atlas-overlay');
       if (modal) {
         const a = document.activeElement, key = a?.dataset?.neden, same = key ? `[data-neden="${CSS.escape(key)}"]` : '';
-        focusStack.push([a, same, same ? [...document.querySelectorAll(same)].indexOf(a) : -1]); // yeniden çizilirse aynı yerdeki aynı sonuç bulunur
+        // Pencereyi açan düğme açılışla birlikte yeniden çizildiyse (Kart Atlası: kart düğmesi silinir, odak body'ye düşer) son basılan düğmenin kimliği kullanılır; kapanınca yenisine dönülür.
+        if ((!a || a === document.body || !a.isConnected) && lastHit && performance.now() - lastHit[2] < 1500) focusStack.push([null, lastHit[0], lastHit[1]]);
+        else focusStack.push([a, same, same ? [...document.querySelectorAll(same)].indexOf(a) : -1]); // yeniden çizilirse aynı yerdeki aynı sonuç bulunur
         modal.setAttribute('role', modal.getAttribute('role') || 'dialog');
         modal.setAttribute('aria-modal', 'true');
         setTimeout(() => modal.querySelector('input, button, [tabindex]')?.focus({ preventScroll: true }), 40);
@@ -35,7 +43,7 @@
   // Pencere açıkken Tab pencerenin içinde dolaşır.
   document.addEventListener('keydown', ev => {
     if (ev.key !== 'Tab' || ev.defaultPrevented) return;
-    const all = document.querySelectorAll('.atlas-overlay'), m = all[all.length - 1]; if (!m) return;
+    const all = document.querySelectorAll('.atlas-overlay, #authGate'), m = document.getElementById('authGate') || all[all.length - 1]; if (!m) return; // giriş penceresi de (arkadaki menüye kaçılmaz)
     const list = [...m.querySelectorAll('a[href], button, input, select, textarea, summary, [tabindex]')].filter(x => !x.disabled && x.tabIndex >= 0 && x.getClientRects().length);
     if (!list.length) { ev.preventDefault(); return; }
     const a = document.activeElement, out = !m.contains(a), last = list[list.length - 1];

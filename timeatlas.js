@@ -152,7 +152,7 @@
     // Yalnız gösterilen türler (kart, okuma, ruh hâli) başlık açar: doğum haritası ya da rüya tarihi boş başlık bırakmasın (dot).
     const memoryHtml = memories.map(m => { if (m.kind === 'daily_card') { const cd = deck.find(y => y.id === m.data.card); return `<p class="ap-dig">✦ Günün kartı: <b>${e(cd?.name || '')}</b>${m.data.note ? ` — “${e(m.data.note)}”` : ''}</p>`; } if (m.kind === 'tarot_reading') return `<p class="ap-dig">◈ Okuma: ${e(m.data.question || 'Soru yazılmamış')}</p>`; if (m.kind === 'mood') { const md = (window.AY_MOODS || []).find(x => x[0] === m.data.mood); return md ? `<p class="ap-dig">${md[1]} Ruh hâli: ${e(md[2])}</p>` : ''; } return ''; }).join('');
     return `<div class="card pad ta-travel letter-card"><div class="ae-head"><h2 class="card-title">⧗ Zaman yolculuğu</h2><div class="ta-travel-ctl"><button class="soft-btn" data-ta-shift="-30">−30g</button><button class="soft-btn" data-ta-shift="-1">−1g</button><input type="date" id="taDate" aria-label="Tarih" value="${dayKey}"><button class="soft-btn" data-ta-shift="1">+1g</button><button class="soft-btn" data-ta-shift="30">+30g</button><button class="link-btn" data-ta-shift="0">Bugün</button></div></div>
-<p class="hs-lead"><em>${e(tDate.toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))} · ${travel ? 'Seçilen gün' : 'Anlık'} · ${e(tDate.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }))}${window.AyTzAt?.(tDate) ? ` (${e(window.AyTzAt(tDate))})` : ''} · ${e(ph.name)} (%${ph.illumination})</em></p>
+<p class="hs-lead"><em>${e(tDate.toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))} · ${travel ? 'Seçilen gün' : `<span class="ta-when" data-ta-at="${tDate.getTime()}">Anlık</span>`} · ${e(tDate.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }))}${window.AyTzAt?.(tDate) ? ` (${e(window.AyTzAt(tDate))})` : ''} · ${e(ph.name)} (%${ph.illumination})</em></p>
 <div class="ta-sky">${sky.map(p => `<span>${p.symbol} ${e(signs[signIndex(p.lon)][0])} ${Math.floor(p.lon % 30)}°${hf.cusps ? ` · ${hf.houseOf(p.lon)}. ev` : ''}</span>`).join('')}</div>${hNote ? `<p class="hint">${e(hNote)}</p>` : ''}
 <h3 class="ap-sub">O gün haritana yapılan açılar</h3>${tAsp.sort((a, b) => a.o - b.o).slice(0, 12).map(a => `<p class="ap-dig">${a.p.symbol} ${e(a.p.name)} ${a.ag} natal ${e(a.np.name)} <small>${a.o.toFixed(1)}°</small></p>`).join('') || '<p class="hint">Bu gün yakın bir transit yok.</p>'}
 ${memoryHtml ? `<h3 class="ap-sub">O günden anıların</h3>${memoryHtml}` : ''}
@@ -160,7 +160,7 @@ ${memoryHtml ? `<h3 class="ap-sub">O günden anıların</h3>${memoryHtml}` : ''}
     };
     const travelHtml = travelCard(), nextMin = () => (Math.floor(Date.now() / 60e3) + 1) * 60e3;
     // Tarih alanı ya da düğme odaktaysa beklenir (klavye/seçici kapanmasın). Seçilen gün öğlen 12.00'de kalır, yenilenmez.
-    if (!travel) window.AyLive?.(nextMin(), () => { const el = document.querySelector('#content .ta-travel'); if (!el || travel) return; if (el.contains(document.activeElement)) return Date.now() + 5000; const d = document.createElement('div'); d.innerHTML = travelCard(); el.replaceWith(d.firstElementChild); return nextMin(); });
+    if (!travel) window.AyLive?.(nextMin(), () => { const el = document.querySelector('#content .ta-travel'); if (!el || travel) return; if (el.contains(document.activeElement)) { markOld(); return Date.now() + 5000; } const d = document.createElement('div'); d.innerHTML = travelCard(); el.replaceWith(d.firstElementChild); return nextMin(); });
     // "Şu an etkin" listesi transit başlayınca/bitince yeniden çizilir; ilerleme yüzdesi 5 dakikalık genel yenilemeyle gelir.
     const edges = all.flatMap(x => [x.start, x.end, x.end === null ? null : x.end + 3 * DAY, ...x.exacts.map(t => t + 3 * DAY)]).filter(t => Number.isFinite(t) && t > now);
     if (edges.length) window.AyLive?.(Math.min(...edges));
@@ -187,6 +187,15 @@ ${travelHtml}
     if (ev.target.id === 'taDate' && ev.target.value) { travel = ev.target.value; render(); }
   });
 
+  // Yenileme bekletilirken (tarih alanı ya da kartın düğmesi odakta, pencere açık, menü açık, gün değişimi bekliyor) ekran zorla
+  // yenilenmez; ama gösterilen hesap artık "şu an" değilse "Anlık" yazmaz: yalnız bu kelime yerinde "Son hesaplama" olur. Aynı satır
+  // hesabın gerçek tarihini, saatini ve saat dilimini zaten gösterir. Yenilenince başlık, gökyüzü ve o günün notu birlikte gelir (bağımsız denetim).
+  function markOld() {
+    const w = document.querySelector('#content .ta-travel .ta-when');
+    const sel = getSelection(); if (w && sel && !sel.isCollapsed && sel.rangeCount && sel.getRangeAt(0).intersectsNode(w)) return; // kullanıcının seçtiği yazı değişmez; seçim bitince kart zaten yenilenir
+    if (w && w.textContent === 'Anlık' && Math.floor(Date.now() / 60e3) > Math.floor(+w.dataset.taAt / 60e3)) w.textContent = 'Son hesaplama';
+  }
+  document.addEventListener('ay-live-held', markOld);
   window.AY_VIEWS = Object.assign(window.AY_VIEWS || {}, { timeatlas: renderTimeAtlas });
   if (typeof navItems !== 'undefined' && !navItems.some(x => x[0] === 'timeatlas')) {
     const i = navItems.findIndex(x => x[0] === 'natal');

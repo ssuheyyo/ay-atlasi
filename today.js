@@ -148,8 +148,10 @@
     if (typeof mystic !== 'undefined' && mystic.transitDate === lastDay) mystic.transitDate = d;
     lastDay = d; lastTz = tz;
     const pill = document.getElementById('todayPill'); if (pill) pill.textContent = niceDate(d);
-    stale = true; liveStale = false; refresh();
+    stale = true; liveStale = false; refresh(); if (stale) held();
   };
+  // Bekletilen yenileme: ekran zorla çizilmez; "şu an" diyen etiketler kendini düzeltebilsin diye haber verilir (Zaman yolculuğu: "Son hesaplama").
+  const held = () => document.dispatchEvent(new CustomEvent('ay-live-held'));
   // Yazı yazılırken ya da kaydedilmemiş yazı varken çizim ertelenir; yazı bitince yapılır.
   const SAFE = ['tarotQuestion', 'tarotNote', 'optA', 'optB'];
   const dirty = () => [...document.querySelectorAll('#content input, #content textarea')].some(x => !SAFE.includes(x.id) && x.type !== 'file' && (x.type === 'checkbox' || x.type === 'radio' ? x.checked !== x.defaultChecked : x.value !== x.defaultValue)) || [...document.querySelectorAll('#content select')].some(x => x.selectedIndex !== Math.max(0, [...x.options].findIndex(o => o.defaultSelected)));
@@ -189,8 +191,8 @@
     // Saat elle geri alındıysa bekleyen anlar ileride kalır: hepsi şimdi sayılır, ekran yeniden kurulur.
     if (now < lastNow - 30e3) { liveQ.forEach(x => { x.at = now; }); drawnAt = -Infinity; liveDrawn = 0; }
     lastNow = now;
-    if (busy()) return;
-    if (stale) { refresh(); return; }
+    if (busy()) { held(); return; }
+    if (stale) { refresh(); if (stale) held(); return; }
     liveQ.filter(x => x.fix && now >= x.at).forEach(x => { liveQ = liveQ.filter(y => y !== x); let n; try { n = x.fix(); } catch (_) {} if (Number.isFinite(n)) window.AyLive(n, x.fix); });
     const due = liveQ.some(x => !x.fix && now >= x.at) || (SKY_VIEWS.includes(state.view) && now - drawnAt >= EVERY);
     if (!due || now - liveDrawn < 20000) return;
