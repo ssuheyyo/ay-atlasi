@@ -1,5 +1,25 @@
 # Karar: Kişisel misafir denemesine hazır (mağazaya değil; aşağıdaki 3 adımı iPhone'da dene)
 
+## Sabah için kısa özet (3 dakikalık okuma)
+- **Dal:** https://github.com/ssuheyyo/ay-atlasi/tree/claude/ay-atlasi-gece-2026-12-08. `main`'e, canlı siteye ve Supabase'e dokunulmadı.
+- **Push:** GitHub'daki dal `1a13287`'de. Sonraki commit'ler yalnız bu bilgisayarda; GitHub Desktop'tan bu dalı push etmen yeterli.
+- **Ne değişti (kullanıcının göreceği):**
+  - İki Yol paylaşımında soru ve yol adları gizli; metinde ve görselde "A · Işık / B · Gölge".
+  - Açık bırakılan ekranlar kendiliğinden güncelleniyor: Zaman Yolculuğu "Anlık", gezegen saati, Ay Takvimi, Ay Defteri, Takımyıldızım (yeni ayda). Yazarken, seçim varken, pencere ya da menü açıkken beklemesi de dahil.
+  - Ayarlar'da "Yedeği en son indirdiğin gün" ve misafire nazik yedek hatırlatması.
+  - Gece yarısı karttan "Notuma dön"de açılan taslağın kaybolmaması (eskiden beri vardı).
+  - Telefonda menünün Safari çubuğunun altında kalmaması; yedek bildiriminin dürüst metni.
+- **Nasıl doğrulandı:**
+  - 17 test dosyası tek tek: 367/367.
+  - Genel tarama ve uç durum taraması: 0 bulgu.
+  - Eskime sondaları: gece yarısı, yaz saati, yeni ay, dolunay, gündönümü, yılbaşı; 22 ekran.
+  - Codex 7 tur salt-okur inceledi; her düzeltmenin testi eski kodda düşüp yenide geçiyor.
+- **Doğrulanmadı:** gerçek iPhone, native bildirimler, canlı hesapla eşitleme, Android paylaşım iptali.
+- **Sıradaki 3 adım:**
+  1. Dalı push et. Telefona derleyeceksen proje klasöründe `npx cap sync`; eldeki APK eski.
+  2. iPhone'da aşağıdaki 3 adımlık denemeyi yap. Uygunsa `main`'e birleştirme senin kararın.
+  3. Zamanlanmış görev "Ay Atlası gece görevi: Claude düşerse devral"ı sil. Bekçi 10.00'da kendiliğinden duruyor.
+
 ## Şu anki durum (her turda güncellenir)
 - **Son kod commit'i:** `be2dbeb` (açık menü her ekranda çizimi bekletir). Rapor commit'leri bunun üstünde.
 - **Push bekleyen:** `1a13287` sonrası commit'ler (`08c845d`, `4077815`, `5f6e184`, `613daf3`, `b784088`, `6300be8`, `22de794`, `af73b5c`, `be2dbeb` ve rapor commit'leri) yalnız yerelde. Bu terminalde GitHub kimliği yok; GitHub Desktop'tan bu dalı push etmen yeterli.
@@ -15,9 +35,8 @@
 ## Başlangıç ve bitiş
 - Tarih: 8 Aralık 2026, 16.43 TR (13.43 UTC). Bitiş hedefi: 9 Aralık 10.00 TR.
 - Kaynak dal: `main`, başlangıç commit'i `4ae1241`. Uzaktaki main de `4ae1241`: son push alınmış, canlı sitedeki 166 dosya bayt bayt aynı.
-- Çalışma dalı: `claude/ay-atlasi-gece-2026-12-08` (yerel). Son kod commit'i: `c3217c0`.
-- **Push yok.** Bu makinenin terminalinde GitHub kimlik bilgisi yok (`could not read Username`) ve `gh` kurulu değil.
-  - Commit'ler dalda yerel duruyor; GitHub Desktop'ta bu dal görünür.
+- Çalışma dalı: `claude/ay-atlasi-gece-2026-12-08`.
+- **Push:** bu makinenin terminalinde GitHub kimlik bilgisi yok (`could not read Username`) ve `gh` kurulu değil. `1a13287`'ye kadarını sen push ettin; sonraki commit'ler yerelde, GitHub Desktop'ta bu dal görünür.
   - `main`'e dokunulmadı; merge, canlı yayın ve Supabase işlemi yok.
 - Test komutu: `npm test` (= `node --test --test-concurrency=3 test/`, proje klasörü `~/Masaüstü/ay_atlasi`). Testler proje klasöründe; site deposunda yok.
 
@@ -206,15 +225,14 @@
 
 ## Çalıştırılan testler
 - Son durum: 17 test dosyası tek tek, 367/367 geçti (`be2dbeb`). Codex'in 3 turundaki her düzeltmenin testi eski kodda düşüp yenide geçiyor.
-- Daha önce: 16 dosya, 357/357 geçti (Codex düzeltmelerinden önce).
-- Codex düzeltmelerinden sonra: canli 3/3, kapanis K14/K15/K17/K17b/K21, neden 18/18, dongu misafir-sil (eski ve yeni kod aynı sürede).
+- Gece boyunca her düzeltmeden sonra bütün dosyalar yeniden koşuldu: 357 → 359 → 361 → 363 → 365 → 366 → 367 (yeni testler eklendikçe).
 - Tam `npm test` (3 dosya paralel): bu makinede bu gece süre sınırlarına takılıyor. Bunun nedeni RAM: 6,5 GB, ~7 GB takas kullanımda.
   - Aynı durum gece öncesi kodla da (`4ae1241`) görüldü: dongu 600 sn, kapanış 240 sn, puruz 400 sn.
-  - Doğrulama bu yüzden dosya dosya yapıldı: 359/359.
+  - Doğrulama bu yüzden dosya dosya yapıldı.
 - Not: bu gece birkaç tam koşu süre sınırına takıldı; hiçbiri doğrulama (assertion) hatası değildi.
   - Neden: süre aşımına uğrayan saatsiz test sürecinin kapanmadan arkada kalması, sonraki koşulara çift yük bindirdi. Takılı süreçler kapatıldıktan sonra temiz koşu yapıldı.
   - Yeni beklemeli testler ayrı dosyaya (`canli.test.js`) alındı; kapanış dosyası eski boyuna döndü.
-- Yan araçlar: eskime sondası (22 ekran × 3 senaryo), misafir turu betiği, yaz saati karşılaştırması.
+- Yan araçlar: eskime sondası (22 ekran; gece yarısı, yaz saati, yeni ay, dolunay, gündönümü, yılbaşı), misafir turu betiği, yaz saati karşılaştırması, genel ve uç durum tarama botları.
 
 ## Gece bekçisi (senin isteğin, 8 Ara 20.30)
 - **Neden:** çekirdek bellek bitince (OOM) Claude'u ya da ChatGPT'yi kapatabiliyor.
@@ -230,7 +248,7 @@
 
 ## Doğrulanamayanlar
 - Gerçek iPhone (Safari ve uygulama), native bildirimler, canlı hesapla iki cihaz eşitlemesi: bu gece doğrulanmadı.
-- Android paylaş menüsü iptal sırası (Codex şüphesi): cihaz olmadan doğrulanamadı.
+- Android paylaş menüsü: arka plana alınıp kapatılan menüde tarih artık yazılmıyor (hedef boşsa). Cihazda doğrulanmadı; ters yönde gerçek kayıtta tarih eksik kalabilir (güvenli taraf).
 - Push: bu terminalde GitHub kimliği yok. `1a13287`'ye kadarını sen push ettin; sonrakiler yerelde bekliyor.
 - **Safari'nin 7 gün kuralı (risk, kod değişmedi):** Safari, bir siteye 7 gün girilmezse o sitenin tarayıcıda tuttuğu verileri silebiliyor (WebKit'in izleme önleme kuralı). Misafir kayıtları da buna dahil.
   - Telefon uygulaması (Capacitor) bundan etkilenmiyor.
@@ -242,8 +260,7 @@
   - Şimdilik koruma "Yedeği indir" hatırlatması.
 
 ## Sıradaki adımlar (öncelik sırasıyla)
-1. ~~Dalı push et~~: yapıldı (8 Ara 21.40).
-1. **Telefon paketlerini güncelle.** `ios/` ve `android/` içindeki web dosyaları eski; İki Yol gizliliği orada yok. Telefona derlemeden önce proje klasöründe `npx cap sync` çalıştır. Bu gece yapılmadı: derleme çıktısı ve yerel proje ayarlarına dokunmamak için.
+1. **Dalı push et ve telefon paketlerini güncelle.** `ios/` ve `android/` içindeki web dosyaları eski; İki Yol gizliliği orada yok. Telefona derlemeden önce proje klasöründe `npx cap sync` çalıştır. Bu gece yapılmadı: derleme çıktısı ve yerel proje ayarlarına dokunmamak için.
 2. **iPhone denemesi.** Aşağıdaki 3 adımı yap; uygunsa `main`'e birleştirme senin kararın.
 3. **Bildirimi cihazda dene.** Gerçek iPhone'da günlük kart bildirimini dene (izin, saat, yaz saati).
 
@@ -262,7 +279,7 @@ Değişen yerler:
 - timeatlas.js, sky-pro.js, astro-time.js, moment.js, moonbook.js, wheel.js: canlı anlar.
 - app.js, native.js, guest-claim.js: Ayarlar'da "Yedeği en son indirdiğin gün".
 - taslak.js: "Notuma dön" ile açılan eski gün taslağı sonraki çizimde değişmez.
-- Codex 4 tur salt-okur inceledi (20 bulgu düzeltildi): kutuya özel yedek tarihi, saat geri alma, seçimde bekleme,
+- Codex 7 tur salt-okur inceledi (her turun düzeltmeleri testli): kutuya özel yedek tarihi, saat geri alma, seçimde bekleme,
   Android'de hedefsiz paylaşımda tarih yazılmaması (cihazda doğrulanmadı).
 Denenecek 3 senaryo (uydurma veri):
 1. Saat dilimi İstanbul, cihaz saati 20.03.2027 23:59, Zaman Atlası açık; 4 dk bekle →
@@ -272,7 +289,8 @@ Denenecek 3 senaryo (uydurma veri):
 3. Misafir: kart çek, not yaz; Ayarlar'da hatırlatma → Yedeği indir → tarih; başka tarayıcıda
    bu dosyayı iki kez yükle → tek kart, aynı not.
 Yanlış olabileceğinden şüphelendiklerim:
-- Android'de paylaş menüsü arka plana alınıp kapatılınca yedek tarihi yine yazılabilir.
+- Android'de paylaşım eklentisi hedef bilgisini geç verirse gerçekten kaydedilen yedekte tarih yazılmayabilir (güvenli taraf; cihazda doğrulanmadı).
+- Odak geri verme yalnız kendiliğinden çizimlerde; kimliksiz öğede etiket+sınıf+sıra ile eşliyor.
 - Çok uzun süre açık kalan Gökyüzü ekranında 5 dakikalık tam çizimler pil tüketir mi (telefonda ölçülmedi).
 - holdView kaydırmayı "etiket + sınıf + sıra" ile eşliyor; aynı sınıflı iki tablo yer değiştirirse yanlış tabloya kaydırma verebilir.
 ```
