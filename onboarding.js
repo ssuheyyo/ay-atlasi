@@ -78,7 +78,7 @@ ${isNative ? `<label class="motion-setting"><input id="obRemind" type="checkbox"
     const b = ev.target.closest('[data-ob]');
     if (!b) return;
     const name = document.getElementById('obName');
-    if (name) draft.name = name.value;
+    if (name) draft.name = b.dataset.ob === 'skip' ? '' : name.value; // ad adımında "Atla": yazılan ad kaydedilmez (Codex)
     const a = b.dataset.ob;
     if (a === 'next' || a === 'skip') { if (step < 3) { step++; paint(); } else finish(); }
     else if (a === 'back') { step = Math.max(0, step - 1); paint(); }
