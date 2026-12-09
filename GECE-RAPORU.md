@@ -14,7 +14,7 @@
   - 17 test dosyası tek tek: 370/370.
   - Genel tarama ve uç durum taraması: 0 bulgu.
   - Eskime sondaları: gece yarısı, yaz saati, yeni ay, dolunay, gündönümü, yılbaşı; 22 ekran.
-  - Codex 9 tur salt-okur inceledi; her düzeltmenin testi eski kodda düşüp yenide geçiyor.
+  - Codex 10 tur salt-okur inceledi; her düzeltmenin testi eski kodda düşüp yenide geçiyor.
 - **Doğrulanmadı:** gerçek iPhone, native bildirimler, canlı hesapla eşitleme, Android paylaşım iptali.
 - **Sıradaki 3 adım:**
   1. Dalı push et. Telefona derleyeceksen proje klasöründe `npx cap sync`; eldeki APK eski.
@@ -22,11 +22,11 @@
   3. Zamanlanmış görev "Ay Atlası gece görevi: Claude düşerse devral"ı sil. Bekçi 10.00'da kendiliğinden duruyor.
 
 ## Şu anki durum (her turda güncellenir)
-- **Son kod commit'i:** `2b6a2ab` (günlük akış: ruh hâli, Takvimim, Ay Defteri arşivi). Rapor commit'leri bunun üstünde.
-- **Push bekleyen:** `1a13287` sonrası commit'ler (`08c845d`, `4077815`, `5f6e184`, `613daf3`, `b784088`, `6300be8`, `22de794`, `af73b5c`, `be2dbeb`, `2b6a2ab` ve rapor commit'leri) yalnız yerelde. Bu terminalde GitHub kimliği yok; GitHub Desktop'tan bu dalı push etmen yeterli.
+- **Son kod commit'i:** `b5395ae` (günlük akış: ruh hâli, Takvimim, Ay Defteri arşivi; Codex kontrolüyle). Rapor commit'leri bunun üstünde.
+- **Push bekleyen:** `1a13287` sonrası commit'ler (`08c845d`, `4077815`, `5f6e184`, `613daf3`, `b784088`, `6300be8`, `22de794`, `af73b5c`, `be2dbeb`, `2b6a2ab`, `b5395ae` ve rapor commit'leri) yalnız yerelde. Bu terminalde GitHub kimliği yok; GitHub Desktop'tan bu dalı push etmen yeterli.
 - **Push:** dal GitHub'da (8 Ara 21.40 TR'de doğrulandı: uzaktaki dal `1a13287`, `main` hâlâ `4ae1241`; yayın tetiklenmedi). Dal linki: https://github.com/ssuheyyo/ay-atlasi/tree/claude/ay-atlasi-gece-2026-12-08
 - **Geçen testler:**
-  - 17 test dosyası tek tek çalıştırıldı, hepsi geçti: 370/370 (9 Ara 05.30 TR, `2b6a2ab` üzerinde).
+  - 17 test dosyası tek tek çalıştırıldı, hepsi geçti: 370/370 (9 Ara 06.00 TR, `b5395ae` üzerinde).
   - Not: puruz 33/33b yeni ay gecesi (9 Ara 00.40, yeni ay 03.52) eski ve yeni kodda birlikte düştü. Neden testin kartında çekiliş anının olmaması: anı olmayan eski kayıtlar kural gereği yeni ay gününde yeni döngüye sayılıyor. Gerçek kartlar anı taşıyor, uygulamada sorun yok; testin kartı gerçek biçime getirildi.
   - Genel tarama botu 14 kombinasyonda 0 bulgu; uç durum taraması 0 bulgu; misafir turu 8/8 (üçü de son kez 9 Ara 04.00–04.35 TR, `be2dbeb` üzerinde).
   - Yaz saati ve saat dilimi eskime turu (21.45): Berlin ileri alınma gecesinde 7 ekran, New York geri alınma gecesinde 7+3 ekran güncel. Los Angeles gece yarısında 22 ekranın hepsinde gün doğru değişti.
@@ -206,6 +206,11 @@
   - **Ay Defteri taslağı arşivden açılamıyor:** hiç kaydı olmayan bir döngüde yazılıp kaydedilmeyen taslak, döngü bitince arşivden açılamıyor. Taslak depoda duruyor, kaybolmuyor. Arşive taslak döngülerini eklemek küçük bir özellik; sana bıraktım.
   - **Aynı güne iki farklı kimlikli kart:** yalnız dışarıdan, farklı kimlikli bir yedek yüklenirse oluşuyor. Bugün ilkini, Takvimim sonuncusunu gösteriyor; haftalık sayaç 8/7 olabiliyor. Normal kullanımda oluşmuyor.
 
+- **Codex kısa kontrolü (05.35; commit `b5395ae`).** Üç bulgu kapatılmış sayıldı; üç küçük ek sorun bulundu, üçü de düzeltildi:
+  - Gün değişince panel yenilenirken klavye odağı düşüyordu. Artık aynı ruh hâli düğmesine dönüyor. K28a'ya eklendi; önceki commit'te düşüyor.
+  - Takvimim'de ay geçişinden hemen sonra geri tuşu kaydı ve oklar yeni aya göre hesaplanabiliyordu. Ay düzeltmesi artık çizimden önce, geri tuşu kaydında ve oklarda da uygulanıyor. K28b'ye eklendi.
+  - Ay Defteri arşivi her çizimde geçmiş döngülerin başlangıcını yeniden arıyordu (24 döngüde ~80 ms). Başlangıç artık önbellekte.
+
 ### 4. Misafir verisi ve astroloji regresyon turu (gerçek düğmelerle, uydurma veri)
 - Son kodla (`be2dbeb`, 9 Ara 04.35) aynı tur yeniden koşuldu: 8/8 aynı sonuç, sayfa hatası yok.
 - **Kart ve Türkçe not:** günün kartı çekildi, ğüşıöç İĞÜŞÖÇ, tırnak ve 🌙 içeren not kaydedildi. Beklenen 1 kayıt ve not aynen; görülen de bu.
@@ -242,7 +247,7 @@
   - Yapay zekâ sohbeti ve astrolog görüşmesi: kapsam dışı. Gizlilik ve maliyet nedeniyle önerilmiyor.
 
 ## Çalıştırılan testler
-- Son durum: 17 test dosyası tek tek, 370/370 geçti (`2b6a2ab`). Codex'in 3 turundaki her düzeltmenin testi eski kodda düşüp yenide geçiyor.
+- Son durum: 17 test dosyası tek tek, 370/370 geçti (`b5395ae`). Codex'in 3 turundaki her düzeltmenin testi eski kodda düşüp yenide geçiyor.
 - Gece boyunca her düzeltmeden sonra bütün dosyalar yeniden koşuldu: 357 → 359 → 361 → 363 → 365 → 366 → 367 → 370 (yeni testler eklendikçe).
 - Tam `npm test` (3 dosya paralel): bu makinede bu gece süre sınırlarına takılıyor. Bunun nedeni RAM: 6,5 GB, ~7 GB takas kullanımda.
   - Aynı durum gece öncesi kodla da (`4ae1241`) görüldü: dongu 600 sn, kapanış 240 sn, puruz 400 sn.
@@ -290,7 +295,7 @@
 
 ## ChatGPT'ye ikinci göz için kopyala
 ```
-Ay Atlası — gece dalı: claude/ay-atlasi-gece-2026-12-08 (başlangıç 4ae1241, son kod commit'i 2b6a2ab)
+Ay Atlası — gece dalı: claude/ay-atlasi-gece-2026-12-08 (başlangıç 4ae1241, son kod commit'i b5395ae)
 Değişen yerler:
 - touches.js, story.js: İki Yol paylaşımında A/B yol adları hiç yazılmaz.
 - today.js: window.AyLive canlı ekran kuyruğu, 5 sn yoklama, holdView (açık bölüm/kaydırma),
@@ -298,7 +303,7 @@ Değişen yerler:
 - timeatlas.js, sky-pro.js, astro-time.js, moment.js, moonbook.js, wheel.js: canlı anlar.
 - app.js, native.js, guest-claim.js: Ayarlar'da "Yedeği en son indirdiğin gün".
 - taslak.js: "Notuma dön" ile açılan eski gün taslağı sonraki çizimde değişmez.
-- Codex 9 tur salt-okur inceledi (her turun düzeltmeleri testli): kutuya özel yedek tarihi, saat geri alma, seçimde bekleme,
+- Codex 10 tur salt-okur inceledi (her turun düzeltmeleri testli): kutuya özel yedek tarihi, saat geri alma, seçimde bekleme,
   Android'de hedefsiz paylaşımda tarih yazılmaması (cihazda doğrulanmadı).
 Denenecek 3 senaryo (uydurma veri):
 1. Saat dilimi İstanbul, cihaz saati 20.03.2027 23:59, Zaman Atlası açık; 4 dk bekle →
