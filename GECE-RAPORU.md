@@ -11,12 +11,13 @@
   - Gece yarısından sonra eski paneldeki ruh hâlinin yeni güne yazılmaması; Takvimim'in ay değişiminde seçili ayda kalması; Ay Defteri arşiv tarihinin batı saat dilimlerinde doğru olması (üçü de eskiden beri vardı).
   - Mektup taslağındaki geçmiş tarihin sessizce 3 ay sonraya kaymaması; aramanın kişisel kayıtları yazıldığı gibi bulması; okuma favori filtresinin "Bütün okumaları göster"le kalkması (üçü de eskiden beri vardı).
   - "Doğum saatimi bilmiyorum" kutusunun doğum saatini bozmaması; şehir değişip koordinat eski kalınca kaydın reddedilmesi; burç yorumunun profille güncellenmesi; haritası olmayan kullanıcının eklediği kişiyi düzenleyip silebilmesi (dördü de eskiden beri vardı).
+  - "Kendi destemden çektim" ile açılan yeni okumaya önceki okumanın notunun taşınmaması (eskiden beri vardı).
   - Telefonda menünün Safari çubuğunun altında kalmaması; yedek bildiriminin dürüst metni.
 - **Nasıl doğrulandı:**
-  - 17 test dosyası tek tek: 377/377.
+  - 17 test dosyası tek tek: 378/378.
   - Genel tarama ve uç durum taraması: 0 bulgu; misafir turu 8/8 (son kodla, 08.05).
   - Eskime sondaları: gece yarısı, yaz saati, yeni ay, dolunay, gündönümü, yılbaşı; 22 ekran.
-  - Codex 14 tur salt-okur inceledi; her düzeltmenin testi eski kodda düşüp yenide geçiyor.
+  - Codex 15 tur salt-okur inceledi; her düzeltmenin testi eski kodda düşüp yenide geçiyor.
 - **Doğrulanmadı:** gerçek iPhone, native bildirimler, canlı hesapla eşitleme, Android paylaşım iptali.
 - **Sıradaki 3 adım:**
   1. Dalı push et. Telefona derleyeceksen proje klasöründe `npx cap sync`; eldeki APK eski.
@@ -24,11 +25,11 @@
   3. Zamanlanmış görev "Ay Atlası gece görevi: Claude düşerse devral"ı sil. Bekçi 10.00'da kendiliğinden duruyor.
 
 ## Şu anki durum (her turda güncellenir)
-- **Son kod commit'i:** `266ca8d` (doğum saati kutusu: Codex kontrolünden ek düzeltme). Rapor commit'leri bunun üstünde.
-- **Push bekleyen:** `1a13287` sonrası commit'ler (`08c845d`, `4077815`, `5f6e184`, `613daf3`, `b784088`, `6300be8`, `22de794`, `af73b5c`, `be2dbeb`, `2b6a2ab`, `b5395ae`, `01f2ad2`, `aab7e8e`, `cef6cae`, `266ca8d` ve rapor commit'leri) yalnız yerelde. Bu terminalde GitHub kimliği yok; GitHub Desktop'tan bu dalı push etmen yeterli.
+- **Son kod commit'i:** `85f891c` (tarot: fiziksel destede önceki not taşınmaz). Bu gecenin son kod değişikliği. Rapor commit'leri bunun üstünde.
+- **Push bekleyen:** `1a13287` sonrası commit'ler (`08c845d`, `4077815`, `5f6e184`, `613daf3`, `b784088`, `6300be8`, `22de794`, `af73b5c`, `be2dbeb`, `2b6a2ab`, `b5395ae`, `01f2ad2`, `aab7e8e`, `cef6cae`, `266ca8d`, `85f891c` ve rapor commit'leri) yalnız yerelde. Bu terminalde GitHub kimliği yok; GitHub Desktop'tan bu dalı push etmen yeterli.
 - **Push:** dal GitHub'da (8 Ara 21.40 TR'de doğrulandı: uzaktaki dal `1a13287`, `main` hâlâ `4ae1241`; yayın tetiklenmedi). Dal linki: https://github.com/ssuheyyo/ay-atlasi/tree/claude/ay-atlasi-gece-2026-12-08
 - **Geçen testler:**
-  - 17 test dosyası tek tek çalıştırıldı, hepsi geçti: 377/377 (9 Ara 07.40 TR, `266ca8d` üzerinde).
+  - 17 test dosyası tek tek çalıştırıldı, hepsi geçti: 378/378 (9 Ara 08.40 TR, `85f891c` üzerinde).
   - Not: puruz 33/33b yeni ay gecesi (9 Ara 00.40, yeni ay 03.52) eski ve yeni kodda birlikte düştü. Neden testin kartında çekiliş anının olmaması: anı olmayan eski kayıtlar kural gereği yeni ay gününde yeni döngüye sayılıyor. Gerçek kartlar anı taşıyor, uygulamada sorun yok; testin kartı gerçek biçime getirildi.
   - Genel tarama botu 14 kombinasyonda 0 bulgu; uç durum taraması 14 kombinasyonda 0 bulgu; misafir turu 8/8 (üçü de son kez 9 Ara 07.45–08.05 TR, `266ca8d` üzerinde).
   - Yaz saati ve saat dilimi eskime turu (21.45): Berlin ileri alınma gecesinde 7 ekran, New York geri alınma gecesinde 7+3 ekran güncel. Los Angeles gece yarısında 22 ekranın hepsinde gün doğru değişti.
@@ -240,6 +241,13 @@
   - "Yalnız şehrin yazımını düzeltmek de engelleniyor." Bu engel saat dilimi değişmediğinde zaten vardı; değişiklik yalnız saat dilimi de değişen durumu kapsadı. Kullanıcı Ara'dan şehri seçerek kaydedebiliyor. Kod değiştirilmedi.
   - "`AyGo('horoscope', { sign })` burcu açmıyor." Uygulamada böyle bir çağrı yok; arama `{ a }` kullanıyor. Kod değiştirilmedi.
 
+### 3n. Codex bağımsız denetim: tarot okuma akışı ve Ayarlar (9 Ara 08.05; commit `85f891c`)
+- 3 bulgu geldi. Biri düzeltildi (bu geceden önce vardı).
+  1. **"Kendi destemden çektim" ile açılan yeni okumaya önceki okumanın notu taşınıyordu.** Senaryo: klasik okuma notuyla kaydediliyor, Yorumcu masasına geçiliyor, fiziksel desteyle kartlar giriliyor; önceki not yeni ekranda görünüyor ve yeni kayda yazılıyordu. Artık normal çekilişteki gibi not boş başlıyor. Test: puruz 21b (eski kodda düşüyor).
+- Düzeltilmeyenler (hesap ve yerel bildirim; burada doğrulanamaz):
+  - **Misafirken Sideral seçilip zodyak tercihi olmayan bir hesaba girilince hesap da Sideral açılıyor.** Hesaplar kapsam dışı tutuldu; canlı hesaba dokunmadım.
+  - **Hatırlatma saati başka cihazdan eşitlenince Ayarlar güncelleniyor ama telefondaki bildirim eski saatte kalabiliyor.** Yerel bildirim ve iki cihaz gerekiyor.
+
 ### 4. Misafir verisi ve astroloji regresyon turu (gerçek düğmelerle, uydurma veri)
 - Son kodla aynı tur iki kez yeniden koşuldu (`be2dbeb` 9 Ara 04.35; `266ca8d` 08.05): ikisinde de 8/8, sayfa hatası yok.
 - **Kart ve Türkçe not:** günün kartı çekildi, ğüşıöç İĞÜŞÖÇ, tırnak ve 🌙 içeren not kaydedildi. Beklenen 1 kayıt ve not aynen; görülen de bu.
@@ -276,8 +284,8 @@
   - Yapay zekâ sohbeti ve astrolog görüşmesi: kapsam dışı. Gizlilik ve maliyet nedeniyle önerilmiyor.
 
 ## Çalıştırılan testler
-- Son durum: 17 test dosyası tek tek, 377/377 geçti (`266ca8d`). Codex turlarındaki her düzeltmenin testi eski kodda düşüp yenide geçiyor.
-- Gece boyunca her düzeltmeden sonra bütün dosyalar yeniden koşuldu: 357 → 359 → 361 → 363 → 365 → 366 → 367 → 370 → 373 → 377 (yeni testler eklendikçe).
+- Son durum: 17 test dosyası tek tek, 378/378 geçti (`85f891c`). Codex turlarındaki her düzeltmenin testi eski kodda düşüp yenide geçiyor.
+- Gece boyunca her düzeltmeden sonra bütün dosyalar yeniden koşuldu: 357 → 359 → 361 → 363 → 365 → 366 → 367 → 370 → 373 → 377 → 378 (yeni testler eklendikçe).
 - Tam `npm test` (3 dosya paralel): bu makinede bu gece süre sınırlarına takılıyor. Bunun nedeni RAM: 6,5 GB, ~7 GB takas kullanımda.
   - Aynı durum gece öncesi kodla da (`4ae1241`) görüldü: dongu 600 sn, kapanış 240 sn, puruz 400 sn.
   - Doğrulama bu yüzden dosya dosya yapıldı.
@@ -303,6 +311,7 @@
 - Gerçek iPhone (Safari ve uygulama), native bildirimler, canlı hesapla iki cihaz eşitlemesi: bu gece doğrulanmadı.
 - Android paylaş menüsü: arka plana alınıp kapatılan menüde tarih artık yazılmıyor (hedef boşsa). Cihazda doğrulanmadı; ters yönde gerçek kayıtta tarih eksik kalabilir (güvenli taraf).
 - Push: bu terminalde GitHub kimliği yok. `1a13287`'ye kadarını sen push ettin; sonrakiler yerelde bekliyor.
+- Hesapla ilgili iki Codex bulgusu (düzeltilmedi, 3n): misafirin Sideral seçiminin tercihi olmayan hesaba geçmesi; eşitlenen hatırlatma saatinin telefondaki bildirime yansımaması.
 - Android'de saat dilimi değişince mektup bildirimi bir gün erken çalabilir (Codex buldu, düzeltilmedi). Mektup doğru günde açılıyor; yalnız hatırlatma erken gelebilir. Düzeltmesi küçük ama yerel bildirimi cihazda doğrulayamadığım için yapmadım.
 - **Safari'nin 7 gün kuralı (risk, kod değişmedi):** Safari, bir siteye 7 gün girilmezse o sitenin tarayıcıda tuttuğu verileri silebiliyor (WebKit'in izleme önleme kuralı). Misafir kayıtları da buna dahil.
   - Telefon uygulaması (Capacitor) bundan etkilenmiyor.
@@ -325,7 +334,7 @@
 
 ## ChatGPT'ye ikinci göz için kopyala
 ```
-Ay Atlası — gece dalı: claude/ay-atlasi-gece-2026-12-08 (başlangıç 4ae1241, son kod commit'i 266ca8d)
+Ay Atlası — gece dalı: claude/ay-atlasi-gece-2026-12-08 (başlangıç 4ae1241, son kod commit'i 85f891c)
 Değişen yerler:
 - touches.js, story.js: İki Yol paylaşımında A/B yol adları hiç yazılmaz.
 - today.js: window.AyLive canlı ekran kuyruğu, 5 sn yoklama, holdView (açık bölüm/kaydırma),
@@ -335,8 +344,8 @@ Değişen yerler:
 - taslak.js: "Notuma dön" ile açılan eski gün taslağı sonraki çizimde değişmez; geri yüklenen taslaktaki geçmiş tarih boşalır.
 - today.js (ruh hâli), calendar.js (sync/base), moonbook.js (arşiv etiketi): gece yarısı ve ay değişimi.
 - search.js (kişisel kayıtlarda ham sorgu), tarot-stats.js (favori filtresi).
-- astro-engine.js (saatsiz kutusu), mystic.js cityGuard, horoscope.js (auto burç), relations.js (haritasız kişi düzenleme).
-- Codex 14 tur salt-okur inceledi (her turun düzeltmeleri testli): kutuya özel yedek tarihi, saat geri alma, seçimde bekleme,
+- astro-engine.js (saatsiz kutusu), mystic.js cityGuard, horoscope.js (auto burç), relations.js (haritasız kişi düzenleme), physical.js (yeni okumada not sıfır).
+- Codex 15 tur salt-okur inceledi (her turun düzeltmeleri testli): kutuya özel yedek tarihi, saat geri alma, seçimde bekleme,
   Android'de hedefsiz paylaşımda tarih yazılmaması (cihazda doğrulanmadı).
 Denenecek 3 senaryo (uydurma veri):
 1. Saat dilimi İstanbul, cihaz saati 20.03.2027 23:59, Zaman Atlası açık; 4 dk bekle →
