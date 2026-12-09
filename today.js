@@ -85,7 +85,7 @@
     if (!b) return;
     // Panel eski günü gösterirken (gece yarısı geçti, kaydedilmemiş not çizimi bekletiyor) dokunulursa yeni güne kayıt yazılmaz; panel yerinde yenilenir (Codex).
     const day = b.closest('.mood-row')?.dataset.day;
-    if (day && day !== today()) { const old = b.closest('.today-panel'), d = document.createElement('div'); d.innerHTML = panelHtml = panel(); if (old && d.firstElementChild) old.replaceWith(d.firstElementChild); toast('Gün değişti; bugünün ruh hâlini seç.'); return; }
+    if (day && day !== today()) { const old = b.closest('.today-panel'), d = document.createElement('div'); d.innerHTML = panelHtml = panel(); const had = b === document.activeElement; if (old && d.firstElementChild) old.replaceWith(d.firstElementChild); if (had) document.querySelector(`#content .mood-row [data-mood="${CSS.escape(b.dataset.mood)}"]`)?.focus({ preventScroll: true }); toast('Gün değişti; bugünün ruh hâlini seç.'); return; }
     const cur = moodToday();
     const k = b.dataset.mood;
     if (cur?.data.mood === k) { await remove(cur.id); return; }

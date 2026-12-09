@@ -27,12 +27,16 @@
     return out;
   }
 
-  function renderCalendar() {
-    const now = new Date();
-    // Ekran açıkken ay değişirse (31 Aralık → 1 Ocak), seçili gün ya da gezilen ay kendi ızgarasıyla kalır (Codex).
-    const key = iso(now).slice(0, 7);
+  // Ekran açıkken ay değişirse (31 Aralık → 1 Ocak), seçili gün ya da gezilen ay kendi ızgarasıyla kalır; hiçbir şey seçili değilse yeni aya geçilir (Codex).
+  // monthOffset, base ayına göredir; çizimden, geri tuşu kaydından (get/set) ve oklardan önce bugünkü aya göre düzeltilir.
+  function sync() {
+    const key = iso(new Date()).slice(0, 7);
     if (base && base !== key && (picked || monthOffset)) { const [y0, m0] = base.split('-').map(Number), [y1, m1] = key.split('-').map(Number); monthOffset = Math.min(0, monthOffset - ((y1 - y0) * 12 + m1 - m0)); }
     base = key;
+  }
+  function renderCalendar() {
+    const now = new Date();
+    sync();
     const first = new Date(now.getFullYear(), now.getMonth() + monthOffset, 1);
     const y = first.getFullYear(), m = first.getMonth();
     const days = new Date(y, m + 1, 0).getDate();
@@ -104,7 +108,7 @@ ${detail}
     const d = ev.target.closest('[data-cal-day]');
     if (d) { const key = d.dataset.calDay; picked = picked === key ? null : key; pickedId = null; render(); refocus(`[data-cal-day="${key}"]`); return; }
     const mv = ev.target.closest('[data-cal-move]');
-    if (mv) { const dir = mv.dataset.calMove; monthOffset = Math.min(0, monthOffset + Number(dir)); picked = pickedId = null; render(); refocus(`[data-cal-move="${dir}"]`); return; }
+    if (mv) { const dir = mv.dataset.calMove; sync(); monthOffset = Math.min(0, monthOffset + Number(dir)); picked = pickedId = null; render(); refocus(`[data-cal-move="${dir}"]`); return; }
     const rd = ev.target.closest('[data-cal-read]'); if (rd) { window.AyGo('readings', { id: rd.dataset.calRead }); return; }
     const dr = ev.target.closest('[data-cal-dream]'); if (dr) window.AyGo('dreams', { id: dr.dataset.calDream });
   });
@@ -113,8 +117,8 @@ ${detail}
   const months = s => { const now = new Date(), [y, m] = s.split('-').map(Number); return Math.min(0, (y - now.getFullYear()) * 12 + m - 1 - now.getMonth()); };
   const valid = s => /^\d{4}-\d{2}(-\d{2})?$/.test(s || '') && !Number.isNaN(Date.parse(s.slice(0, 7) + '-01'));
   window.AY_PLACE = Object.assign(window.AY_PLACE || {}, { calendar: {
-    get: () => { const now = new Date(); return { m: iso(new Date(now.getFullYear(), now.getMonth() + monthOffset, 1)).slice(0, 7), d: picked, id: pickedId }; },
-    set: v => { const d = valid(v?.d) ? v.d : null, m = valid(v?.m) ? v.m : d; picked = d; pickedId = d && v.id || null; monthOffset = m ? months(m) : 0; },
+    get: () => { sync(); const now = new Date(); return { m: iso(new Date(now.getFullYear(), now.getMonth() + monthOffset, 1)).slice(0, 7), d: picked, id: pickedId }; },
+    set: v => { const d = valid(v?.d) ? v.d : null, m = valid(v?.m) ? v.m : d; picked = d; pickedId = d && v.id || null; monthOffset = m ? months(m) : 0; base = iso(new Date()).slice(0, 7); },
     el: () => document.querySelector('.cal-detail')
   } });
   document.addEventListener('click', ev => { const b = ev.target.closest('[data-cal-open]'); if (b) window.AyGo('calendar', { d: b.dataset.calOpen, id: b.dataset.calId }); });
@@ -125,6 +129,6 @@ ${detail}
   }
   if (typeof navigate === 'function') {
     const baseNav = navigate;
-    navigate = function (v) { if (v !== 'calendar') { monthOffset = 0; picked = pickedId = null; } return baseNav.apply(this, arguments); };
+    navigate = function (v) { if (v !== 'calendar') { monthOffset = 0; picked = pickedId = null; base = null; } return baseNav.apply(this, arguments); };
   }
 })();
