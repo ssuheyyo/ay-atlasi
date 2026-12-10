@@ -525,3 +525,9 @@ Yanlış olabileceğinden şüphelendiklerim:
 - holdView kaydırmayı "etiket + sınıf + sıra" ile eşliyor; aynı sınıflı iki tablo yer değiştirirse yanlış tabloya kaydırma verebilir.
 - calendar.js: monthOffset base ayına göre; ay geçişi sırasında geri tuşu kaydı ve oklar sync() ile düzeltiliyor. Başka bir yol (ör. arama) sync'ten önce monthOffset okursa bir ay kayabilir.
 ```
+
+## 11 Aralık gece vardiyası (Claude)
+- Gök Olayları: 12 aylık liste yerel takvim gününe bağlandı. Bugünün 00.00'ından gelecek yıl aynı tarihin sonuna dek gösterir (29 Şubat → 28 Şubat). Eskiden aynı gün 00.05'te ve 23.59'da son günün olayları farklı çıkıyordu; artık yılı aşan pencerede son gün hiç görünmüyordu. Ölçüm: eski 24/48, yeni 48/48 (İstanbul, Kiritimati, Honolulu).
+- İlişkiler: depolama dolu ya da kapalıyken kişi kaydı hatası artık uyarı olarak görünür; form ve yazılanlar ekranda kalır. Eskiden hiçbir uyarı çıkmıyordu (yakalanmamış hata).
+- İlk doğum haritası ve kişi: kaydet → yenile → tekrar aç akışı sentetik misafirle doğru; eksik formun kaydetmemesi beklenen davranış.
+- Testler: 413/413 (yeni: dogruluk E8, puruz "gece 11 Ara"). Telefonda ve gerçek hesapla doğrulanmadı.

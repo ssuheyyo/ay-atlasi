@@ -62,10 +62,14 @@
     // Geniş aralık UTC gününe ve zodyağa göre önbelleklenir; gösterilecek kısım her çağrıda süzülür.
     // since: listenin başı (verilmezse bugün). Burç yorumlarının "Bu ay"ı ay başından ister; hesap bu yüzden 32 gün geriden başlar (Codex tur 4).
     const now = Date.now(), base = Math.floor(now / DAY) * DAY, key = `${base}:${!!window.AyZodiac?.sidereal()}`;
-    const from = Number.isFinite(since) ? since : new Date(now).setHours(0, 0, 0, 0), to = now + 365 * DAY;
+    // Liste yerel takvim gününe bağlı: bugünün 00.00'ından gelecek yıl aynı tarihin sonuna dek (29 Şubat → 28 Şubat).
+    // Eskiden son "şu an + 365 gün"dü; aynı gün 00.05'te ve 23.59'da son günün olayları farklı çıkıyordu (Codex takvim testi).
+    const d0 = new Date(now); d0.setHours(0, 0, 0, 0);
+    const last = new Date(d0.getFullYear() + 1, d0.getMonth(), d0.getDate()); if (last.getDate() !== d0.getDate()) last.setDate(0);
+    const from = Number.isFinite(since) ? since : d0.getTime(), to = new Date(last.getFullYear(), last.getMonth(), last.getDate() + 1).getTime();
     const visible = all => all.filter(x => x.date >= from && x.date < to);
     if (cache?.key === key) return visible(cache.list);
-    const A = window.Astronomy, start = new Date(base - 32 * DAY), end = new Date(base + 367 * DAY), list = [];
+    const A = window.Astronomy, start = new Date(base - 32 * DAY), end = new Date(base + 369 * DAY), list = [];
     const moonSign = d => signIndex(astronomyPosition('Moon', d));
     const sunSign = d => signIndex(astronomyPosition('Sun', d));
     // Yeni ay / dolunay
