@@ -67,7 +67,9 @@
       growing = A.MoonPhase(new Date(now)) < 180; // yaşla aynı hesap: yeni ay anında ikisi ayrışmasın (GPT 14. tur, ~46 sn)
     } catch (_) {}
     const ingr = moonIngresses(now, 72);
-    const asp = moonAspects(now - 36 * H, 84);
+    // Geriye 3 gün: boşluğu başlatan son açı 36 saatten eski olabilir (Codex: 12 Ara 11.00'de kart yoktu). İleriye de 3 gün (burç girişleriyle aynı):
+    // sıradaki giriş 48 saatten uzaksa aradaki son açı kaçıyordu (Codex tur 2: 31 Oca 2027, 2 Şub 16.05 Venüs yerine 04.47 Jüpiter). Liste yine 48 saat.
+    const asp = moonAspects(now - 72 * H, 144);
     const upcoming = asp.filter(a => a.t.getTime() >= now && a.t.getTime() <= now + 48 * H);
     // Ay boşlukta: bir sonraki burç girişinden önceki son ana açı
     let voc = '';
@@ -118,13 +120,14 @@ ${voc}
     const satP = passes('Saturn', sat, birth.getTime() + 20 * 365 * DAY, birth.getTime() + 95 * 365 * DAY, 4 * DAY);
     const jupP = passes('Jupiter', jup, birth.getTime() + 5 * 365 * DAY, birth.getTime() + 100 * 365 * DAY, 3 * DAY);
     const group = list => { const g = []; list.forEach(d => { const last = g[g.length - 1]; if (last && d - last[last.length - 1] < 400 * DAY) last.push(d); else g.push([d]); }); return g; };
-    const row = (gs, label) => gs.slice(0, 7).map((g, i) => { const past = g[g.length - 1] < now; return `<p class="ap-dig ${past ? 'past' : ''}"><b>${i + 1}. ${label}</b> · ${g.map(fmtD).join(' / ')} <small>(${Math.round((g[0] - birth) / (365.2425 * DAY))} yaş)</small>${past ? '' : ' <em>yaklaşıyor</em>'}</p>`; }).join('');
+    // Sıra numarası filtrelemeden önce verilir: eski Jüpiter dönüşleri gizlenince 2019 dönüşü "1." görünüyordu, hesaptaki 5. dönüş (Codex).
+    const row = (gs, label) => gs.slice(0, 7).map(([g, i]) => { const past = g[g.length - 1] < now; return `<p class="ap-dig ${past ? 'past' : ''}"><b>${i + 1}. ${label}</b> · ${g.map(fmtD).join(' / ')} <small>(${Math.round((g[0] - birth) / (365.2425 * DAY))} yaş)</small>${past ? '' : ' <em>yaklaşıyor</em>'}</p>`; }).join('');
     return { until: sr?.next ? +sr.next : Date.now() + DAY, html: `<div class="card pad astro-cycles"><h2 class="card-title">⟳ Kişisel döngüler</h2>
 <div class="mt-stats">${sr?.next ? `<div><b>${srWhen(sr.next)}</b><small>Sıradaki Güneş dönüşün (solar return)</small></div>` : ''}${unknown ? '' : `<div><b>${profHouse}. ev · ${e(signs[profSign][0])}</b><small>${ageYears} yaş profeksiyonu · yıl yöneticisi ${RUL[profSign]}</small></div>`}</div>
 <p class="hint">Güneş dönüşü, Güneş'in doğumundaki dereceye döndüğü andır; yeni kişisel yılının haritası bu andan çıkarılır. ${sr?.prev ? `Şu anki kişisel yılın ${srWhen(sr.prev)} dönüşüyle başladı; sıradaki dönüş yeni yılı başlatır. ${e(window.AyTzNote?.(sr.prev, sr.next) || '')} ` : ''}${unknown ? '' : `Profeksiyonda her yaş bir ev ilerlenir: bu yıl ${houseTopics[profHouse - 1].toLocaleLowerCase('tr-TR')} temaları öne çıkar.`}</p>
-<h3 class="ap-sub">♄ Satürn dönüşleri</h3>${row(group(satP), 'Satürn dönüşü')}
+<h3 class="ap-sub">♄ Satürn dönüşleri</h3>${row(group(satP).map((g, i) => [g, i]), 'Satürn dönüşü')}
 <p class="hint">Satürn yaklaşık 29,5 yılda doğum haritandaki yerine döner: olgunlaşma, sorumluluk ve hayatı yeniden yapılandırma dönemi. Retro nedeniyle bir dönüş birkaç kez kesinleşebilir.</p>
-<h3 class="ap-sub">♃ Jüpiter dönüşleri</h3>${row(group(jupP).filter(g => g[g.length - 1] > new Date(now.getTime() - 15 * 365 * DAY)), 'Jüpiter dönüşü')}
+<h3 class="ap-sub">♃ Jüpiter dönüşleri</h3>${row(group(jupP).map((g, i) => [g, i]).filter(([g]) => g[g.length - 1] > new Date(now.getTime() - 15 * 365 * DAY)), 'Jüpiter dönüşü')}
 <p class="hint">Jüpiter yaklaşık 12 yılda bir döner: büyüme, fırsat ve anlam arayışının yeni bir döngüsü.</p></div>` };
   }
 

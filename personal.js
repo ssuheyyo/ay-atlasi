@@ -58,7 +58,8 @@
     const moon = astronomyPosition('Moon', new Date(now)), mh = hf.of(moon);
     const NP = window.AyTimeAtlas.natalPoints(c);
     const masp = [];
-    NP.forEach(np => { const d = angleDiff(moon, np.lon); MAJ.forEach(([an, ex]) => { if (Math.abs(d - ex) <= 6) masp.push({ np, an, orb: Math.abs(d - ex) }); }); });
+    // Saat bilinmiyorsa doğum noktası gün boyu kayar (np.samples): açı ancak olası bütün doğum saatlerinde 6° içindeyse yazılır (Codex: 5,15°–6,16°).
+    NP.forEach(np => { const d = angleDiff(moon, np.lon); MAJ.forEach(([an, ex]) => { const o = np.samples ? orbSpan(moon, np, ex)[1] : Math.abs(d - ex); if (o <= 6) masp.push({ np, an, orb: o }); }); });
     masp.sort((a, b) => a.orb - b.orb);
     let act = []; try { act = window.AyTimeAtlas.transits(c, now - 3 * DAY, 6).filter(x => x.start <= now && (!x.end || x.end >= now)); } catch (_) {}
     const fast = act.filter(x => !x.slow), top = (fast.length ? fast : act).sort((a, b) => strength(b, now) - strength(a, now))[0];

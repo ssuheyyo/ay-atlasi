@@ -88,6 +88,21 @@
               if (Math.sign(fe) !== sg) cur.exacts.push(...[root(fx, t - step, e, prevV, fe), root(fx, e, t + step, fe, nv)].filter(r => r <= lastT));
             }
           }
+          // Orb dışından duraklayıp orba kısa süre değip dönen gezegen: iki günlük örnek de orb dışında kalır (Codex: Merkür 16.32–00.39
+          // arası orbda, listede yoktu). Örnek komşularına göre hedefe en yakınsa [t-1g, t+1g] içinde en yakın an aranır; orba giriyorsa yazılır.
+          if (!cur && !inOrb && Math.abs(prevV) > orb && Math.sign(v) === Math.sign(prevV) && Math.abs(v) < Math.abs(prevV)) {
+            const nv = fs(t + step);
+            // Ucuz eleme: iki gün içindeki en yakın an, örnekten komşu farklarının büyüğünden daha fazla yaklaşamaz (Codex tur 2: 365 günde 8,6 kat hesap).
+            if (Math.sign(nv) === Math.sign(v) && Math.abs(nv) > orb && Math.abs(nv) >= Math.abs(v) && Math.abs(v) - Math.max(Math.abs(v - prevV), Math.abs(nv - v)) <= orb) {
+              const g = u => Math.abs(fx(u)); let lo = t - step, hi = t + step;
+              for (let i = 0; i < 30; i++) { const m1 = lo + (hi - lo) * 0.382, m2 = lo + (hi - lo) * 0.618; if (g(m1) < g(m2)) hi = m2; else lo = m1; }
+              const e = (lo + hi) / 2, fe = fx(e);
+              if (Math.abs(fe) <= orb && e <= lastT) {
+                const ex = Math.sign(fe) !== Math.sign(v) ? [root(fx, t - step, e, prevV, fe), root(fx, e, t + step, fe, nv)] : [];
+                out.push({ tk, tn, ts, np, an, ag, am, start: root(edge, t - step, e, Math.abs(prevV) - orb, Math.abs(fe) - orb, 3e4), exacts: ex.filter(r => r <= lastT), slow: SLOW.has(tk), end: root(edge, e, t + step, Math.abs(fe) - orb, Math.abs(nv) - orb, 3e4) });
+              }
+            }
+          }
           if (!inOrb && cur) { cur.end = root(edge, prevT, t, Math.abs(prevV) - orb, Math.abs(v) - orb, 3e4); /* giriş/çıkış gün olarak gösterilir: 30 sn yeter */ out.push(cur); cur = null; }
           prevT = t; prevV = v;
         }

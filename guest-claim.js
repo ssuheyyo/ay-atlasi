@@ -78,7 +78,7 @@
   /* Ortak cihaz için: misafirken tutulan her şey (kayıtlar, ayarlar, taslaklar, yarım açılım) bu cihazdan silinir.
    * Hesapların kutularına ve buluta dokunulmaz. Misafir seçimi (giriş ekranı bir daha sorulmasın) kalır. */
   const GUEST_KEYS = ['ay-atlasi-v1', 'lunara-defter-v1', 'ay_taslak-misafir', 'ay_tarot_resume', 'ay-atlasi-cihaz', 'ay_son_yedek-misafir', CLAIMS, PENDING];
-  const guestKey = k => GUEST_KEYS.includes(k) || k.startsWith(OLD_FLAG) || k === 'ay_tarot_resume-misafir' || k.startsWith('ay_tarot_resume-misafir\n');
+  const guestKey = k => GUEST_KEYS.includes(k) || k.startsWith('ay-atlasi-v1\nbozuk\n') || k.startsWith(OLD_FLAG) || k === 'ay_tarot_resume-misafir' || k.startsWith('ay_tarot_resume-misafir\n');
   function guestKeys() { const out = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && guestKey(k)) out.push(k); } } catch (_) {} return out; }
   const PLAIN = ['theme', 'motion', 'star_density', 'onboarded', 'onboard_resume', 'zodiac', 'house_system', 'rulership', 'iz']; // iz: ayarların eşitleme damgaları
   const blank = v => v == null || v === false || v === '' || (typeof v === 'object' && !Object.keys(v).length); // boş [] ve {} veri sayılmaz (GPT)
@@ -147,7 +147,7 @@
     const b = event.target.closest('#guestWipeBtn'); if (!b) return;
     const here = !window.ayStorageUser?.();
     const text = here
-      ? 'Bu cihazda misafirken tuttuğun bütün kayıtlar, ayarlar ve kaydedilmemiş taslaklar kalıcı olarak silinecek. Saklamak istiyorsan önce yedeği indir. Silinsin mi?'
+      ? 'Bu cihazda misafirken tuttuğun bütün kayıtlar, ayarlar ve kaydedilmemiş taslaklar kalıcı olarak silinecek. Saklamak istiyorsan önce yedeği indir; kaydedilmemiş taslaklar yedeğe girmez, onları önce kaydet. Silinsin mi?'
       : 'Bu cihazda misafirken tutulmuş kayıtlar ve taslaklar kalıcı olarak silinecek. Hesabındaki kayıtlar etkilenmez. Misafir kayıtları seninse önce Hesabım\'dan hesabına ekleyebilirsin. Silinsin mi?';
     if (!confirm(text)) return;
     b.disabled = true;

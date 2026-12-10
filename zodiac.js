@@ -38,7 +38,9 @@
     let prev = signIndex(astronomyPosition('Sun', new Date(y - 1, 11, 31, 12)));
     for (let d = 0; d < 367; d++) {
       const t = new Date(y, 0, 1 + d, 12), s = signIndex(astronomyPosition('Sun', t));
-      if (s !== prev) starts[s] = t; prev = s;
+      // Başlangıç günü geçişin gerçek anının yerel günü: öğle örneği akşamki geçişi ertesi güne kaydırıyordu (Codex: Yengeç 16 Tem 20.59, başlık 17 Temmuz).
+      if (s !== prev) { let a = t.getTime() - 864e5, b = t.getTime(); for (let i = 0; i < 20; i++) { const m = (a + b) / 2; if (signIndex(astronomyPosition('Sun', new Date(m))) === s) b = m; else a = m; } const g = new Date(b); starts[s] = new Date(g.getFullYear(), g.getMonth(), g.getDate(), 12); }
+      prev = s;
     }
     const fmt = t => t.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' });
     const list = starts.map((t, i) => { const next = starts[(i + 1) % 12]; if (!t || !next) return ''; const end = new Date(next.getTime() - 864e5); return `${fmt(t)} – ${fmt(end)}`; });

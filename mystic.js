@@ -47,14 +47,16 @@ function astronomyPosition(key,date){
   return norm(Astronomy.Ecliptic(Astronomy.GeoVector(Astronomy.Body[key],date,true)).elon);
 }
 function skyAt(date){return planets.map(([key,name,symbol,domain])=>({key,name,symbol,domain,lon:astronomyPosition(key,date)}))}
+// Eğiklik doğum anının gerçek değeri (SiderealTime görünür yıldız zamanı verir): sabit J2000 değeri eski doğumlarda yükseleni sınırda bir burç kaydırıyordu (Codex: 1930 → İkizler 29°59′, doğrusu Yengeç 0°).
+const trueObliquity=date=>Astronomy.e_tilt(Astronomy.MakeTime(date)).tobl;
 function ascendant(date,lat,lon){
-  const theta=(Astronomy.SiderealTime(date)*15+lon)*Math.PI/180,phi=lat*Math.PI/180,eps=23.439291*Math.PI/180;
+  const theta=(Astronomy.SiderealTime(date)*15+lon)*Math.PI/180,phi=lat*Math.PI/180,eps=trueObliquity(date)*Math.PI/180;
   const candidate=norm(Math.atan2(-Math.cos(theta),Math.sin(theta)*Math.cos(eps)+Math.tan(phi)*Math.sin(eps))*180/Math.PI);
   const ra=n=>norm(Math.atan2(Math.sin(n*Math.PI/180)*Math.cos(eps),Math.cos(n*Math.PI/180))*180/Math.PI);
   const hourAngle=n=>((theta*180/Math.PI-ra(n)+540)%360)-180;
   return hourAngle(candidate)<0?candidate:norm(candidate+180);
 }
-function midheaven(date,lon){const theta=(Astronomy.SiderealTime(date)*15+lon)*Math.PI/180,eps=23.439291*Math.PI/180;return norm(Math.atan2(Math.sin(theta),Math.cos(theta)*Math.cos(eps))*180/Math.PI)}
+function midheaven(date,lon){const theta=(Astronomy.SiderealTime(date)*15+lon)*Math.PI/180,eps=trueObliquity(date)*Math.PI/180;return norm(Math.atan2(Math.sin(theta),Math.cos(theta)*Math.cos(eps))*180/Math.PI)}
 function timezoneOffsetMs(date,zone){
   const parts=new Intl.DateTimeFormat('en-CA',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(date);
   const p=Object.fromEntries(parts.map(x=>[x.type,x.value]));

@@ -176,6 +176,7 @@
 
   // Tek bir kayıt değişince (okuma kaydet, sil, ayar değiştir) hemen buluta gönder.
   // Başarısız olursa sorun değil: bir sonraki tam eşitleme farkı yakalar.
+  const lanes = new Map(); // kayıt kimliği → o kayda giden son doğrudan yazım
   window.addEventListener('ay-data-change', async event => {
     const d = event.detail || {}, uid = userId;
     if (!sb || !uid || d.user !== uid) return;
@@ -184,7 +185,16 @@
       // Önce buluttaki kayıtla karşılaştır: notlar birleşsin; kişi, mektup, rüya düzenlemesi bulutta silinmiş kaydı doğrudan ezip geri getirmesin.
       if (d.type === 'item' && (noted(d.item.kind) || (!d.item.deleted && !window.AyMerge.set.includes(d.item.kind)))) { syncNow(); return; }
       if (d.type === 'item') {
-        const { error } = await sb.from('items').upsert(toRow(d.item, uid)); if (error) throw error;
+        // Aynı kayda giden doğrudan yazımlar sırayla: hızlı iki dokunuşta (seç, kaldır) ilk istek geç ulaşıp silmeyi ezmesin (Codex tur 2).
+        // Sıra gelince kutudaki güncel hâl gönderilir; arada yenisi yazıldıysa eski anlık görüntü gitmez.
+        const id = d.item.id, prev = lanes.get(id) || Promise.resolve();
+        const job = prev.catch(() => {}).then(async () => {
+          if (uid !== userId) return;
+          const cur = (await window.ayStorageFor(uid, true)('backup').catch(() => null))?.items?.find(x => x.id === id) || d.item;
+          const { error } = await sb.from('items').upsert(toRow(cur, uid)); if (error) throw error;
+        });
+        lanes.set(id, job); job.finally(() => { if (lanes.get(id) === job) lanes.delete(id); }).catch(() => {});
+        await job;
       } else if (d.type === 'settings') {
         // Buluttaki satır doğrudan ezilmez: öbür cihazın bu arada yazdığı ayar (ör. bir değerlendirme) kaybolmasın.
         // Art arda değişiklikler sırayla birleştirilir; tam eşitleme sürerken başlamaz (yukarıda), o tur ayarları da kapsar.
@@ -274,7 +284,7 @@
     if (userId === uid) userId = null; // süren eşitleme silinen kutuyu yeniden yazmasın
     const key = `ay-atlasi-v1-user-${uid}`;
     try { before?.(); } catch {} // saklı hesap kutudan önce silinir: öbür sekmeler yenilenince bu hesapla açılmasın
-    try { localStorage.removeItem(key); localStorage.removeItem(LAST_KEY); localStorage.removeItem(SAME_KEY + uid); const tr = `ay_tarot_resume-${uid}`; Object.keys(localStorage).filter(k => k === tr || k.startsWith(tr + '\n')).forEach(k => localStorage.removeItem(k)); localStorage.removeItem(`ay_taslak-${uid}`); localStorage.removeItem(`ay-atlasi-cihaz-user-${uid}`); } catch {}
+    try { localStorage.removeItem(key); localStorage.removeItem(LAST_KEY); localStorage.removeItem(SAME_KEY + uid); const tr = `ay_tarot_resume-${uid}`; Object.keys(localStorage).filter(k => k === tr || k.startsWith(tr + '\n') || k.startsWith(key + '\nbozuk\n')).forEach(k => localStorage.removeItem(k)); localStorage.removeItem(`ay_taslak-${uid}`); localStorage.removeItem(`ay-atlasi-cihaz-user-${uid}`); } catch {}
     window.ayDraftForget?.(uid); window.ayTarotForget?.(uid);
     await signOut();
   }

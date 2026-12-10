@@ -45,8 +45,18 @@
     const pts = A.points.map((p, i) => {
       const q = B.points[i], lon = mid(p.lon, q.lon), { span, signs: _, text, deg: _d, degShort: _ds, samples: _s, ends: _e, h: _h, ...rest } = p; // natalin saatsiz alanları kompozite ait değil
       if (!p.span && !q.span) return { ...rest, lon };
-      const list = [...new Set((p.span || [p.lon]).flatMap(x => (q.span || [q.lon]).map(y => signIndex(mid(x, y)))))];
-      const f = (p.span || [p.lon]).flatMap(x => (q.span || [q.lon]).map(y => Math.floor(n360(mid(x, y)) % 30))), a = Math.min(...f), b = Math.max(...f);
+      // İki ucun orta noktası yetmez: kısa yay 180°'yi geçince orta nokta yön değiştirir, aradaki burçlar atlanır (Codex: Ay "Yengeç ya da Kova",
+      // saat 02.00'de Aslan). Gün boyu örneklerin (saatte bir) bütün eşleri ve komşu örnekler arasındaki kısa yaydaki burçlar alınır.
+      // Orta nokta 180°'de sıçrar: o aralık sıçrama noktasına dek ikiye bölünür, iki yanın sınıra kadar değdiği burçlar da alınır (Codex tur 2: Oğlak 29°56′ atlanıyordu).
+      const P = p.samples || p.span || [p.lon], Q = q.samples || q.span || [q.lon], set = new Set(), f = [], sd = (a, b) => ((b - a + 540) % 360) - 180;
+      const seg = (xa, ya, xb, yb, depth = 0) => {
+        const m1 = mid(xa, ya), m2 = mid(xb, yb), d = sd(m1, m2);
+        if (Math.abs(d) <= 90) { for (let k = 0; k <= 12; k++) { const m = m1 + d * k / 12; set.add(signIndex(m)); f.push(Math.floor(n360(m) % 30)); } return; }
+        if (depth > 24) { [m1, m2].forEach(m => { set.add(signIndex(m)); f.push(Math.floor(n360(m) % 30)); }); return; }
+        const xm = xa + sd(xa, xb) / 2, ym = ya + sd(ya, yb) / 2; seg(xa, ya, xm, ym, depth + 1); seg(xm, ym, xb, yb, depth + 1);
+      };
+      P.forEach((x, i) => Q.forEach((y, j) => { const m = mid(x, y); set.add(signIndex(m)); f.push(Math.floor(n360(m) % 30)); if (j) seg(x, Q[j - 1], x, y); if (i) seg(P[i - 1], y, x, y); }));
+      const list = [...set].sort((u, v) => u - v), a = Math.min(...f), b = Math.max(...f);
       return { ...rest, lon, signs: list, text: p.key === 'Moon' || list.length > 1 ? list.map(k => signs[k][0]).join(' ya da ') : undefined, deg: list.length === 1 ? `${signs[list[0]][1]} ${signs[list[0]][0]} ${a === b ? a : a + '–' + b}°` : undefined };
     });
     const asc = A.profile?.unknownTime || B.profile?.unknownTime || !Number.isFinite(A.asc) || !Number.isFinite(B.asc) ? null : mid(A.asc, B.asc); // yeri eksik haritanın yükseleni yok
@@ -78,6 +88,7 @@
 <p class="letter-question">Bu ilişkide benden farklı olanın bana öğrettiği şey ne?</p></div>`;
   }
 
+  let editSeen = 0; // düzenlenen kişinin form açıldığındaki zamanı
   let picked = null, adding = false, editing = null, pairA = 0, pairB = 6, cityResults = [], cityPick = null, draft = null;
   // Eskiden şehir seçilmeyince sessizce yazılan İstanbul; Open-Meteo'nun İstanbul'u başka koordinat taşır, karışmaz.
   const guessed = d => d.latitude === 41.0082 && d.longitude === 28.9784 && d.city === 'İstanbul' && !d.placeOk;
@@ -173,8 +184,8 @@ ${signPair(pairA, pairB)}`;
     if (ev.target.closest('[data-rl-cancel]')) { close(); render(); return; }
     const ed = ev.target.closest('[data-rl-edit]');
     if (ed) {
-      const d = people().find(x => x.id === ed.dataset.rlEdit)?.data; if (!d) return;
-      close(); adding = true; editing = ed.dataset.rlEdit; picked = null;
+      const it = people().find(x => x.id === ed.dataset.rlEdit), d = it?.data; if (!d) return;
+      close(); adding = true; editing = ed.dataset.rlEdit; editSeen = it.updated || 0; picked = null;
       if (!d.unknownPlace && !guessed(d)) cityPick = { name: d.city, latitude: +d.latitude, longitude: +d.longitude, timezone: d.timezone };
       draft = { name: d.name, rel: d.rel, date: d.date, time: d.unknownTime ? '' : d.time, unknownTime: !!d.unknownTime && !d.unknownPlace, unknownPlace: !!d.unknownPlace, cityText: cityPick ? d.city : '' };
       render(); restoreForm(); document.getElementById('personForm')?.scrollIntoView({ block: 'center' }); return;
@@ -206,7 +217,7 @@ ${signPair(pairA, pairB)}`;
     const picked2 = window.AyFold ? await AyFold.ask(data, people().find(x => x.id === editing)?.data) : data;
     if (!picked2) return;
     const was = editing; let item;
-    try { item = await save('person', picked2, was || undefined); }
+    try { item = await save('person', picked2, was || undefined, undefined, was ? editSeen : undefined); }
     catch (error) {
       if (!error.gone) throw error;
       // Düzenlenen kişi başka sekmede ya da cihazda silinmiş: geri getirilmez; yazılanlar durur, form "Kişi ekle"ye döner (bağımsız test).

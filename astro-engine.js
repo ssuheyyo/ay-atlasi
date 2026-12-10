@@ -19,7 +19,7 @@
 
   /* ---------- Ev sistemleri ---------- */
   const SYSTEMS = { whole: 'Tam Burç', placidus: 'Placidus', equal: 'Eşit Ev', porphyry: 'Porphyry' };
-  const obliq = date => { const t = (date.getTime() / 864e5 + 2440587.5 - 2451545) / 36525; return 23.4392911 - 0.0130042 * t; };
+  const obliq = date => Astronomy.e_tilt(Astronomy.MakeTime(date)).tobl; // yükselen ve MC ile aynı gerçek eğiklik (mystic.js)
   const raToLon = (ra, eps) => n360(Math.atan2(Math.sin(ra * R), Math.cos(ra * R) * Math.cos(eps * R)) / R);
 
   // off: seçilen zodyakın kayması. Yükselen ve MC zaten o zodyaktadır; ara başlangıçlar tropikal bulunur, aynı zodyaka getirilir.
@@ -88,22 +88,22 @@
     const [a, b] = birthDay(p), ends = [a, b - 1].map(dir); // yerel günün gerçek sınırları (yaz saati gece yarısı geçişi dahil)
     return ends[0] && ends[1] ? 'retro' : ends[0] || ends[1] ? 'unsure' : 'direct';
   }
-  function speeds(c) {
-    const later = new Date(c.date.getTime() + 3600e3);
-    return c.points.map(p => { const l2 = astronomyPosition(p.key, later); return ((l2 - p.lon + 540) % 360) - 180; });
+  // Doğum anının bir saniye öncesi ve sonrası: yaklaşan/ayrılan, sapmanın bu iki andaki değerinden (Codex tur 2: kesinleşmeye 1,6 sn kala tek yönlü dakika farkı "ayrılan" diyordu).
+  function around(c) {
+    const b = new Date(c.date.getTime() - 1000), a = new Date(c.date.getTime() + 1000);
+    return c.points.map(p => [astronomyPosition(p.key, b), astronomyPosition(p.key, a)]);
   }
   function aspects(c, withMinor) {
-    const sp = speeds(c), P = c.points, out = [];
+    const sp = around(c), P = c.points, out = [];
     const types = withMinor ? [...MAJOR, ...MINOR] : MAJOR;
     for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) {
       const d = angleDiff(P[i].lon, P[j].lon);
       for (const [name, ex, orb, g] of types) {
         const o = Math.abs(d - ex);
         if (holdsDay(P[i], P[j], ex, orb)) {
-          // Bir saat sonra sapma azalıyorsa yaklaşan açı. Saat bilinmiyorsa (day): gün boyu sapma aralığı; yön yalnız bütün gün aynıysa.
-          const l1 = P[i].lon + sp[i], l2 = P[j].lon + sp[j];
-          const o2 = Math.abs(angleDiff(l1, l2) - ex), day = dayAspect(P[i], P[j], ex);
-          out.push({ a: P[i], b: P[j], name, g, orb: o, applying: o2 < o, day, minor: MINOR.some(m => m[0] === name) });
+          // Sapma bir saniye sonra öncekinden küçükse yaklaşan açı. Saat bilinmiyorsa (day): gün boyu sapma aralığı; yön yalnız bütün gün aynıysa.
+          const o1 = Math.abs(angleDiff(sp[i][0], sp[j][0]) - ex), o2 = Math.abs(angleDiff(sp[i][1], sp[j][1]) - ex), day = dayAspect(P[i], P[j], ex);
+          out.push({ a: P[i], b: P[j], name, g, orb: o, applying: o2 < o1, day, minor: MINOR.some(m => m[0] === name) });
           break;
         }
       }
@@ -163,7 +163,6 @@
     const c = mystic.chart, prof = c.profile || {};
     const unknown = !!prof.unknownTime;
     const hf = housesFor(c), cs = hf.cusps, sys = hf.effectiveSystem, polar = hf.fallbackReason === 'polar';
-    const sp = speeds(c);
 
     // Yerleşim satırları: retro işareti ve seçilen sisteme göre ev
     const rows = [...inner.querySelectorAll('.natal-details .card:first-child .placement-row')];

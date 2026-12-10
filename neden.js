@@ -77,7 +77,12 @@
       const i = signIndex(p.lon), hour = Math.abs(((pos(p.key, at(c, 60)) - p.lon + 540) % 360) - 180);
       if (unknown && !sure(p)) calc.push(`Doğum saati bilinmediği için ${p.name} günün başındaki ve sonundaki konumlarına bakıldı: o gün ${signNames(p)} burçlarında bulundu.`);
       else if (unknown && p.text) calc.push(`Doğum saati bilinmediği için ${p.name} için derece verilmez; o gün boyunca ${signNames(p)} burcundaydı.`);
-      else { calc.push(lonLine(p.lon), signLine(p.lon)); if (unknown) calc.push(`Saat bilinmediği için bu, o günün öğlenindeki konum; gün içinde en çok ±${dm(hour * 12)} oynar.`); else if (!noPlace) calc.push(houseLine(c, p.lon).text); }
+      else if (unknown && p.samples) {
+        // Öğle konumu ve saatlik hızdan tahmin yerine o günün gerçek aralığı (Codex: saatlerin geri alındığı gün başlangıç öğleden ~33′ uzaktaydı, panel ±0°30′ diyordu).
+        const f = p.samples.map(x => n360(x) % 30), lo = Math.min(...f), hi = Math.max(...f);
+        calc.push(`Doğum saati bilinmediği için tek bir boylam verilmez: ${p.name} doğduğun gün (yerel gece yarısından gece yarısına) ${signs[i][0]} ${dm(lo)} ile ${dm(hi)} arasındaydı.${sid() ? ' Sideral: Lahiri ayanamsası çıkarıldı.' : ''}`, `Her burç 30°'lik bir dilimdir; ${signs[i][0]} ${i * 30}°–${i * 30 + 30}° arası.`);
+      }
+      else { calc.push(lonLine(p.lon), signLine(p.lon)); if (!noPlace) calc.push(houseLine(c, p.lon).text); }
       if (unknown) sure_.push(sure(p) ? `${p.name} doğduğun gün boyunca aynı burçtaydı; burcu saatten bağımsız olarak kesin.` : `Hangisi olduğu doğum saatine bağlı. Saatini öğrenirsen tek sonuca iner.`);
       else {
         const f = m => pos(p.key, at(c, m)), edge = Math.min(n360(p.lon) % 30, 30 - n360(p.lon) % 30);
