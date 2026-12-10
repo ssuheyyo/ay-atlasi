@@ -144,15 +144,26 @@
   const KEEP = '#mbForm, #drForm, #flForm, .ritual-note, #searchModal';
   // Başlangıç değeri, alan ekrana geldiği anki değerdir (form çizilip kodla doldurulduktan sonra): düzenleme formu ve kendiliğinden
   // seçili ilk seçenek "değişmiş" sayılmaz (Codex tur 4: boş Kişi ekle formu Geri'de uyarı veriyordu).
-  const FIELDS = '#content form input, #content form textarea, #content form select', start = new WeakMap();
+  // Başlangıç, form ve alan adına bağlıdır, öğeye değil: form yazarken yeniden çizilirse (ör. şehir seçimi) yazılanlar yeni başlangıç olmaz
+  // (Codex tur 5). Form ekrandan kalkınca başlangıcı da silinir; yeniden açılan form sıfırdan başlar.
+  const FIELDS = '#content form input, #content form textarea, #content form select', start = new Map();
   const val = x => x.type === 'checkbox' || x.type === 'radio' ? x.checked : x.tagName === 'SELECT' ? [...x.options].map(o => o.selected).join() : x.value;
-  const snap = () => document.querySelectorAll(FIELDS).forEach(x => { if (!start.has(x)) start.set(x, val(x)); });
+  const fkey = f => `${f.id}|${f.dataset.for || ''}`;
+  const key = (x, i) => `${fkey(x.form)}|${x.name || x.id || i}${x.type === 'radio' ? '=' + x.value : ''}`;
+  const each = f => [...document.querySelectorAll(FIELDS)].forEach((x, i) => x.form && f(x, key(x, i)));
+  const snap = () => {
+    const live = new Set([...document.querySelectorAll('#content form')].map(fkey));
+    for (const k of start.keys()) if (!live.has(k.slice(0, k.indexOf('|', k.indexOf('|') + 1)))) start.delete(k);
+    each((x, k) => { if (!start.has(k)) start.set(k, val(x)); });
+  };
   new MutationObserver(snap).observe(document.getElementById('content') || document.body, { childList: true, subtree: true });
   function dirty() {
-    return [...document.querySelectorAll(FIELDS)].some(x => {
-      if (x.closest(KEEP) || x.disabled || x.type === 'file' || x.type === 'hidden' || x.type === 'submit' || x.type === 'button') return false;
-      return start.has(x) && val(x) !== start.get(x);
+    let d = false;
+    each((x, k) => {
+      if (d || x.closest(KEEP) || x.disabled || x.type === 'file' || x.type === 'hidden' || x.type === 'submit' || x.type === 'button') return;
+      if (start.has(k) && val(x) !== start.get(k)) d = true;
     });
+    return d;
   }
   window.AyBackDirty = dirty; // test için
   const leaveOk = () => !dirty() || confirm('Kaydetmediğin değişiklikler var. Yine de çıkılsın mı?');

@@ -57,6 +57,12 @@
 - **Testler:** puruz'a 4 yeni test eklendi; hepsi `2e98cfe` kodunda düşüyor.
 - **Geçti** (17 dosya tek tek): 408/408, 0 kaldı.
 - **Doğrulanmadı:** yedekten sonra bildirimlerin yeniden kurulması yalnız Android'de çalışır, tarayıcıda denenemedi.
+- **Tur 5 · ChatGPT (Codex) bitiremedi:** 19.23'te "Your workspace is out of credits" hatasıyla durdu. 19.30'daki kısa denemede de aynı hata geldi. Bu bir ödeme engeli; kredi eklemek kapsam dışı olduğu için o turu atlayıp kendi bağımsız denetim turlarıma geçtim.
+  - **Codex'in yarım kalan notundan:** İlişkilerim'de şehir aranınca form yeniden çiziliyordu ve yazılan ad, Geri uyarısının yeni başlangıcı oluyordu (4. turdaki değişikliğimin gerilemesi). Başlangıç artık öğeye değil, form ve alan adına bağlı. Form ekrandan kalkınca sıfırlanıyor.
+  - **Kendi taramam · arama:** Ay Defteri kayıtları JSON metni olarak aranıyordu. "tohum", "engel" gibi soru anahtarları yazılan metinde geçmese de her kaydı buluyordu. Artık yalnız yazılan metin aranıyor.
+  - **Kendi taramam · geniş tarama** (testlere eklenmedi): 8 zor zaman × 3 veri durumu, bütün sayfalar ve sekmeleri. Zamanlar: Londra ve Berlin yaz saati geçişleri, Kiritimati yılbaşı 23.59, 29 Şubat 2028, kutup günü ve gecesi, New York saat geri alınışı, Katmandu +5.45. Veri durumları: boş, dolu, saatsiz + yıldızlı zodyak + tam burç evleri. Hiç hata, "NaN", "undefined", "Invalid Date" ya da "null" çıkmadı.
+  - **Kendi taramam · erişilebilirlik:** üç veri durumunda bütün sayfalar ve sekmeler; adsız ya da yalnız simgeli düğme, etiketsiz alan, yinelenen kimlik, alt yazısız görsel aranıyor. Sıfır bulgu. Taramanın gerçekten yakaladığı, sayfaya kasıtlı konan iki sorunla denendi.
+  - **Testler:** puruz'a 2 yeni test eklendi; ikisi de `c5fa288` kodunda düşüyor. **Geçti:** 410/410.
 
 ## 9 Aralık akşam turu: kullanıcının Codex web denetiminin iki bulgusu (commit `6dbc3f4`)
 - **Denetim:** aday `aaceaf4` üzerinde 30 senaryonun 28'i geçti. 22 ekran üç genişlikte açıldı; Günün Kartı ve Türkçe not kapat-aç sonrası korundu, aynı yedek iki kez yüklenince çoğalmadı. Açık kalan iki hata vardı:
