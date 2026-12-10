@@ -1,5 +1,26 @@
 # Karar: Kişisel misafir denemesine hazır (mağazaya değil; aşağıdaki 3 adımı iPhone'da dene)
 
+## 9 Aralık akşam turu: kullanıcının Codex web denetiminin iki bulgusu (commit `6dbc3f4`)
+- **Denetim:** aday `aaceaf4` üzerinde 30 senaryonun 28'i geçti. 22 ekran üç genişlikte açıldı; Günün Kartı ve Türkçe not kapat-aç sonrası korundu, aynı yedek iki kez yüklenince çoğalmadı. Açık kalan iki hata vardı:
+- **1. Saat bilinmezken Venüs kesin derece ve sapma gösteriyordu.** Saat bilinmeyince gezegen gün boyu kayar (Venüs ~1,2°, Güneş ~1°, Merkür 2°'ye dek); öğlen konumunu dakikasıyla yazmak sahte kesinlikti.
+  - Konumlar (Yerleşimler, büyük üçlü, hesaplayıcı, doğum çarkı, kompozit): artık o gün alabileceği dereceler, ör. "Koç 0–1°". Hesaplayıcıda "dakikası saate bağlı" notu var.
+  - Açı sapmaları (Gökyüzü transitleri, Zaman yolculuğu, Mektup, İki harita, İlişkilerim ve açı tablosu, Orta noktalar): artık "0.0–1.2°" gibi aralık. Transit ve orta nokta listesine yalnız günün her saatinde geçerli açılar giriyor. Bu, doğum haritasındaki açılarla aynı kural.
+  - Ek noktalar (Ay düğümleri, Lilith): o gün burç değiştirdiyse iki olasılık, değiştirmediyse derece aralığı.
+  - Eski kayıtlı mektuplarda aralık bilgisi yoksa sayısal sapma gizleniyor; yeni alan (`orbTo`) kayıt doğrulamasına eklendi.
+- **2. 12 aylık gök takvimi son gündeki gezegen geçişini atlayabiliyordu.** Jüpiter, Satürn, Uranüs, Neptün ve Plüton 6 günlük adımla taranıyor, tarama 372 günle sınırlıydı. Bu yüzden listenin son ~1 günü taranmıyordu (ör. 13 Nisan 2028 Satürn geçişi, 13 Mayıs 2028 Jüpiter ileri dönüşü). Tarama artık her gezegende listenin sonuna dek sürüyor. Codex sekiz olay türünden 46 örneği aralığın iki ucunda denedi: atlanan ya da iki kez listelenen olay yok.
+- **Codex salt okur kontrolü iki tur:**
+  - 1. tur 4 ek bulgu getirdi: transit filtresi, aynı burçtaki gezegenin derecesi, kavuşum geçişi, eski mektup. Dördü de kapandı.
+  - 2. tur 3 ek bulgu getirdi: orta noktanın kayan noktada 180° dönmesi, kompozitte burç-derece çelişkisi, Lilith'in gün içinde burç değiştirmesi. Üçü de kapandı.
+- **Testler:** puruz testine eklendi:
+  - (Codex denetimi) gök takvimi son gün,
+  - saatsiz Venüs (hesaplayıcı, yerleşimler, gökyüzü, Zaman yolculuğu, iki harita, mektup),
+  - Lilith ve orta nokta.
+
+  Üçü de `aaceaf4` kodunda düşüyor, yenisinde geçiyor.
+- **Geçti** (`6dbc3f4` kodunda, 17 test dosyası tek tek, Chromium ile): 385/385, 0 kaldı. Sürüm numaraları testten sonra artırıldı (yalnız `?v=`). Saatsiz sonda 4 doğum gününde 22 ekranın hepsini taradı: hızlı gezegenlerde dakikalı kesin derece kalmadı. Kalan tek değerler yavaş noktaların orta noktaları; gün boyu 1′'den az değişiyorlar.
+- **Kaldı:** yok.
+- **Cihaz erişimi olmadığı için doğrulanmadı:** gerçek iPhone ve Android, VoiceOver ve TalkBack, gerçek eşitleme.
+
 ## 9 Aralık öğle turu: bağımsız denetimin iki açık sorunu (`c0fa710` + `7df169c`; denetime gidecek ve test edilen tam commit: `7df169c`)
 - **Başlangıç:** GitHub'daki dal `75ad7bb` (push sonrası; denetimin baktığı aday `1a13287`'den 46 commit ileride), canlı `main` `4ae1241`. Yeni özellik yok.
 - **1. Zaman yolculuğu "Anlık" etiketi.** Yenileme bekletilirken (tarih alanı ya da kartın düğmesi odakta, açık pencere, açık menü, gün değişimi bekliyor) ekran yine zorla yenilenmiyor. Ama gösterilen hesap artık o dakikaya ait değilse "Anlık" yerine yerinde **"Son hesaplama"** yazıyor. Aynı satırda hesabın tarihi, saati ve saat dilimi zaten var.
