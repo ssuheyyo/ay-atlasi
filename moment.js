@@ -19,7 +19,7 @@
         const v = f(t);
         if (Math.sign(v) !== Math.sign(pv) && Math.abs(v - pv) < 30) {
           let a = pt, b = t; const ff = x => sdiff(astronomyPosition(P[i][0], new Date(x)) - astronomyPosition(P[j][0], new Date(x)), sg * ex);
-          for (let k = 0; k < 25; k++) { const m = (a + b) / 2; if (Math.sign(ff(m)) === Math.sign(ff(a))) a = m; else b = m; }
+          let fa = ff(a); for (let k = 0; k < 25; k++) { const m = (a + b) / 2, fm = ff(m); if (Math.sign(fm) === Math.sign(fa)) { a = m; fa = fm; } else b = m; } // fa taşınır: aynı adımlar, yarı hesap
           list.push({ t: new Date((a + b) / 2), a: P[i], b: P[j], an, g });
         }
         pt = t; pv = v;

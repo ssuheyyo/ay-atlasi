@@ -24,7 +24,7 @@
   const pos = (k, t) => astronomyPosition(k, new Date(t));
 
   // f(t) işaret değiştirdiğinde kökü ikiye bölmeyle bul
-  function root(f, a, b) { let fa = f(a); for (let i = 0; i < 40; i++) { const m = (a + b) / 2, fm = f(m); if (Math.sign(fm) === Math.sign(fa)) { a = m; fa = fm; } else b = m; } return (a + b) / 2; }
+  function root(f, a, b, n = 40) { let fa = f(a); for (let i = 0; i < n; i++) { const m = (a + b) / 2, fm = f(m); if (Math.sign(fm) === Math.sign(fa)) { a = m; fa = fm; } else b = m; } return (a + b) / 2; }
 
   function moonIngresses(from, hours) {
     const out = []; let prev = signIndex(pos('Moon', from));
@@ -38,16 +38,19 @@
     }
     return out;
   }
+  // Izgaradaki konumlar her gövde için bir kez hesaplanır (eskiden her açı türü için yeniden: 144 saatte ~10 bin konum, Ay takvimi ilk açılışta ~1 sn).
+  // Kök 24 adımda: 2 saatlik aralıkta ~0,4 ms hassasiyet (40 adım gereksizdi).
   function moonAspects(from, hours) {
-    const out = [];
-    for (const [k, name, sym] of BODIES) for (const [an, ex, g] of ASP) {
-      for (const sgn of ex === 0 || ex === 180 ? [1] : [1, -1]) {
-        const f = t => sdiff(pos('Moon', t) - pos(k, t), sgn * ex);
-        let pt = from, pv = f(pt);
-        for (let t = from + 2 * H; t <= from + hours * H; t += 2 * H) {
-          const v = f(t);
-          if (Math.sign(v) !== Math.sign(pv) && Math.abs(v - pv) < 90) out.push({ t: new Date(root(f, pt, t)), k, name, sym, an, g });
-          pt = t; pv = v;
+    const out = [], N = Math.floor(hours / 2), grid = k => Array.from({ length: N + 1 }, (_, i) => pos(k, from + i * 2 * H)), M = grid('Moon');
+    for (const [k, name, sym] of BODIES) {
+      const B = grid(k);
+      for (const [an, ex, g] of ASP) for (const sgn of ex === 0 || ex === 180 ? [1] : [1, -1]) {
+        const f = t => sdiff(pos('Moon', t) - pos(k, t), sgn * ex), F = i => sdiff(M[i] - B[i], sgn * ex);
+        let pv = F(0);
+        for (let i = 1; i <= N; i++) {
+          const v = F(i);
+          if (Math.sign(v) !== Math.sign(pv) && Math.abs(v - pv) < 90) out.push({ t: new Date(root(f, from + (i - 1) * 2 * H, from + i * 2 * H, 24)), k, name, sym, an, g });
+          pv = v;
         }
       }
     }

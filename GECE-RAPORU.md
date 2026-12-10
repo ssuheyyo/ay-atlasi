@@ -63,6 +63,14 @@
   - **Kendi taramam · geniş tarama** (testlere eklenmedi): 8 zor zaman × 3 veri durumu, bütün sayfalar ve sekmeleri. Zamanlar: Londra ve Berlin yaz saati geçişleri, Kiritimati yılbaşı 23.59, 29 Şubat 2028, kutup günü ve gecesi, New York saat geri alınışı, Katmandu +5.45. Veri durumları: boş, dolu, saatsiz + yıldızlı zodyak + tam burç evleri. Hiç hata, "NaN", "undefined", "Invalid Date" ya da "null" çıkmadı.
   - **Kendi taramam · erişilebilirlik:** üç veri durumunda bütün sayfalar ve sekmeler; adsız ya da yalnız simgeli düğme, etiketsiz alan, yinelenen kimlik, alt yazısız görsel aranıyor. Sıfır bulgu. Taramanın gerçekten yakaladığı, sayfaya kasıtlı konan iki sorunla denendi.
   - **Testler:** puruz'a 2 yeni test eklendi; ikisi de `c5fa288` kodunda düşüyor. **Geçti:** 410/410.
+- **Tur 6 · kendi taramam** (Codex kredisi 19.55 ve 20.30'da hâlâ yok):
+  - **Rastgele tıklama testi:** 3 veri durumu, her sayfada 20 rastgele düğme (silme, indirme, paylaşma ve hesap düğmeleri hariç). Yakalanmamış hata ya da bozuk yazı yok.
+  - **Türkçe ek taraması:** değişkenden sonra sabit yazılmış ek ("…'da") yok.
+  - **Hız (ilk açılış, bu bilgisayarda):**
+    - Ay takvimi 1022 ms → 226 ms. Neden: boşluk süresi (VOC) için Ay açıları 144 saatlik pencerede her açı türü için konumları yeniden hesaplıyordu; pencereyi 1. turda ben büyütmüştüm. Konumlar artık ızgarada her gövde için bir kez hesaplanıyor, kök arama 24 adımda bitiyor (~0,4 ms hassasiyet). Eski ve yeni hesap 40 rastgele zamanda karşılaştırıldı: 328 açı, sayı ve tür farkı yok, en büyük zaman farkı 1 ms.
+    - Gökyüzü 516 ms → 342 ms. "Yaklaşan açılar" ikiye bölmesi her adımda başlangıç değerini yeniden hesaplamıyor; adımlar aynı.
+    - Gök olayları ilk açılışta ~500 ms, günde bir önbelleğe alınıyor. Algoritma değişikliği gerektirdiği için dokunulmadı.
+  - **Geçti:** 410/410.
 
 ## 9 Aralık akşam turu: kullanıcının Codex web denetiminin iki bulgusu (commit `6dbc3f4`)
 - **Denetim:** aday `aaceaf4` üzerinde 30 senaryonun 28'i geçti. 22 ekran üç genişlikte açıldı; Günün Kartı ve Türkçe not kapat-aç sonrası korundu, aynı yedek iki kez yüklenince çoğalmadı. Açık kalan iki hata vardı:
