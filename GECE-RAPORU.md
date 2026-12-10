@@ -82,7 +82,7 @@
 - **Turlar:** 4 Codex denetim turu (1–4; 5. tur kredi bitince yarıda kaldı) ve 4 kendi tur (5–8).
 - **Düzeltmeler:** 40 Codex bulgusu ve kendi turlarımdan 6 bulgu; ayrıca Ay takvimini yavaşlatan kendi gerilemem giderildi.
 - **Testler:** her bulgu için test yazıldı; sayı 385'ten 411'e çıktı. Bunlara ek olarak geniş, erişilebilirlik, rastgele tıklama, içerik, dar ekran ve hız taramaları yapıldı (bunlar test dosyalarına eklenmedi).
-- **Yerel commit'ler (push edilmedi):** `42634b2`, `2e98cfe`, `c5fa288`, `f5ab72f`, `5d92265`, `9124127` ve bu son commit. GitHub Desktop ile push etmen gerekiyor.
+- **Commit'ler:** `42634b2` … `f5ab72f` akşam push edildi. `5d92265`, `9124127` ve bu son commit yerelde duruyor; GitHub Desktop ile push etmen gerekiyor.
 - **Engelleyen:** Codex (ChatGPT) çalışma alanının kredisi 19.23'te bitti ("Your workspace is out of credits"); 20.55'teki son denemede de aynı hata geldi. Kredi eklemek kapsam dışı.
 - **Cihaz erişimi olmadığı için doğrulanmadı:** iPhone ve Android'de gerçek çalışma; VoiceOver ve TalkBack; gerçek Supabase eşitlemesi; yedekten sonra bildirimlerin yeniden kurulması (yalnız Android'de çalışır); sunucu tarafında eski sürüm yazımının reddi (Supabase şeması, kapsam dışı).
 
