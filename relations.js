@@ -209,25 +209,29 @@ ${signPair(pairA, pairB)}`;
   document.addEventListener('submit', async ev => {
     if (ev.target.id !== 'personForm') return;
     ev.preventDefault();
-    const v = Object.fromEntries(new FormData(ev.target));
-    const typed = (v.cityText || '').trim(), unknownPlace = !!v.unknownPlace, c = unknownPlace ? null : cityPick && typed === cityPick.name ? cityPick : null;
-    if (!unknownPlace && !c) { toast(typed ? 'Şehri aramadan ya da listeden seçmeden kaydedemem. Ara\'ya bas ve listeden seç.' : 'Doğum yerini seç ya da "Yeri bilinmiyor"u işaretle.'); document.getElementById('rlCity')?.focus(); return; }
-    if (!unknownPlace && !v.unknownTime && !v.time) { toast('Doğum saatini yaz ya da "Saati bilinmiyor"u işaretle.'); document.getElementById('rlTime')?.focus(); return; }
-    // Yer bilinmiyorsa saat dilimi de bilinmez: yazılan saat kullanılmaz, saate ve yere bağlı bilgiler gösterilmez.
-    const data = { name: v.name.trim(), rel: v.rel, date: v.date, time: v.unknownTime || unknownPlace ? '12:00' : v.time, unknownTime: !!v.unknownTime || unknownPlace, ...(unknownPlace ? { unknownPlace: true, city: '', latitude: null, longitude: null, timezone: 'UTC' } : { city: c.name, latitude: c.latitude, longitude: c.longitude, timezone: c.timezone || 'UTC' }) };
-    try { buildChart(data); } catch (err) { toast('Doğum bilgileri hesaplanamadı: ' + err.message); return; }
-    const picked2 = window.AyFold ? await AyFold.ask(data, people().find(x => x.id === editing)?.data) : data;
-    if (!picked2) return;
-    const was = editing; let item;
-    try { item = await save('person', picked2, was || undefined, undefined, was ? editSeen : undefined); }
-    catch (error) {
-      if (!error.gone) throw error;
-      // Düzenlenen kişi başka sekmede ya da cihazda silinmiş: geri getirilmez; yazılanlar durur, form "Kişi ekle"ye döner (bağımsız test).
-      draft = v; editing = null; adding = true; render(); restoreForm();
-      toast('Bu kişi başka bir sekmede ya da cihazda silinmiş. Yazdıkların duruyor; yeni kişi olarak eklemek istersen yeniden kaydet.'); return;
-    }
-    close(); picked = item.id; render();
-    toast(was ? `${data.name} güncellendi ♡` : `${data.name} eklendi ♡`);
+    if (ev.target._busy) return; // kayıt sürerken ikinci gönderim (hızlı çift dokunuş) yok sayılır: çift kayıt oluşmasın (tur 7)
+    const form0 = ev.target; form0._busy = true;
+    try {
+      const v = Object.fromEntries(new FormData(ev.target));
+      const typed = (v.cityText || '').trim(), unknownPlace = !!v.unknownPlace, c = unknownPlace ? null : cityPick && typed === cityPick.name ? cityPick : null;
+      if (!unknownPlace && !c) { toast(typed ? 'Şehri aramadan ya da listeden seçmeden kaydedemem. Ara\'ya bas ve listeden seç.' : 'Doğum yerini seç ya da "Yeri bilinmiyor"u işaretle.'); document.getElementById('rlCity')?.focus(); return; }
+      if (!unknownPlace && !v.unknownTime && !v.time) { toast('Doğum saatini yaz ya da "Saati bilinmiyor"u işaretle.'); document.getElementById('rlTime')?.focus(); return; }
+      // Yer bilinmiyorsa saat dilimi de bilinmez: yazılan saat kullanılmaz, saate ve yere bağlı bilgiler gösterilmez.
+      const data = { name: v.name.trim(), rel: v.rel, date: v.date, time: v.unknownTime || unknownPlace ? '12:00' : v.time, unknownTime: !!v.unknownTime || unknownPlace, ...(unknownPlace ? { unknownPlace: true, city: '', latitude: null, longitude: null, timezone: 'UTC' } : { city: c.name, latitude: c.latitude, longitude: c.longitude, timezone: c.timezone || 'UTC' }) };
+      try { buildChart(data); } catch (err) { toast('Doğum bilgileri hesaplanamadı: ' + err.message); return; }
+      const picked2 = window.AyFold ? await AyFold.ask(data, people().find(x => x.id === editing)?.data) : data;
+      if (!picked2) return;
+      const was = editing; let item;
+      try { item = await save('person', picked2, was || undefined, undefined, was ? editSeen : undefined); }
+      catch (error) {
+        if (!error.gone) throw error;
+        // Düzenlenen kişi başka sekmede ya da cihazda silinmiş: geri getirilmez; yazılanlar durur, form "Kişi ekle"ye döner (bağımsız test).
+        draft = v; editing = null; adding = true; render(); restoreForm();
+        toast('Bu kişi başka bir sekmede ya da cihazda silinmiş. Yazdıkların duruyor; yeni kişi olarak eklemek istersen yeniden kaydet.'); return;
+      }
+      close(); picked = item.id; render();
+      toast(was ? `${data.name} güncellendi ♡` : `${data.name} eklendi ♡`);
+    } finally { form0._busy = false; }
   });
   document.addEventListener('change', ev => {
     if (ev.target.id === 'rlA') { pairA = +ev.target.value; render(); }

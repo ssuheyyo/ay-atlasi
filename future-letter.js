@@ -90,13 +90,17 @@ ${ready.length ? `<div class="card pad"><h2 class="card-title">✉ Açılmaya ha
   document.addEventListener('submit', async ev => {
     if (ev.target.id !== 'flForm') return;
     ev.preventDefault();
-    const v = Object.fromEntries(new FormData(ev.target));
-    if (!v.body.trim() || v.openOn <= today()) { toast('Gelecekte bir tarih seç ve mektubunu yaz.'); return; }
-    let stamp = ''; try { const ph = moonPhase(skyAt(new Date())); stamp = ph.name; const d = live('daily_card').find(x => x.data.date === today()); if (d) stamp += ' · ' + deck.find(c => c.id === d.data.card)?.name; } catch (_) {}
-    try { await save('future_letter', { title: v.title.trim(), body: v.body.trim(), openOn: v.openOn, written: today(), stamp }); } catch (error) { window.AyRescue?.(ev.target, error); return; }
-    reconcile(true);
-    writing = false; render();
-    toast(`Mektubun ${nice(v.openOn)} tarihine kadar mühürlendi ✉`);
+    if (ev.target._busy) return; // kayıt sürerken ikinci gönderim (hızlı çift dokunuş) yok sayılır: çift kayıt oluşmasın (tur 7)
+    const form0 = ev.target; form0._busy = true;
+    try {
+      const v = Object.fromEntries(new FormData(ev.target));
+      if (!v.body.trim() || v.openOn <= today()) { toast('Gelecekte bir tarih seç ve mektubunu yaz.'); return; }
+      let stamp = ''; try { const ph = moonPhase(skyAt(new Date())); stamp = ph.name; const d = live('daily_card').find(x => x.data.date === today()); if (d) stamp += ' · ' + deck.find(c => c.id === d.data.card)?.name; } catch (_) {}
+      try { await save('future_letter', { title: v.title.trim(), body: v.body.trim(), openOn: v.openOn, written: today(), stamp }); } catch (error) { window.AyRescue?.(ev.target, error); return; }
+      reconcile(true);
+      writing = false; render();
+      toast(`Mektubun ${nice(v.openOn)} tarihine kadar mühürlendi ✉`);
+    } finally { form0._busy = false; }
   });
 
   // Takvimim: son 7 günün özeti

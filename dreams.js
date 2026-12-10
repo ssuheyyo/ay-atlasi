@@ -45,12 +45,16 @@ ${syms.length ? `<h3 class="ap-sub">Rüyandaki semboller</h3>${syms.map(k => `<p
   document.addEventListener('submit', async ev => {
     if (ev.target.id !== 'drForm') return;
     ev.preventDefault();
-    const v = Object.fromEntries(new FormData(ev.target));
-    if (!v.date || !v.text.trim()) { toast('Rüyanın tarihini ve metnini yaz.'); return; }
-    const tags = [...new Set((v.tags || '').split(/[\s,]+/).map(x => x.replace(/^#/, '').trim().toLocaleLowerCase('tr-TR').slice(0, 30)).filter(Boolean))].slice(0, 8); // sınırlı: kayıt yedeğin ve eşitlemenin boyut sınırını aşmasın (Codex tur 2: 60.000 harflik etiket yedekten geri yüklenemiyordu)
-    const moon = moonOf(v.date), sid = !!window.AyZodiac?.sidereal?.();
-    try { await save('dream', { date: v.date, title: v.title.trim(), text: v.text.trim(), tags, moon, sid }); } catch (error) { window.AyRescue?.(ev.target, error); return; }
-    writing = false; render(); toast('Rüyan Düş Defteri\'ne yazıldı ☾');
+    if (ev.target._busy) return; // kayıt sürerken ikinci gönderim (hızlı çift dokunuş) yok sayılır: çift kayıt oluşmasın (tur 7)
+    const form0 = ev.target; form0._busy = true;
+    try {
+      const v = Object.fromEntries(new FormData(ev.target));
+      if (!v.date || !v.text.trim()) { toast('Rüyanın tarihini ve metnini yaz.'); return; }
+      const tags = [...new Set((v.tags || '').split(/[\s,]+/).map(x => x.replace(/^#/, '').trim().toLocaleLowerCase('tr-TR').slice(0, 30)).filter(Boolean))].slice(0, 8); // sınırlı: kayıt yedeğin ve eşitlemenin boyut sınırını aşmasın (Codex tur 2: 60.000 harflik etiket yedekten geri yüklenemiyordu)
+      const moon = moonOf(v.date), sid = !!window.AyZodiac?.sidereal?.();
+      try { await save('dream', { date: v.date, title: v.title.trim(), text: v.text.trim(), tags, moon, sid }); } catch (error) { window.AyRescue?.(ev.target, error); return; }
+      writing = false; render(); toast('Rüyan Düş Defteri\'ne yazıldı ☾');
+    } finally { form0._busy = false; }
   });
   const tagSeen = [];
   window.AY_PLACE = Object.assign(window.AY_PLACE || {}, { dreams: {

@@ -71,6 +71,11 @@
     - Gökyüzü 516 ms → 342 ms. "Yaklaşan açılar" ikiye bölmesi her adımda başlangıç değerini yeniden hesaplamıyor; adımlar aynı.
     - Gök olayları ilk açılışta ~500 ms, günde bir önbelleğe alınıyor. Algoritma değişikliği gerektirdiği için dokunulmadı.
   - **Geçti:** 410/410.
+- **Tur 7 · kendi taramam:**
+  - **Çift kayıt (gerçek hata):** Kaydet'e hızlı çift dokunuşta rüya, Kendime Mektup ve kişi ikişer kez kaydediliyordu. Artık kayıt sürerken ikinci gönderim yok sayılıyor. Ay Defteri, doğum haritası ve günün kartı sabit kimlikle kaydedildiği için zaten etkilenmiyordu; tarot kaydı düğmeyi hemen kapatıyordu. Test eklendi; `5d92265` kodunda düşüyor.
+  - **İçerik bütünlüğü:** 78 kartın hepsinde anlam, öz, soru ve en az 3 anahtar kelime var. 10 gezegen × 12 burç ve × 12 ev ile 12 yükselen ve 12 MC yorumu tam. Boş, "undefined" içeren ya da noktalaması bozuk metin yok. Yinelenen uzun cümleler yalnız ilişki tablosunda ve kasıtlı (4. ve 8. burç uzaklığı aynı açı).
+  - **Dar ekran (320 px):** iki veri durumunda hiçbir sayfa ya da sekme yana taşmıyor.
+  - **Geçti:** 411/411.
 
 ## 9 Aralık akşam turu: kullanıcının Codex web denetiminin iki bulgusu (commit `6dbc3f4`)
 - **Denetim:** aday `aaceaf4` üzerinde 30 senaryonun 28'i geçti. 22 ekran üç genişlikte açıldı; Günün Kartı ve Türkçe not kapat-aç sonrası korundu, aynı yedek iki kez yüklenince çoğalmadı. Açık kalan iki hata vardı:
