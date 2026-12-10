@@ -81,7 +81,7 @@ function profileItem(){return live('birth_profile').sort((a,b)=>b.updated-a.upda
 // Yükselen, MC ve evler yine hesaplanır ama ekranlar unknownTime iken göstermez (test/saatsiz.test.js).
 function buildChart(raw){const num=v=>v===null||v===''?NaN:Number(v),profile={...raw,latitude:num(raw.latitude),longitude:num(raw.longitude)}; // içe aktarılan yedekte koordinat metin olabilir
   const date=profile.unknownTime?noonOf(profile):localBirthToUTC(profile.date,profile.time,profile.timezone,profile.fold),points=skyAt(date),asc=ascendant(date,profile.latitude,profile.longitude),mc=midheaven(date,profile.longitude),first=signIndex(asc);
-  if(profile.unknownTime)points.forEach(p=>{Object.assign(p,daySpan(profile,p.key));if(p.key==='Moon'||!sure(p))p.text=p.signs.map(i=>`${signs[i][1]} ${signs[i][0]}`).join(' ya da ')});
+  if(profile.unknownTime)points.forEach(p=>{Object.assign(p,daySpan(profile,p.key));if(p.key==='Moon'||!sure(p))p.text=p.signs.map(i=>`${signs[i][1]} ${signs[i][0]}`).join(' ya da ');else{const i=p.signs[0],f=p.samples.map(x=>Math.floor(norm(x)%30)),a=Math.min(...f),b=Math.max(...f);p.deg=`${signs[i][1]} ${signs[i][0]} ${a===b?a:a+'–'+b}°`;p.degShort=a===b?`${a}°`:`≈${a}°`}}); // saat bilinmiyorsa dakikalı derece uydurma kesinlik olur: o gün alabileceği dereceler
   return {date,points,asc,mc,first,houses:Array.from({length:12},(_,i)=>((first+i)%12)*30),profile}}
 // Doğum gününün yerel başlangıcı ve bitişi (ms). Saat değişimleri yüzünden gün 23 ya da 25 saat olabilir, gece yarısı hiç olmayabilir;
 // bu yüzden gün, yerel takvim tarihi saat saat izlenip sınırları daraltılarak bulunur.
@@ -115,6 +115,9 @@ const SIGN_IF=["Koç'taysa","Boğa'daysa","İkizler'deyse","Yengeç'teyse","Asla
 // Saati bilinmeyen Ay'ın yeri gün içinde yaklaşık 13° oynar; açı, kalıp ve orta nokta gibi dereceye dayalı sonuçlara katılmaz.
 const loose=p=>p.key==='Moon'&&!!p.span;
 // Açı, olası bütün saatlerde geçerliyse gösterilir.
+// Saat bilinmiyorsa doğum noktası gün boyu kayar (p.samples): sabit bir konuma (transit) sapma tek sayı değil, aralıktır.
+function orbSpan(a,b,exact){const A=typeof a==='number'?[a]:a.samples||[a.lon],B=b.samples||[b.lon],o=[];for(const x of A)for(const y of B)o.push(aspDev(x,y,exact));const m=o.map(Math.abs);return [o.some(x=>x<0)&&o.some(x=>x>0)?0:Math.min(...m),Math.max(...m)]}
+function orbLabel(a,b,exact){const [x,y]=orbSpan(a,b,exact);return y-x<0.05?`${x.toFixed(1)}°`:`${x.toFixed(1)}–${y.toFixed(1)}°`}
 function holds(a,b,exact,orb){return (a.span||[a.lon]).every(x=>(b.span||[b.lon]).every(y=>Math.abs(angleDiff(x,y)-exact)<=orb))}
 // Aynı haritanın iki noktası (saat bilinmiyor): gün boyu AYNI anlarda karşılaştırılır; birinin sabahı öbürünün akşamıyla eşleşmez (dot).
 // holds() iki ayrı haritada (ilişki, transit) doğru kalır: orada iki saat birbirinden bağımsızdır.
@@ -138,7 +141,7 @@ function dayPhases(c){const s=c.points[0],n=c.points[1],at=(x,y)=>moonPhase([{ke
 // Saat bilinmiyorsa Ay'ın o yerel gün boyunca bulunduğu burç(lar)ın sırası.
 const moonSpan=c=>daySigns(c.profile,'Moon');
 // Gezegenin konum yazısı: saati bilinmeyen Ay'da derece yerine burç(lar) yazar.
-const posText=p=>p.text||signText(p.lon);
+const posText=p=>p.text||p.deg||signText(p.lon);
 // Önbellek anahtarı: sonucu değiştiren her girdi (an, yer, saat biliniyor mu, zodyak).
 function chartKey(c){const p=c.profile||{};return [c.date.getTime(),p.latitude,p.longitude,p.unknownTime?p.date+p.timezone+(c.noPlace?'yer':''):'',window.AyZodiac?.sidereal?.()?'s':'t'].join(':')}
 const aspectTypes = [
@@ -248,7 +251,7 @@ function renderTarot(){
 function renderSky(){
   const date=fromIso(mystic.transitDate);date.setHours(12);const points=skyAt(date),phase=moonPhase(points),sun=points[0],moon=points[1];
   const birth=profileItem();let transits='';
-  if(birth){try{const chart=buildChart(birth.data);const hits=[];for(const now of points.slice(0,7))for(const natal of chart.points.slice(0,5)){if(natal.key==='Moon'&&birth.data.unknownTime)continue;const d=angleDiff(now.lon,natal.lon);for(const [name,target] of [['kavuşum',0],['altmışlık',60],['kare',90],['üçgen',120],['karşıt',180]])if(Math.abs(d-target)<2)hits.push(`${now.name} → doğum ${natal.name}: ${name} (${Math.abs(d-target).toFixed(1)}° orb). ${now.domain} ile ${natal.domain} bugün birlikte düşünülmeye değer.`)}transits=`<div class="card pad"><h2 class="card-title">✦ Haritana yakın transitler</h2>${hits.length?hits.slice(0,8).map(x=>`<div class="transit-line">${esc(x)}</div>`).join(''):'<p class="hint">Seçilen günde 2° orb içinde büyük açı bulunamadı.</p>'}<p class="hint">Transitler yorum değil, gezegenler arasındaki geometrik açılardır.</p></div>`}catch(e){transits=''}}
+  if(birth){try{const chart=buildChart(birth.data);const hits=[];for(const now of points.slice(0,7))for(const natal of chart.points.slice(0,5)){if(natal.key==='Moon'&&birth.data.unknownTime)continue;const d=angleDiff(now.lon,natal.lon);for(const [name,target] of [['kavuşum',0],['altmışlık',60],['kare',90],['üçgen',120],['karşıt',180]])if((natal.samples?orbSpan(now.lon,natal,target)[1]:Math.abs(d-target))<2)hits.push(`${now.name} → doğum ${natal.name}: ${name} (${orbLabel(now.lon,natal,target)} orb). ${now.domain} ile ${natal.domain} bugün birlikte düşünülmeye değer.`)}transits=`<div class="card pad"><h2 class="card-title">✦ Haritana yakın transitler</h2>${hits.length?hits.slice(0,8).map(x=>`<div class="transit-line">${esc(x)}</div>`).join(''):'<p class="hint">Seçilen günde 2° orb içinde büyük açı bulunamadı.</p>'}<p class="hint">Transitler yorum değil, gezegenler arasındaki geometrik açılardır.</p></div>`}catch(e){transits=''}}
   return `${header('CANLI GÖKYÜZÜ','Bugünün göğü ☽','Gezegen konumları seçtiğin gün için tarayıcında hesaplanır.',`<input class="sky-date" id="skyDate" aria-label="Gökyüzü tarihi" type="date" value="${mystic.transitDate}">`)}<div class="sky-highlights"><div class="card pad sky-hero"><div class="eyebrow">GÜNEŞ</div><span class="sky-glyph">☉</span><h2>${signText(sun.lon)}</h2><p>${pointMeaning(sun)}</p></div><div class="card pad sky-hero"><div class="eyebrow">AY · ${phase.illumination}% AYDINLIK</div><span class="sky-glyph">☽</span><h2>${phase.name}</h2><p>${signText(moon.lon)} · Duygusal iklim ve günlük ritim için bir düşünme alanı.</p></div></div><div class="card pad"><h2 class="card-title">✧ Gezegenlerin güncel konumu</h2><div class="planet-grid">${points.map(p=>`<div class="planet-tile"><span class="planet-symbol">${p.symbol}</span><div><b>${p.name}</b><small>${signText(p.lon)}</small></div></div>`).join('')}</div><p class="hint">${window.AyZodiac?.sidereal?.()?'Konumlar yıldızlı (Lahiri) zodyağa göredir.':'Batı astrolojisi için tropikal zodyak kullanılır.'} Ay ve gezegenler Astronomy Engine ile hesaplanır; konumlar seçilen günün yerel öğle saatine göre gösterilir.</p></div>${transits}`;
 }
 // Listeden seçilen yer, kaydedilene kadar geçici durur; hesap ya da profil değişirse geçersizdir.
@@ -283,6 +286,7 @@ function renderCalculator(){
     if(c.profile.unknownTime){
       const p=c.points.find(x=>x.key.toLowerCase()===mystic.calculator),ph=dayPhases(c);
       if(p?.text)result=`<h2>${posText(p)}</h2><p>${pointMeaning(p)}</p><p class="hint">Doğum saatin bilinmediği için derece gösterilmiyor${p.key==='Moon'?'; Ay bir günde yaklaşık 13° yol alır':''}.${sure(p)?'':` O gün ${p.name} burç değiştirmiş.`}</p>`;
+      else if(p?.deg)result=`<h2>${p.deg}</h2><p>${pointMeaning(p)}</p><p class="hint">Doğum saatin bilinmediği için ${p.name} o gün boyunca alabileceği derecelerle gösteriliyor; dakikası saate bağlı.</p>`;
       else if(mystic.calculator==='phase')result=`<h2>${ph.map(x=>x.name).join(' ya da ')}</h2><p class="hint">${ph.length>1?'Ay evresi o gün değişmiş; hangisi olduğunu doğum saatin belirler.':'O gün boyunca evre aynıydı.'}</p>`;
     }}
   return `${header('KÜÇÜK HESAPLAR','Astro hesaplayıcılar ◇','Doğum haritandan seçili yerleşimi ve anlamını hızlıca gör.')}<div class="calc-grid">${choices.map(([id,title,icon,sub])=>`<button class="card calc-choice ${mystic.calculator===id?'active':''}" data-calc="${id}"><span>${icon}</span><b>${title}</b><small>${sub}</small></button>`).join('')}</div><div class="card pad calc-result"><div class="eyebrow">${selected[1].toLocaleUpperCase('tr-TR')}</div>${c?result:bad?`<h2>Harita hesaplanamadı</h2><p>${esc(bad)}</p><button class="primary-btn" data-nav="natal">Doğum bilgilerimi düzenle</button>`:`<h2>Önce doğum haritanı oluştur ✷</h2><p>Doğum tarihi, saat ve yer bilgilerinle gerçek gezegen yerleşimlerini hesaplayabiliriz.</p><button class="primary-btn" data-nav="natal">Doğum haritasına git</button>`}</div>`;

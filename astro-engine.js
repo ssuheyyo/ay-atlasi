@@ -141,11 +141,14 @@
     const P = c.points.slice(0, 10).filter(p => !loose(p)), out = [];
     for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) {
       let m = n360((P[i].lon + P[j].lon) / 2);
-      if (angleDiff(P[i].lon, P[j].lon) !== Math.abs(P[i].lon - P[j].lon)) m = n360(m + 180);
+      if (Math.abs(P[i].lon - P[j].lon) > 180) m = n360(m + 180); // kısa yay (eşitlik karşılaştırması kayan noktada 180° çeviriyordu)
       for (const k of P) {
         if (k === P[i] || k === P[j]) continue;
         const o = angleDiff(m, k.lon);
-        if (o <= 1.5) out.push({ a: P[i], b: P[j], k, m, o });
+        if (P[i].samples && P[j].samples && k.samples) { // saatsiz: aynı anlardaki 25 örnekle sapma aralığı; bütün gün geçerli olmalı
+          const os = P[i].samples.map((x, s) => { const y = P[j].samples[s]; let mm = n360((x + y) / 2); if (Math.abs(x - y) > 180) mm = n360(mm + 180); return angleDiff(mm, k.samples[s]); });
+          const hi = Math.max(...os); if (hi <= 1.5) out.push({ a: P[i], b: P[j], k, m, o, lo: Math.min(...os), hi });
+        } else if (o <= 1.5) out.push({ a: P[i], b: P[j], k, m, o });
       }
     }
     return out.sort((x, y) => x.o - y.o).slice(0, 10);
@@ -195,7 +198,7 @@ ${polar ? '<p class="ae-warn">Placidus bu enlemde hesaplanamıyor (kutup bölges
 <div class="ae-asp">${asp.slice(0, 30).map(a => `<div class="ae-row ${a.minor ? 'minor' : ''}"><span>${a.a.symbol} ${e(a.a.name)} <b>${a.g}</b> ${a.b.symbol} ${e(a.b.name)}</span><small>${e(a.name)} · ${a.day ? `${dm(a.day.min)}–${dm(a.day.max)} · ${a.day.dir || 'yön saate bağlı'}` : a.a.text || a.b.text ? 'yaklaşık' : `${dm(a.orb)} · ${a.applying ? 'yaklaşan' : 'ayrılan'}`}</small></div>`).join('')}</div>
 <p class="hint">Yaklaşan açılar doğum anında henüz tam hâle gelmekte olan, daha güçlü hissedildiği düşünülen açılardır.</p></div>
 ${pats.length ? `<div class="card pad"><h2 class="card-title">✺ Harita kalıpları</h2>${pats.map(p => `<div class="ap-point"><b>${p.glyph} ${e(p.name)} · ${p.who.map(w => w.symbol + ' ' + e(w.name)).join(', ')}</b><p>${e(p.text)}</p></div>`).join('')}</div>` : ''}
-${mids.length ? `<div class="card pad"><h2 class="card-title">◎ Orta noktalar</h2>${mids.map(m => `<div class="ae-row"><span>${m.a.symbol}/${m.b.symbol} = ${m.k.symbol} ${e(m.k.name)}</span><small>${m.a.text || m.b.text || m.k.text ? 'yaklaşık' : `${signText(m.m)} · ${dm(m.o)} orb`}</small></div>`).join('')}<p class="hint">İki gezegenin tam ortasındaki noktaya üçüncü bir gezegen dokunduğunda bu üç enerji birlikte çalışır.</p></div>` : ''}
+${mids.length ? `<div class="card pad"><h2 class="card-title">◎ Orta noktalar</h2>${mids.map(m => `<div class="ae-row"><span>${m.a.symbol}/${m.b.symbol} = ${m.k.symbol} ${e(m.k.name)}</span><small>${m.a.text || m.b.text || m.k.text ? 'yaklaşık' : m.hi != null ? (m.hi - m.lo < 1 / 60 ? `${dm(m.lo)} orb` : `${dm(m.lo)}–${dm(m.hi)} orb · doğum saatine göre`) : `${signText(m.m)} · ${dm(m.o)} orb`}</small></div>`).join('')}<p class="hint">İki gezegenin tam ortasındaki noktaya üçüncü bir gezegen dokunduğunda bu üç enerji birlikte çalışır.</p></div>` : ''}
 </div>`;
     const anchor = inner.querySelector('.astro-plus') || [...inner.querySelectorAll('.card')].find(x => x.querySelector('.aspects-grid'));
     if (anchor) anchor.insertAdjacentHTML('afterend', html); else inner.insertAdjacentHTML('beforeend', html);

@@ -108,7 +108,8 @@
     const sid = !!window.AyZodiac?.sidereal();
     const SPAN = 372;
     for (const b of ['Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto', 'Sun']) {
-      const step = stepOf(b), N = Math.ceil(SPAN * DAY / step), t0 = start.getTime() - step;
+      // Tarama her gezegende listenin sonuna (end) dek sürer: adım 6 günken 372 günlük sabit sayı son günü kesiyordu (Codex denetimi).
+      const step = stepOf(b), t0 = start.getTime() - step, N = Math.max(Math.ceil(SPAN * DAY / step), Math.ceil((end.getTime() - t0) / step) + 1);
       const at = t => astronomyPosition(b, new Date(t));
       const L = Array.from({ length: N + 1 }, (_, i) => at(t0 + i * step)), turns = [];
       if (b !== 'Sun') for (const { t, ref, retro, sign: si } of roots(b, L, t0, step)) {

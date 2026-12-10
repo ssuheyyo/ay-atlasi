@@ -44,7 +44,7 @@
   }
 
   function natalPoints(c) {
-    const pts = c.points.map(p => ({ key: p.key, name: p.name, symbol: p.symbol, lon: p.lon, domain: p.domain }));
+    const pts = c.points.map(p => ({ key: p.key, name: p.name, symbol: p.symbol, lon: p.lon, domain: p.domain, ...(p.samples ? { samples: p.samples } : {}) })); // samples: saatsiz haritada gün boyu konumlar (sapma aralığı için)
     // Saat bilinmiyorsa Ay'ın yeri gün içinde 6-7° kayar; "kesinleşme" günü söylenemez.
     if (c.profile?.unknownTime) return pts.filter(p => p.key !== 'Moon');
     pts.push({ key: 'ASC', name: 'Yükselen', symbol: 'ASC', lon: c.asc, domain: 'kendini ifade ediş ve beden' }, { key: 'MC', name: 'MC', symbol: 'MC', lon: c.mc, domain: 'kariyer ve görünürlük' });
@@ -146,7 +146,7 @@
     const tDate = travel ? new Date(travel + 'T12:00:00') : new Date();
     const sky = skyAt(tDate), ph = moonPhase(sky);
     const tAsp = []; // orblar transit listesindekiyle aynı (TB): Mars 2°, GPT'de Zaman Yolculuğu 1,5° kullanıp etkin açıyı gizliyordu
-    for (const p of sky.filter(p => p.key !== 'Moon')) for (const np of natalPoints(c)) for (const [an, ex, ag] of ASP) { const o = Math.abs(angleDiff(p.lon, np.lon) - ex); if (o <= (TB.find(b => b[0] === p.key)?.[3] ?? 1.5)) tAsp.push({ p, np, an, ag, o }); }
+    for (const p of sky.filter(p => p.key !== 'Moon')) for (const np of natalPoints(c)) for (const [an, ex, ag] of ASP) { const o = Math.abs(angleDiff(p.lon, np.lon) - ex); if ((np.samples ? orbSpan(p.lon, np, ex)[1] : o) <= (TB.find(b => b[0] === p.key)?.[3] ?? 1.5)) tAsp.push({ p, np, an, ag, o, ex }); /* saatsizken açı günün her saatinde geçerli olmalı */ }
     const dayKey = iso(tDate);
     const memories = (typeof state !== 'undefined' ? state.items : []).filter(x => !x.deleted && (x.data?.date === dayKey));
     // Yalnız gösterilen türler (kart, okuma, ruh hâli) başlık açar: doğum haritası ya da rüya tarihi boş başlık bırakmasın (dot).
@@ -154,7 +154,7 @@
     return `<div class="card pad ta-travel letter-card"><div class="ae-head"><h2 class="card-title">⧗ Zaman yolculuğu</h2><div class="ta-travel-ctl"><button class="soft-btn" data-ta-shift="-30">−30g</button><button class="soft-btn" data-ta-shift="-1">−1g</button><input type="date" id="taDate" aria-label="Tarih" value="${dayKey}"><button class="soft-btn" data-ta-shift="1">+1g</button><button class="soft-btn" data-ta-shift="30">+30g</button><button class="link-btn" data-ta-shift="0">Bugün</button></div></div>
 <p class="hs-lead"><em>${e(tDate.toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))} · ${travel ? 'Seçilen gün' : `<span class="ta-when" data-ta-at="${tDate.getTime()}">Anlık</span>`} · ${e(tDate.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }))}${window.AyTzAt?.(tDate) ? ` (${e(window.AyTzAt(tDate))})` : ''} · ${e(ph.name)} (%${ph.illumination})</em></p>
 <div class="ta-sky">${sky.map(p => `<span>${p.symbol} ${e(signs[signIndex(p.lon)][0])} ${Math.floor(p.lon % 30)}°${hf.cusps ? ` · ${hf.houseOf(p.lon)}. ev` : ''}</span>`).join('')}</div>${hNote ? `<p class="hint">${e(hNote)}</p>` : ''}
-<h3 class="ap-sub">O gün haritana yapılan açılar</h3>${tAsp.sort((a, b) => a.o - b.o).slice(0, 12).map(a => `<p class="ap-dig">${a.p.symbol} ${e(a.p.name)} ${a.ag} natal ${e(a.np.name)} <small>${a.o.toFixed(1)}°</small></p>`).join('') || '<p class="hint">Bu gün yakın bir transit yok.</p>'}
+<h3 class="ap-sub">O gün haritana yapılan açılar</h3>${tAsp.sort((a, b) => a.o - b.o).slice(0, 12).map(a => `<p class="ap-dig">${a.p.symbol} ${e(a.p.name)} ${a.ag} natal ${e(a.np.name)} <small>${orbLabel(a.p.lon, a.np, a.ex)}</small></p>`).join('') || '<p class="hint">Bu gün yakın bir transit yok.</p>'}
 ${memoryHtml ? `<h3 class="ap-sub">O günden anıların</h3>${memoryHtml}` : ''}
 </div>`;
     };

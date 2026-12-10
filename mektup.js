@@ -75,7 +75,7 @@
     }
     return {
       day, phase: ph.name, illum: ph.illumination, moonSign: si, moonDeg: Math.floor(moon.lon % 30), sid: !!window.AyZodiac?.sidereal?.(),
-      transit: transit ? { a: transit.a.name, aSym: transit.a.symbol, aDom: transit.a.domain, b: transit.b.name, bSym: transit.b.symbol, bDom: transit.b.domain, name: transit.name, orb: +transit.orb.toFixed(1), meaning: transit.meaning } : null,
+      transit: transit ? { a: transit.a.name, aSym: transit.a.symbol, aDom: transit.a.domain, b: transit.b.name, bSym: transit.b.symbol, bDom: transit.b.domain, name: transit.name, orb: +transit.orb.toFixed(1), ...(personal && transit.b.samples ? (([lo, hi]) => ({ orb: +lo.toFixed(1), orbTo: +hi.toFixed(1) }))(orbSpan(transit.a.lon, transit.b, aspectTypes.find(x => x[0] === transit.name)[1])) : {}), meaning: transit.meaning } : null,
       personal, chart: !prof ? 'yok' : chartOk ? 'var' : 'bozuk' // mektubun kişisel satırı için
     };
   }
@@ -108,7 +108,7 @@ ${card ? `<p>${e(s4)}</p>` : `<p class="letter-wait">Günün kartını henüz ç
 <ul>
 <li>Ay evresi: ${e(L.phase)} (yaklaşık %${L.illum} aydınlık)</li>
 <li>Ay'ın konumu: ${sign[1]} ${e(sign[0])} ${L.moonDeg}°</li>
-${t ? `<li>${L.personal ? 'Kişisel transit' : 'Gökyüzündeki açı'}: ${t.aSym} ${e(t.a)} · ${e(t.name)} · ${t.bSym} ${e(t.b)}${L.personal ? ' (doğum haritanda)' : ''}, ${t.orb}° orb</li>` : ''}
+${t ? `<li>${L.personal ? 'Kişisel transit' : 'Gökyüzündeki açı'}: ${t.aSym} ${e(t.a)} · ${e(t.name)} · ${t.bSym} ${e(t.b)}${L.personal ? ' (doğum haritanda)' : ''}${L.personal && t.orbTo == null && profileItem?.()?.data?.unknownTime ? '' : `, ${t.orb}${t.orbTo != null && t.orbTo !== t.orb ? '–' + t.orbTo : ''}° orb${t.orbTo != null && t.orbTo !== t.orb ? ' (doğum saatine göre)' : ''}`}</li>` : ''}
 ${card ? `<li>Günün kartı: ${e(card.name)}</li>` : ''}
 <li>Konumlar Astronomy Engine ile, bu cihazda hesaplandı. Yorumlar keşif amaçlıdır; kesin bir kader anlatmaz.</li>
 </ul></details>

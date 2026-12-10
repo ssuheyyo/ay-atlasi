@@ -71,10 +71,10 @@
     const inner = document.querySelector('#content .content-inner');
     if (!inner || inner.querySelector('.astro-plus')) return;
     const c = mystic.chart, unknown = !!c.profile?.unknownTime;
-    const ex = extras(c).filter(x => !unknown || x.k !== 'fortune'), ev = x => x.house ? ` · ${x.house}. ev` : '', evNot = window.AyAstroEngine.houseNote(window.AyAstroEngine.housesFor(c));
+    const ex = extras(c).filter(x => !unknown || x.k !== 'fortune'), ev = x => x.house ? ` · ${x.house}. ev` : '', pos = x => { if (!unknown) return signText(x.lon); /* saatsizken düğüm ve Lilith de gün içinde kayar: günün iki ucu */ const L = birthDay(c.profile).map((t, i) => { const d = new Date(i ? t - 1 : t), l = x.k === 'lilith' ? meanLilith(d) : meanNode(d); return norm360(x.k === 'snode' ? l + 180 : l); }), s = [...new Set(L.map(signIndex))]; if (s.length > 1) return s.map(i => `${signs[i][1]} ${signs[i][0]}`).join(' ya da '); const f = L.map(l => Math.floor(l % 30)).sort((p, q) => p - q); return `${signs[s[0]][1]} ${signs[s[0]][0]} ${f[0] === f[1] ? f[0] : f[0] + '–' + f[1]}°`; }, evNot = window.AyAstroEngine.houseNote(window.AyAstroEngine.housesFor(c));
     // Ek noktaları yerleşimler listesine ekle
     const list = [...inner.querySelectorAll('.natal-details .card')][0];
-    if (list) list.insertAdjacentHTML('beforeend', ex.map(x => `<div class="placement-row"><span>${POINTS[x.k][0]} ${POINTS[x.k][1]}</span><b>${signText(x.lon)}${ev(x)}</b></div>`).join(''));
+    if (list) list.insertAdjacentHTML('beforeend', ex.map(x => `<div class="placement-row"><span>${POINTS[x.k][0]} ${POINTS[x.k][1]}</span><b>${pos(x)}${ev(x)}</b></div>`).join(''));
 
     const counts = { ateş: 0, toprak: 0, hava: 0, su: 0 }, modes = { Öncü: 0, Sabit: 0, Değişken: 0 };
     c.points.slice(0, 10).forEach((p, i) => { if (!sure(p)) return; const s = signs[signIndex(p.lon)], w = i < 2 ? 2 : 1; counts[s[2]] += w; modes[s[3]] += w; });
@@ -85,7 +85,7 @@
     const anchor = [...inner.querySelectorAll('.card')].find(x => x.querySelector('.aspects-grid'));
     const html = `<div class="astro-plus">
 <div class="two-col">
-<div class="card pad"><h2 class="card-title">☊ Ek noktalar</h2>${ex.map(x => `<div class="ap-point"><b>${POINTS[x.k][0]} ${POINTS[x.k][1]} · ${signText(x.lon)}${ev(x)}</b><p>${e(POINTS[x.k][2][0].toLocaleUpperCase('tr-TR') + POINTS[x.k][2].slice(1))}; ${e(signs[signIndex(x.lon)][4])} temaları${!x.house ? '' : ` ve ${e(houseTopics[x.house - 1].toLocaleLowerCase('tr-TR'))} alanı`} üzerinden.</p></div>`).join('')}<p class="hint">Ay Düğümleri ve Lilith ortalama konumlarıyla hesaplanır.${unknown ? '' : ` Şans Noktası ${norm360(c.points[0].lon - c.asc) > 180 ? 'gündüz' : 'gece'} doğumu formülüyle bulunur.${evNot ? ' ' + evNot : ''}`}</p></div>
+<div class="card pad"><h2 class="card-title">☊ Ek noktalar</h2>${ex.map(x => `<div class="ap-point"><b>${POINTS[x.k][0]} ${POINTS[x.k][1]} · ${pos(x)}${ev(x)}</b><p>${e(POINTS[x.k][2][0].toLocaleUpperCase('tr-TR') + POINTS[x.k][2].slice(1))}; ${e(signs[signIndex(x.lon)][4])} temaları${!x.house ? '' : ` ve ${e(houseTopics[x.house - 1].toLocaleLowerCase('tr-TR'))} alanı`} üzerinden.</p></div>`).join('')}<p class="hint">Ay Düğümleri ve Lilith ortalama konumlarıyla hesaplanır.${unknown ? '' : ` Şans Noktası ${norm360(c.points[0].lon - c.asc) > 180 ? 'gündüz' : 'gece'} doğumu formülüyle bulunur.${evNot ? ' ' + evNot : ''}`}</p></div>
 <div class="card pad"><h2 class="card-title">◐ Element ve nitelik</h2>
 <div class="ap-bars">${Object.entries(counts).map(([k, v]) => `<div class="cal-bar"><span>${e(k[0].toLocaleUpperCase('tr-TR') + k.slice(1))}</span><i style="--w:${Math.round(v / tot * 100)}%;--mc:${ELEM[k]}"></i><b>${v}</b></div>`).join('')}</div>
 <div class="ap-bars">${Object.entries(modes).map(([k, v]) => `<div class="cal-bar"><span>${e(k)}</span><i style="--w:${Math.round(v / tot * 100)}%;--mc:var(--gold)"></i><b>${v}</b></div>`).join('')}</div>

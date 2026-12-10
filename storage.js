@@ -28,7 +28,7 @@
     future_letter: d => isDay(d.openOn) && typeof d.body === 'string' && ['written', 'opened'].every(k => !d[k] || typeof d[k] !== 'string' || isDay(d[k])),
     // Gökyüzünün Mektubu türetilmiş kayıttır: eksikse alınmaz, Bugün ekranı o günün mektubunu yeniden hesaplar (dot: eksik Ay burcu ekranı bozuyordu).
     sky_letter: d => isDay(d.day) && PHASES.includes(d.phase) && Number.isInteger(d.moonSign) && d.moonSign >= 0 && d.moonSign < 12 && Number.isFinite(d.moonDeg) && d.moonDeg >= 0 && d.moonDeg < 30
-      && Number.isFinite(d.illum) && d.illum >= 0 && d.illum <= 100 && (d.sid === undefined || typeof d.sid === 'boolean') && (d.transit === undefined || d.transit === null || (plain(d.transit) && ['a', 'aSym', 'aDom', 'b', 'bSym', 'bDom', 'name', 'meaning'].every(k => typeof d.transit[k] === 'string') && Number.isFinite(d.transit.orb)))
+      && Number.isFinite(d.illum) && d.illum >= 0 && d.illum <= 100 && (d.sid === undefined || typeof d.sid === 'boolean') && (d.transit === undefined || d.transit === null || (plain(d.transit) && ['a', 'aSym', 'aDom', 'b', 'bSym', 'bDom', 'name', 'meaning'].every(k => typeof d.transit[k] === 'string') && Number.isFinite(d.transit.orb) && (d.transit.orbTo === undefined || Number.isFinite(d.transit.orbTo))))
   };
   const PHASES = ['Yeni Ay', 'Büyüyen Hilal', 'İlk Dördün', 'Büyüyen Şişkin Ay', 'Dolunay', 'Küçülen Şişkin Ay', 'Son Dördün', 'Küçülen Hilal']; // mystic.js moonPhase adları
   const TEXTS = ['question', 'note', 'title', 'text', 'body', 'name', 'city'];

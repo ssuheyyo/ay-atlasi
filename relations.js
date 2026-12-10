@@ -34,7 +34,7 @@
     const out = [];
     for (const a of A.points) for (const b of B.points) {
       const d = angleDiff(a.lon, b.lon);
-      for (const [name, ex, orb, g, verb] of ASP) { const o = Math.abs(d - ex); if (holds(a, b, ex, orb)) { out.push({ a, b, name, g, verb, o }); break; } }
+      for (const [name, ex, orb, g, verb] of ASP) { const o = Math.abs(d - ex); if (holds(a, b, ex, orb)) { out.push({ a, b, name, g, verb, o, ex }); break; } }
     }
     return out.sort((x, y) => x.o - y.o);
   }
@@ -43,10 +43,11 @@
   function composite(A, B) {
     const mid = (x, y) => { let m = n360((x + y) / 2); if (Math.abs(x - y) > 180) m = n360(m + 180); return m; };
     const pts = A.points.map((p, i) => {
-      const q = B.points[i], lon = mid(p.lon, q.lon), { span, signs: _, text, ...rest } = p;
+      const q = B.points[i], lon = mid(p.lon, q.lon), { span, signs: _, text, deg: _d, degShort: _ds, samples: _s, ends: _e, h: _h, ...rest } = p; // natalin saatsiz alanları kompozite ait değil
       if (!p.span && !q.span) return { ...rest, lon };
       const list = [...new Set((p.span || [p.lon]).flatMap(x => (q.span || [q.lon]).map(y => signIndex(mid(x, y)))))];
-      return { ...rest, lon, signs: list, text: p.key === 'Moon' || list.length > 1 ? list.map(k => signs[k][0]).join(' ya da ') : undefined };
+      const f = (p.span || [p.lon]).flatMap(x => (q.span || [q.lon]).map(y => Math.floor(n360(mid(x, y)) % 30))), a = Math.min(...f), b = Math.max(...f);
+      return { ...rest, lon, signs: list, text: p.key === 'Moon' || list.length > 1 ? list.map(k => signs[k][0]).join(' ya da ') : undefined, deg: list.length === 1 ? `${signs[list[0]][1]} ${signs[list[0]][0]} ${a === b ? a : a + '–' + b}°` : undefined };
     });
     const asc = A.profile?.unknownTime || B.profile?.unknownTime || !Number.isFinite(A.asc) || !Number.isFinite(B.asc) ? null : mid(A.asc, B.asc); // yeri eksik haritanın yükseleni yok
     return { pts, asc };
@@ -132,11 +133,11 @@
     const noteA = E.houseNote(hA), noteB = E.houseNote(hB);
     const evNot = noteA === noteB || !hB.cusps ? noteA : !hA.cusps ? noteB : [[noteA, 'Senin evlerin: '], [noteB, `${name} adlı kişinin evleri: `]].filter(x => x[0]).map(x => x[1] + x[0]).join(' ');
     const comp = composite(A, B);
-    const twoWay = x => `<div class="rl-asp"><b>Senin ${x.a.symbol} ${e(x.a.name)} ${x.g} ${e(name)} ${x.b.symbol} ${e(x.b.name)}</b> <small>${e(x.name)} · ${x.a.text || x.b.text ? 'yaklaşık' : x.o.toFixed(1) + '°'}</small>
+    const twoWay = x => `<div class="rl-asp"><b>Senin ${x.a.symbol} ${e(x.a.name)} ${x.g} ${e(name)} ${x.b.symbol} ${e(x.b.name)}</b> <small>${e(x.name)} · ${x.a.text || x.b.text ? 'yaklaşık' : x.a.samples || x.b.samples ? orbLabel(x.a, x.b, x.ex) : x.o.toFixed(1) + '°'}</small>
 ${window.AySynText && window.AySynText(x.a.key, x.b.key, x.name) ? `<p class="rl-pair">${e(window.AySynText(x.a.key, x.b.key, x.name))}</p>` : ''}
 <p><b>Senin için:</b> Onun ${ROLE[x.b.key] || ''}, senin ${ROLE2[x.a.key] || ''} ile ${x.verb}.${romantic && ['Venus', 'Mars'].includes(x.a.key) ? ' Çekim ve yakınlık dilinde belirgin bir iz.' : ''}</p>
 <p><b>${e(name)} için:</b> Senin ${ROLE2[x.a.key] || ''}, onun ${ROLE[x.b.key] || ''} ile ${x.verb}; o bunu ${['Venus', 'Moon', 'Neptune'].includes(x.a.key) ? 'bir şefkat' : ['Mars', 'Sun', 'Jupiter'].includes(x.a.key) ? 'bir canlılık' : ['Saturn', 'Pluto'].includes(x.a.key) ? 'bir derinlik' : 'bir merak'} olarak hissedebilir.</p></div>`;
-    const grid = `<table class="aspect-grid rl-grid"><thead><tr><th></th>${B.points.map(p2 => `<th title="${e(p2.name)}">${p2.symbol}</th>`).join('')}</tr></thead><tbody>${A.points.map(a => `<tr><th title="Senin ${e(a.name)}">${a.symbol}</th>${B.points.map(b => { const x = syn.find(s => s.a === a && s.b === b); return x ? `<td class="ag-on ag-${low(x.name)}" title="${e(x.name)} ${a.text || b.text ? 'yaklaşık' : x.o.toFixed(1) + '°'}">${x.g}</td>` : '<td></td>'; }).join('')}</tr>`).join('')}</tbody></table>`;
+    const grid = `<table class="aspect-grid rl-grid"><thead><tr><th></th>${B.points.map(p2 => `<th title="${e(p2.name)}">${p2.symbol}</th>`).join('')}</tr></thead><tbody>${A.points.map(a => `<tr><th title="Senin ${e(a.name)}">${a.symbol}</th>${B.points.map(b => { const x = syn.find(s => s.a === a && s.b === b); return x ? `<td class="ag-on ag-${low(x.name)}" title="${e(x.name)} ${a.text || b.text ? 'yaklaşık' : a.samples || b.samples ? orbLabel(a, b, x.ex) : x.o.toFixed(1) + '°'}">${x.g}</td>` : '<td></td>'; }).join('')}</tr>`).join('')}</tbody></table>`;
     const place = guessed(p.data) ? `<div class="card pad ae-warn"><b>${e(name)} için doğum yeri seçilmemiş.</b> Kişi eklenirken İstanbul varsayılmıştı; yükselen ve evler buna göre. <button class="link-btn" data-rl-edit="${e(p.id)}">Yeri seç</button> <button class="link-btn" data-rl-placeok="${e(p.id)}">İstanbul doğru</button></div>` : '';
     return `${window.AyFold ? AyFold.banner(p) : ''}${place}<div class="card pad rl-head letter-card"><div class="eyebrow">${rel[0]} ${e(rel[1].toLocaleUpperCase('tr-TR'))} · İLİŞKİ RAPORU</div><h2 class="card-title">Sen ✦ ${e(name)}</h2>
 <p class="hint">${glyphs(A.points[0])} Güneş / ${glyphs(A.points[1])} Ay · ${glyphs(B.points[0])} Güneş / ${glyphs(B.points[1])} Ay</p>

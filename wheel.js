@@ -73,7 +73,7 @@
     pts.forEach((p, i) => {
       const [tx, ty] = P(rZod, p.lon), [lx, ly] = P(rZod - 10, p.lon), [sx, sy] = P(rPl, disp[i]), [dx, dy] = P(rPl - 22, disp[i]);
       svg += `<line x1="${f(tx)}" y1="${f(ty)}" x2="${f(lx)}" y2="${f(ly)}" class="wh-ptick"/><line x1="${f(lx)}" y1="${f(ly)}" x2="${f(sx)}" y2="${f(sy)}" class="wh-plead"/>`;
-      svg += `<g class="wh-planet ${sel === i ? 'sel' : ''}" data-wp="${i}" tabindex="0" role="button" aria-label="${e(p.name)} ${e(posText(p))}"><circle cx="${f(sx)}" cy="${f(sy)}" r="13" class="wh-pbg"/><text x="${f(sx)}" y="${f(sy)}" class="wh-psym">${p.symbol}</text><text x="${f(dx)}" y="${f(dy)}" class="wh-pdeg">${p.text ? '≈' : `${Math.floor(p.lon % 30)}°`}</text></g>`;
+      svg += `<g class="wh-planet ${sel === i ? 'sel' : ''}" data-wp="${i}" tabindex="0" role="button" aria-label="${e(p.name)} ${e(posText(p))}"><circle cx="${f(sx)}" cy="${f(sy)}" r="13" class="wh-pbg"/><text x="${f(sx)}" y="${f(sy)}" class="wh-psym">${p.symbol}</text><text x="${f(dx)}" y="${f(dy)}" class="wh-pdeg">${p.text ? '≈' : p.degShort || `${Math.floor(p.lon % 30)}°`}</text></g>`;
     });
     // Dış halka: bugünün gökyüzü (transit çift çark)
     if (showTransit && !outer) window.AyLive?.(Date.now() + 5 * 60e3); // bugünün gökyüzü halkası açık kaldıkça 5 dakikada bir yenilenir
