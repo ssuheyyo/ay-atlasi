@@ -58,13 +58,14 @@
     return roots(b, Array.from({ length: N + 1 }, (_, i) => astronomyPosition(b, new Date(t0 + i * step))), t0, step).filter(x => x.t >= from && x.t < to);
   }
   let cache = null;
-  function compute() {
+  function compute(since) {
     // Geniş aralık UTC gününe ve zodyağa göre önbelleklenir; gösterilecek kısım her çağrıda süzülür.
+    // since: listenin başı (verilmezse bugün). Burç yorumlarının "Bu ay"ı ay başından ister; hesap bu yüzden 32 gün geriden başlar (Codex tur 4).
     const now = Date.now(), base = Math.floor(now / DAY) * DAY, key = `${base}:${!!window.AyZodiac?.sidereal()}`;
-    const from = new Date(now).setHours(0, 0, 0, 0), to = now + 365 * DAY;
+    const from = Number.isFinite(since) ? since : new Date(now).setHours(0, 0, 0, 0), to = now + 365 * DAY;
     const visible = all => all.filter(x => x.date >= from && x.date < to);
     if (cache?.key === key) return visible(cache.list);
-    const A = window.Astronomy, start = new Date(base - DAY), end = new Date(base + 367 * DAY), list = [];
+    const A = window.Astronomy, start = new Date(base - 32 * DAY), end = new Date(base + 367 * DAY), list = [];
     const moonSign = d => signIndex(astronomyPosition('Moon', d));
     const sunSign = d => signIndex(astronomyPosition('Sun', d));
     // Yeni ay / dolunay

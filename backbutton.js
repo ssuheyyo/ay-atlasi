@@ -142,12 +142,16 @@
    * doğum formuna yazılan ad ve tarih Android Geri'de uyarısız gidiyordu). Taslağı tutulan alanlar (günün notu, Ay Defteri,
    * Düş Defteri, mektup) ve arama kutusu sayılmaz. */
   const KEEP = '#mbForm, #drForm, #flForm, .ritual-note, #searchModal';
+  // Başlangıç değeri, alan ekrana geldiği anki değerdir (form çizilip kodla doldurulduktan sonra): düzenleme formu ve kendiliğinden
+  // seçili ilk seçenek "değişmiş" sayılmaz (Codex tur 4: boş Kişi ekle formu Geri'de uyarı veriyordu).
+  const FIELDS = '#content form input, #content form textarea, #content form select', start = new WeakMap();
+  const val = x => x.type === 'checkbox' || x.type === 'radio' ? x.checked : x.tagName === 'SELECT' ? [...x.options].map(o => o.selected).join() : x.value;
+  const snap = () => document.querySelectorAll(FIELDS).forEach(x => { if (!start.has(x)) start.set(x, val(x)); });
+  new MutationObserver(snap).observe(document.getElementById('content') || document.body, { childList: true, subtree: true });
   function dirty() {
-    return [...document.querySelectorAll('#content form input, #content form textarea, #content form select')].some(x => {
+    return [...document.querySelectorAll(FIELDS)].some(x => {
       if (x.closest(KEEP) || x.disabled || x.type === 'file' || x.type === 'hidden' || x.type === 'submit' || x.type === 'button') return false;
-      if (x.type === 'checkbox' || x.type === 'radio') return x.checked !== x.defaultChecked;
-      if (x.tagName === 'SELECT') return [...x.options].some(o => o.selected !== o.defaultSelected);
-      return x.value !== x.defaultValue;
+      return start.has(x) && val(x) !== start.get(x);
     });
   }
   window.AyBackDirty = dirty; // test için

@@ -83,6 +83,8 @@
   const PLAIN = ['theme', 'motion', 'star_density', 'onboarded', 'onboard_resume', 'zodiac', 'house_system', 'rulership', 'iz']; // iz: ayarların eşitleme damgaları
   const blank = v => v == null || v === false || v === '' || (typeof v === 'object' && !Object.keys(v).length); // boş [] ve {} veri sayılmaz (GPT)
   function hasData() {
+    let raw = null; try { raw = localStorage.getItem('ay-atlasi-v1'); } catch (_) {}
+    if (raw && raw !== 'null' && !window.peekAyGuestData?.()) return true; // okunamayan ham kutu (kopyası alınamamış olsa da) silinebilsin (Codex tur 4)
     const g = window.peekAyGuestData?.() || {};
     return (g.items || []).some(x => x && !x.deleted && x.kind !== 'sky_letter') || Object.keys(g.settings || {}).some(k => !PLAIN.includes(k) && !blank(g.settings[k]))
       || guestKeys().some(k => k.startsWith('ay_taslak') || k.startsWith('ay_tarot_resume') || k.startsWith('ay-atlasi-v1\nbozuk\n')); // okunamayan kutunun saklanan kopyası da silinebilsin

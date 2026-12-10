@@ -86,10 +86,10 @@
     return `<div class="ev-item" style="--ec:var(--gold)"><div class="ev-date"><b>${x.date.getDate()}</b><small>${e(small)}</small></div><div class="ev-glyph">✦</div><div class="ev-text"><b>${e(x.title)}</b><p>${e(lunarText(x, h))}</p></div></div>`;
   }
   function signMonth(si) {
-    let list = []; try { list = window.AyEvents.compute(); } catch (_) {}
-    // "Bu ay": yerel takvim ayının sonuna dek (Codex tur 3: 10 Aralık'ta 7 Ocak Yeni Ay'ı da listeleniyordu).
-    const now = Date.now(), d = new Date(), end = new Date(d.getFullYear(), d.getMonth() + 1, 1).getTime();
-    return list.filter(x => x.date.getTime() >= now - DAY / 2 && x.date.getTime() < end && !(x.type === 'ingress' && x.body === 'Moon')).map(x => ({ x, h: (x.sign - si + 12) % 12 }));
+    // "Bu ay": yerel takvim ayının başından sonuna dek (Codex tur 3: 10 Aralık'ta 7 Ocak listeleniyordu; tur 4: 9 Aralık Yeni Ay'ı eksikti).
+    const d = new Date(), begin = new Date(d.getFullYear(), d.getMonth(), 1).getTime(), end = new Date(d.getFullYear(), d.getMonth() + 1, 1).getTime();
+    let list = []; try { list = window.AyEvents.compute(begin); } catch (_) {}
+    return list.filter(x => x.date.getTime() >= begin && x.date.getTime() < end && !(x.type === 'ingress' && x.body === 'Moon')).map(x => ({ x, h: (x.sign - si + 12) % 12 }));
   }
   function signWeek(si) {
     let list = [];

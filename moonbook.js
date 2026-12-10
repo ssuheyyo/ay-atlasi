@@ -235,5 +235,6 @@ ${isPast || !window.Capacitor?.isNativePlatform?.() ? '' : '<label class="motion
     const x = entryFor(id), p = PHASES.findIndex(ph => has?.(Object.values(x?.data?.[ph.key] || {}).join(' ')));
     window.AyGo('moonbook', { c: entryOf(cycleAt(new Date()))?.id === id ? null : id, p: p < 0 ? null : p });
   }
-  window.AyMoonbook = { cycleAt, cycleOf, PHASES, belongs, reschedule, open: openEntry };
+  const show = (id, p) => window.AyGo('moonbook', { c: entryOf(cycleAt(new Date()))?.id === id ? null : id, p: PHASES[p] ? p : null });
+  window.AyMoonbook = { cycleAt, cycleOf, PHASES, belongs, reschedule, open: openEntry, show };
 })();

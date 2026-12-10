@@ -43,6 +43,20 @@
 - **Testler:** puruz'a 4, hesap'a 2 yeni test eklendi; hepsi `42634b2` kodunda düşüyor.
 - **Geçti** (17 dosya tek tek): 404/404, 0 kaldı.
 - **Kapsam dışı kalan:** iki cihazın aynı kayda neredeyse aynı anda yazdığı durumda kesin koruma için sunucunun eski sürümü reddetmesi gerekir (Supabase şeması). Dokunulmadı; tek cihaz içindeki sıra düzeltildi.
+- **Tur 4 · Codex (3. tur incelemesi + metinler, gök/ay/olay ekranları, paylaşım, gizlilik sayfaları):** 3. turun düzeltmelerinden 6'sı "doğru", 4'ü "kısmi" bulundu; kısmi olanlar tamamlandı. Yüksek önemde bulgu yok. 10 bulgunun hepsi kapandı:
+  - **Bozuk misafir kutusu, yer doluyken** de "misafir verilerini sil" düğmesini gösteriyor.
+  - **Yardım metni** "yedek yüklemek mevcut kayıtları silmez" diyordu; yedekteki daha yeni silmeler uygulandığı için cümle düzeltildi.
+  - **Gizlilik ve Ayarlar metni:** hatırlatma tercihi ve saatinin, giriş yapınca hesapla eşitlendiği yazıldı (eskiden "hiçbir sunucuya bilgi gönderilmez" diyordu).
+  - **Yedek yükleyince** gök olayı, Ay Defteri ve günlük hatırlatma bildirimleri yeniden kuruluyor (Android).
+  - **Takımyıldızım:** geçmiş döngünün Ay Defteri yıldızı artık kendi döngüsünü ve evresini açıyor.
+  - **Geri uyarısı:** boş ya da düzenlenen Kişi formu artık uyarmıyor; başlangıç, alanın ekrana geldiği andaki değer.
+  - **Burç yorumları "Bu ay"** ay başından başlıyor (10 Aralık'ta 9 Aralık Yeni Ay'ı da var).
+  - **Saatsiz hesap:** günün ilk ve son saatine düşen duraklama da yakalanıyor (Dakka 29.06.2026, kompozit Merkür "Başak ya da Terazi").
+  - **Hatırlatma saati** temizlenirse 09:00 kullanılıyor; mesaj artık saatsiz çıkmıyor.
+  - **Metin:** "Düşüncelerin aile ve geçmişle bağlı" → "aileye ve geçmişe bağlı".
+- **Testler:** puruz'a 4 yeni test eklendi; hepsi `2e98cfe` kodunda düşüyor.
+- **Geçti** (17 dosya tek tek): 408/408, 0 kaldı.
+- **Doğrulanmadı:** yedekten sonra bildirimlerin yeniden kurulması yalnız Android'de çalışır, tarayıcıda denenemedi.
 
 ## 9 Aralık akşam turu: kullanıcının Codex web denetiminin iki bulgusu (commit `6dbc3f4`)
 - **Denetim:** aday `aaceaf4` üzerinde 30 senaryonun 28'i geçti. 22 ekran üç genişlikte açıldı; Günün Kartı ve Türkçe not kapat-aç sonrası korundu, aynı yedek iki kez yüklenince çoğalmadı. Açık kalan iki hata vardı:

@@ -109,7 +109,7 @@
         body = `<b>${e(it.data.question || 'Sorulmamış bir soru')}</b><p>${it.data.cards.map(id => e(deck.find(y => y.id === id)?.name || id)).join(' · ')}</p>${it.data.note ? `<p>“${e(it.data.note)}”</p>` : ''}`;
       } else if (sel.kind === 'moon') {
         const first = Object.values(it.data[sel.phase.key] || {}).find(Boolean);
-        body = `<b>${e(sel.phase.name)} · ${e(sel.phase.title)}</b>${first ? `<p>“${e(first)}”</p>` : ''}<button class="link-btn" data-nav="moonbook">Ay Defteri'nde aç ↗</button>`;
+        body = `<b>${e(sel.phase.name)} · ${e(sel.phase.title)}</b>${first ? `<p>“${e(first)}”</p>` : ''}<button class="link-btn" data-const-mb="${e(it.id)}" data-const-mb-p="${window.AyMoonbook.PHASES.findIndex(p => p.key === sel.phase.key)}">Ay Defteri'nde aç ↗</button>`;
       } else if (sel.kind === 'cycle') {
         body = `<span class="ay-seal big"></span><b>Ay Mührü</b>${it.data.new?.niyet ? `<p>Niyetin: “${e(it.data.new.niyet)}”</p>` : ''}`;
       }
@@ -133,6 +133,9 @@ ${detail}
   }
 
   document.addEventListener('click', event => {
+    // Yıldızın kendi döngüsü ve evresi açılır (Codex tur 4: geçmiş döngünün yıldızı bugünkü döngüyü açıyordu).
+    const mb = event.target.closest('[data-const-mb]');
+    if (mb) { window.AyMoonbook.show(mb.dataset.constMb, +mb.dataset.constMbP); return; }
     const st = event.target.closest('[data-const-star]');
     if (st) { picked = picked === st.dataset.constStar ? null : st.dataset.constStar; render(); return; }
     const mv = event.target.closest('[data-const-move]');

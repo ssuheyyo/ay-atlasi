@@ -115,6 +115,13 @@ function daySpan(p,key){
     const sg=Math.sign(d1),g=u=>sg*sd(astronomyPosition(key,new Date(u)),samples[i]);let lo=T(i-1),hi=T(i+1);
     for(let j=0;j<30;j++){const m1=lo+(hi-lo)*0.382,m2=lo+(hi-lo)*0.618;if(g(m1)>g(m2))hi=m2;else lo=m1}
     const t=(lo+hi)/2,lon=astronomyPosition(key,new Date(t));turns.push({t,lon,i});if(!list.includes(signIndex(lon)))list.push(signIndex(lon))}
+  // İlk ve son aralık: örnek farkı tek olduğundan yön, aralığın iki ucundan 1 dk içerideki konumla karşılaştırılır (Codex tur 4: Dakka 29.06.2026 23.37 Merkür).
+  for(const [i,u0,u1] of [[0,a,T(1)],[23,T(23),b-1]]){if(turns.some(x=>x.t>=u0&&x.t<=u1))continue;
+    const p0=astronomyPosition(key,new Date(u0)),q0=astronomyPosition(key,new Date(u0+6e4)),q1=astronomyPosition(key,new Date(u1-6e4)),p1=astronomyPosition(key,new Date(u1));
+    const d1=sd(q0,p0),d2=sd(p1,q1);if(!(d1&&d2&&Math.sign(d1)!==Math.sign(d2)))continue;
+    const sg=Math.sign(d1),g=u=>sg*sd(astronomyPosition(key,new Date(u)),p0);let lo=u0,hi=u1;
+    for(let j=0;j<30;j++){const m1=lo+(hi-lo)*0.382,m2=lo+(hi-lo)*0.618;if(g(m1)>g(m2))hi=m2;else lo=m1}
+    const t=(lo+hi)/2,lon=astronomyPosition(key,new Date(t));turns.push({t,lon,i});if(!list.includes(signIndex(lon)))list.push(signIndex(lon))}
   const path=samples.flatMap((v,i)=>[...turns.filter(x=>x.i===i&&x.t<T(i)).map(x=>x.lon),v,...turns.filter(x=>x.i===i&&x.t>=T(i)).map(x=>x.lon)]);
   const r={span,signs:list,samples,ends,h,turns,path};daySpanMemo.set(k,r);return r;
 }

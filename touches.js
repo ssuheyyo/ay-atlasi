@@ -162,7 +162,7 @@
     const on = !!state.settings.reminder_on;
     const time = state.settings.reminder_time || '09:00';
     return `<div class="card pad reminder-card"><div class="eyebrow">GÜNLÜK RİTÜEL</div><h2 class="card-title">Günlük hatırlatma</h2>
-<p>Her gün seçtiğin saatte telefonun sana günün kartını hatırlatsın. Bildirim telefonun kendisinden gelir; hiçbir sunucuya bilgi gönderilmez.</p>
+<p>Her gün seçtiğin saatte telefonun sana günün kartını hatırlatsın. Bildirim telefonun kendisinden gelir. Giriş yaptıysan bu tercih ve saat, diğer ayarların gibi hesabınla eşitlenir.</p>
 ${isNative ? `<label class="motion-setting"><input id="reminderToggle" type="checkbox" ${on ? 'checked' : ''}> Hatırlatma açık</label>
 <div class="form-field reminder-time"><label for="reminderTime">Saat</label><input id="reminderTime" type="time" value="${e(time)}" ${on ? '' : 'disabled'}></div>`
       : '<p class="hint">Hatırlatma bildirimleri telefon uygulamasında çalışır.</p>'}</div>`;
@@ -175,6 +175,7 @@ ${isNative ? `<label class="motion-setting"><input id="reminderToggle" type="che
     anchor?.insertAdjacentHTML('beforebegin', reminderCard());
   }
   async function saveReminder(on, time) {
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(String(time || ''))) time = '09:00'; // temizlenen saat alanı: plan, ayar ve mesaj aynı değeri kullansın (Codex tur 4)
     const owner = window.ayStorageUser(), ok = await scheduleReminder(on, time);
     if (window.ayStorageUser() !== owner) return; // beklerken hesap değişti: ayar yeni hesaba yazılmaz
     const { settings } = await window.localApi('settings', { reminder_on: on && ok, reminder_time: time });
@@ -197,6 +198,8 @@ ${isNative ? `<label class="motion-setting"><input id="reminderToggle" type="che
   }
   if (Notes) {
     setTimeout(reconcile, 2500);
+    // Yedek yüklenince ayarlardaki bütün bildirim tercihleri yeniden kurulur (Codex tur 4: yedekten gelen gök olayı hatırlatması işaretli görünüp kurulmuyordu).
+    window.AyReplanAll = async () => { await reconcile(); await window.AyMoonbook?.reschedule(); await window.AyEvents?.reschedule(); await window.AyLetters?.reconcile(); window.AyTransitNotes?.replan(); };
     window.addEventListener('ay-account-change', () => setTimeout(async () => {
       await reconcile();
       await window.AyMoonbook?.reschedule();
