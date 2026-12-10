@@ -76,6 +76,15 @@
   - **İçerik bütünlüğü:** 78 kartın hepsinde anlam, öz, soru ve en az 3 anahtar kelime var. 10 gezegen × 12 burç ve × 12 ev ile 12 yükselen ve 12 MC yorumu tam. Boş, "undefined" içeren ya da noktalaması bozuk metin yok. Yinelenen uzun cümleler yalnız ilişki tablosunda ve kasıtlı (4. ve 8. burç uzaklığı aynı açı).
   - **Dar ekran (320 px):** iki veri durumunda hiçbir sayfa ya da sekme yana taşmıyor.
   - **Geçti:** 411/411.
+- **Tur 8 · kendi taramam:** kimliksiz kayıt oluşturan bütün `save(...)` çağrıları tek tek gözden geçirildi. Bir tane daha bulundu: ilk doğum haritası kaydında çift dokunuş iki ayrı doğum kaydı açıyordu. Aynı koruma eklendi ve 7. turun testine dahil edildi. **Geçti:** 411/411.
+
+### Akşam devrinin özeti (16.25 → 22.00)
+- **Turlar:** 4 Codex denetim turu (1–4; 5. tur kredi bitince yarıda kaldı) ve 4 kendi tur (5–8).
+- **Düzeltmeler:** 40 Codex bulgusu ve kendi turlarımdan 6 bulgu; ayrıca Ay takvimini yavaşlatan kendi gerilemem giderildi.
+- **Testler:** her bulgu için test yazıldı; sayı 385'ten 411'e çıktı. Bunlara ek olarak geniş, erişilebilirlik, rastgele tıklama, içerik, dar ekran ve hız taramaları yapıldı (bunlar test dosyalarına eklenmedi).
+- **Yerel commit'ler (push edilmedi):** `42634b2`, `2e98cfe`, `c5fa288`, `f5ab72f`, `5d92265`, `9124127` ve bu son commit. GitHub Desktop ile push etmen gerekiyor.
+- **Engelleyen:** Codex (ChatGPT) çalışma alanının kredisi 19.23'te bitti ("Your workspace is out of credits"); 20.55'teki son denemede de aynı hata geldi. Kredi eklemek kapsam dışı.
+- **Cihaz erişimi olmadığı için doğrulanmadı:** iPhone ve Android'de gerçek çalışma; VoiceOver ve TalkBack; gerçek Supabase eşitlemesi; yedekten sonra bildirimlerin yeniden kurulması (yalnız Android'de çalışır); sunucu tarafında eski sürüm yazımının reddi (Supabase şeması, kapsam dışı).
 
 ## 9 Aralık akşam turu: kullanıcının Codex web denetiminin iki bulgusu (commit `6dbc3f4`)
 - **Denetim:** aday `aaceaf4` üzerinde 30 senaryonun 28'i geçti. 22 ekran üç genişlikte açıldı; Günün Kartı ve Türkçe not kapat-aç sonrası korundu, aynı yedek iki kez yüklenince çoğalmadı. Açık kalan iki hata vardı:
