@@ -43,12 +43,12 @@
   function composite(A, B) {
     const mid = (x, y) => { let m = n360((x + y) / 2); if (Math.abs(x - y) > 180) m = n360(m + 180); return m; };
     const pts = A.points.map((p, i) => {
-      const q = B.points[i], lon = mid(p.lon, q.lon), { span, signs: _, text, deg: _d, degShort: _ds, samples: _s, ends: _e, h: _h, ...rest } = p; // natalin saatsiz alanları kompozite ait değil
+      const q = B.points[i], lon = mid(p.lon, q.lon), { span, signs: _, text, deg: _d, degShort: _ds, samples: _s, ends: _e, h: _h, turns: _t, path: _p, ...rest } = p; // natalin saatsiz alanları kompozite ait değil
       if (!p.span && !q.span) return { ...rest, lon };
       // İki ucun orta noktası yetmez: kısa yay 180°'yi geçince orta nokta yön değiştirir, aradaki burçlar atlanır (Codex: Ay "Yengeç ya da Kova",
       // saat 02.00'de Aslan). Gün boyu örneklerin (saatte bir) bütün eşleri ve komşu örnekler arasındaki kısa yaydaki burçlar alınır.
       // Orta nokta 180°'de sıçrar: o aralık sıçrama noktasına dek ikiye bölünür, iki yanın sınıra kadar değdiği burçlar da alınır (Codex tur 2: Oğlak 29°56′ atlanıyordu).
-      const P = p.samples || p.span || [p.lon], Q = q.samples || q.span || [q.lon], set = new Set(), f = [], sd = (a, b) => ((b - a + 540) % 360) - 180;
+      const P = p.path || p.samples || p.span || [p.lon], Q = q.path || q.samples || q.span || [q.lon], set = new Set(), f = [], sd = (a, b) => ((b - a + 540) % 360) - 180;
       const seg = (xa, ya, xb, yb, depth = 0) => {
         const m1 = mid(xa, ya), m2 = mid(xb, yb), d = sd(m1, m2);
         if (Math.abs(d) <= 90) { for (let k = 0; k <= 12; k++) { const m = m1 + d * k / 12; set.add(signIndex(m)); f.push(Math.floor(n360(m) % 30)); } return; }
@@ -56,7 +56,9 @@
         const xm = xa + sd(xa, xb) / 2, ym = ya + sd(ya, yb) / 2; seg(xa, ya, xm, ym, depth + 1); seg(xm, ym, xb, yb, depth + 1);
       };
       P.forEach((x, i) => Q.forEach((y, j) => { const m = mid(x, y); set.add(signIndex(m)); f.push(Math.floor(n360(m) % 30)); if (j) seg(x, Q[j - 1], x, y); if (i) seg(P[i - 1], y, x, y); }));
-      const list = [...set].sort((u, v) => u - v), a = Math.min(...f), b = Math.max(...f);
+      // Burçlar sırayla; Balık–Koç sınırını içeriyorsa çember sırasıyla: "Balık ya da Koç" (Koç ya da Balık değil).
+      const ord = [...set].sort((u, v) => u - v), gap = ord.map((u, k) => ((ord[(k + 1) % ord.length] - u + 12) % 12) || 12), cut = ord.includes(0) && ord.includes(11) ? (gap.indexOf(Math.max(...gap)) + 1) % ord.length : 0;
+      const list = [...ord.slice(cut), ...ord.slice(0, cut)], a = Math.min(...f), b = Math.max(...f);
       return { ...rest, lon, signs: list, text: p.key === 'Moon' || list.length > 1 ? list.map(k => signs[k][0]).join(' ya da ') : undefined, deg: list.length === 1 ? `${signs[list[0]][1]} ${signs[list[0]][0]} ${a === b ? a : a + '–' + b}°` : undefined };
     });
     const asc = A.profile?.unknownTime || B.profile?.unknownTime || !Number.isFinite(A.asc) || !Number.isFinite(B.asc) ? null : mid(A.asc, B.asc); // yeri eksik haritanın yükseleni yok

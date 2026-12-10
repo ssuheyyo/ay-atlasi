@@ -138,11 +138,26 @@
     if (document.body.classList.contains('menu-open')) { document.getElementById('menuToggle')?.click(); return true; }
     return false;
   }
+  /* Taslağı tutulmayan bir formda (doğum haritası, kişi, karşılaştırma, ayarlar...) değişiklik varken Geri sorar (Codex tur 3:
+   * doğum formuna yazılan ad ve tarih Android Geri'de uyarısız gidiyordu). Taslağı tutulan alanlar (günün notu, Ay Defteri,
+   * Düş Defteri, mektup) ve arama kutusu sayılmaz. */
+  const KEEP = '#mbForm, #drForm, #flForm, .ritual-note, #searchModal';
+  function dirty() {
+    return [...document.querySelectorAll('#content form input, #content form textarea, #content form select')].some(x => {
+      if (x.closest(KEEP) || x.disabled || x.type === 'file' || x.type === 'hidden' || x.type === 'submit' || x.type === 'button') return false;
+      if (x.type === 'checkbox' || x.type === 'radio') return x.checked !== x.defaultChecked;
+      if (x.tagName === 'SELECT') return [...x.options].some(o => o.selected !== o.defaultSelected);
+      return x.value !== x.defaultValue;
+    });
+  }
+  window.AyBackDirty = dirty; // test için
+  const leaveOk = () => !dirty() || confirm('Kaydetmediğin değişiklikler var. Yine de çıkılsın mı?');
   function pop() { const p = stack.pop(); prev = stack[stack.length - 1]?.view || null; if (p) show(p); return !!p; }
   if (native) {
     const App = cap.registerPlugin('App');
     App.addListener('backButton', () => {
       if (closeTop(stack.length > 0)) return;
+      if (!leaveOk()) return;
       if (pop()) return;
       if (state.view !== 'home') { base('home'); return; }
       App.minimizeApp();
@@ -165,6 +180,7 @@
       if (!shut) history.back();
       return;
     } else if (closeTop(true)) { history.go(n - s.ay); return; } // pencere kapandı; aynı yerde kal
+    else if (!leaveOk()) { history.go(n - s.ay); return; } // kaydedilmemiş form: vazgeçilirse aynı yerde kal
     seen[n] = place();
     n = s.ay; prev = s.prev || null; tmp = !!s.tmp;
     if (tmp) return;

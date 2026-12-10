@@ -46,7 +46,10 @@
   window.AyLetters = { reconcile };
   // Mektup eklenince, silinince ya da eşitlemeyle/yedekle değişince kuyruk yenilenir.
   let planned = null;
-  const check = () => { if (!Notes || planned === null) return; const now = window.ayStorageUser() + '|' + letters().map(x => x.id + x.data.openOn).sort().join(); if (now !== planned) { planned = now; reconcile(); } };
+  // Saat dilimi de anahtarda: bildirim yerel 09.00'a kurulur, dilim değişince yeniden kurulur (Codex tur 3: İstanbul'da kurulan alarm Los Angeles'ta bir gün önce 22.00'de çalıyordu).
+  const zone = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone + new Date().getTimezoneOffset(); } catch (_) { return ''; } };
+  const check = () => { if (!Notes || planned === null) return; const now = window.ayStorageUser() + '|' + zone() + '|' + letters().map(x => x.id + x.data.openOn).sort().join(); if (now !== planned) { planned = now; reconcile(); } };
+  if (Notes) { document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); }); window.addEventListener('focus', check); }
   if (Notes) setTimeout(() => { planned = ''; check(); }, 3500);
 
   function renderFutureLetter() {

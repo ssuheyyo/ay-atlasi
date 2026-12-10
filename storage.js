@@ -260,25 +260,30 @@
   window.ayNoteQueue.close = last => { closed = true; return Promise.all([last(), notes.then(last)]); };
   window.ayStorageKey = () => activeKey;
   window.ayStorageUser = () => activeKey === KEY ? null : activeKey.slice(KEY.length + 6);
-  window.peekAyGuestData = () => { try { return JSON.parse(localStorage.getItem(KEY) || localStorage.getItem(OLD_KEY) || 'null'); } catch (_) { return null; } };
+  // Biçimi denetlenir: items dizi değilse (bozuk kutu) çağıranlar çökmesin; Ayarlar ve Hesabım açılsın (Codex tur 3).
+  window.peekAyGuestData = () => { try { const d = JSON.parse(localStorage.getItem(KEY) || localStorage.getItem(OLD_KEY) || 'null'); return d && typeof d === 'object' && Array.isArray(d.items) ? { ...d, settings: d.settings && typeof d.settings === 'object' ? d.settings : {} } : null; } catch (_) { return null; } };
   /* Okunamayan kutu boş sayılır, ilk kayıt üstüne yazar: önce değişmeden bir kopyası "<kutu>\nbozuk\n<zaman>" anahtarına alınır
    * (Codex tur 2: bozuk JSON açılışta Gökyüzünün Mektubu kaydıyla eziliyordu). Aynı içerik bir kez saklanır; misafir ve hesap silme bu kopyaları da siler. */
-  let warned = false;
+  // Kopya alınamazsa (yer yok) kutunun üstüne yazılmaz: tek kopya o (Codex tur 3). Misafir silme removeItem kullandığı için yine çalışır.
+  let warned = false; const locked = new Set();
   function quarantine(activeKey, raw) {
+    let ok = false;
     try {
       const pre = activeKey + '\nbozuk\n';
-      for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k?.startsWith(pre) && localStorage.getItem(k) === raw) return; }
-      localStorage.setItem(pre + Date.now(), raw);
+      for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k?.startsWith(pre) && localStorage.getItem(k) === raw) { ok = true; break; } }
+      if (!ok) { localStorage.setItem(pre + Date.now(), raw); ok = true; }
     } catch (_) {}
-    if (!warned) { warned = true; setTimeout(() => window.toast?.('Kayıtların okunamadı; dosyanın değişmemiş bir kopyası bu cihazda saklandı. Yedeğin varsa Ayarlar’dan yükleyebilirsin.'), 0); }
+    if (ok) locked.delete(activeKey); else locked.add(activeKey);
+    if (!warned) { warned = true; setTimeout(() => window.toast?.(ok ? 'Kayıtların okunamadı; dosyanın değişmemiş bir kopyası bu cihazda saklandı. Yedeğin varsa Ayarlar’dan yükleyebilirsin.' : 'Kayıtların okunamadı ve yer olmadığı için kopyası alınamadı; üzerine yazılmıyor. Yer açınca yeniden dene.'), 0); }
   }
   function read(activeKey) {
     const raw = localStorage.getItem(activeKey) || (activeKey === KEY ? localStorage.getItem(OLD_KEY) : null);
-    try { const data = JSON.parse(raw || 'null'); if (data && Array.isArray(data.items) && data.settings) { data.items.forEach(x => { if (x?.deleted) x.data = bare(x); }); return data; } } catch (_) {}
-    if (raw && raw !== 'null') quarantine(activeKey, raw);
+    try { const data = JSON.parse(raw || 'null'); if (data && Array.isArray(data.items) && data.settings) { locked.delete(activeKey); data.items.forEach(x => { if (x?.deleted) x.data = bare(x); }); return data; } } catch (_) {}
+    if (raw && raw !== 'null') quarantine(activeKey, raw); else locked.delete(activeKey);
     return { items: [], settings: { theme: 'red', motion: true }, settingsUpdated: 0 };
   }
   function writeBox(activeKey, data) {
+    if (locked.has(activeKey)) throw Error('Kayıtların okunamadı ve kopyası alınamadı; üzerine yazılmadı. Cihazda yer açıp uygulamayı yeniden aç.');
     try { localStorage.setItem(activeKey, JSON.stringify(data)); }
     catch (_) { throw Error('Tarayıcı depolama alanı dolu veya kapalı. Ayarlardan yedek alıp yer aç.'); }
   }
@@ -375,6 +380,9 @@
       const ours = x => !!x && KINDS.includes(x.kind);
       let merged = 0, foreign = 0;
       const fine = item => !(!item || typeof item.id !== 'string' || typeof item.kind !== 'string' || (strict ? (item.deleted !== undefined && typeof item.deleted !== 'boolean') || (!item.deleted && !validData(item.kind, item.data)) : typeof item.data !== 'object' || (!item.data && !item.deleted)));
+      // Eski sürümün sınırsız rüya etiketi: yedekten alınırken bugünkü sınıra kısaltılır, metin korunur (Codex tur 3: 60.000 harflik etiketli rüya geri gelmiyordu).
+      const trim = x => x?.kind === 'dream' && x.data && typeof x.data === 'object' && Array.isArray(x.data.tags) && JSON.stringify(x.data).length >= 60000 ? { ...x, data: { ...x.data, tags: x.data.tags.filter(t => typeof t === 'string').map(t => t.slice(0, 30)).slice(0, 8) } } : x;
+      if (strict) body = { ...body, items: body.items.map(trim) };
       // Kayıtların hiçbiri alınamıyorsa dosyanın ayarları da yazılmaz (bozuk ya da başka uygulamanın dosyası tema vb. değiştirmesin).
       if (strict && (body.items.length ? !body.items.some(x => ours(x) && fine(x)) : body.format !== 'ay-atlasi-1')) throw Error(body.items.some(ours) ? 'Bu yedekteki kayıtların hiçbiri okunamadı. Hiçbir şey yüklenmedi.' : 'Bu dosyada Ay Atlası\'nın kullandığı bir kayıt yok; başka bir uygulamanın ya da çok eski bir sürümün yedeği olabilir. Hiçbir şey yüklenmedi.');
       // Gökyüzünün Mektubu hesaplanabilir bir kayıttır: kullanıcının yedeğinden alınmaz, Bugün ekranı cihazda yeniden hesaplar (dot).
@@ -395,7 +403,7 @@
         else if ((item.updated || 0) > (db.items[index].updated || 0)) { db.items[index] = over(item); merged++; }
         // Bu cihazda yazılmış ama yerine geçen hâlin görmediği not (başka cihazda silinmiş kayıt): saklanır, haber verilir.
         const gone = !strict && prev && db.items[index] !== prev ? lost(prev, db.items[index], activeKey) : [];
-        if (gone.length) { const { iz, ...snap } = prev.data; db.kurtar = [...(db.kurtar || []), { id: window.ayUuid(), of: prev.id, kind: prev.kind, at: Date.now(), date: String(prev.data.date || prev.data.cycle || ''), fields: gone, snap }]; while (db.kurtar.length > 1 && JSON.stringify(db.kurtar).length > 1e6) db.kurtar.shift(); kept++; } // sınır sayı değil boyut: bir eşitlemede 31 not kurtarılınca biri sessizce atılıyordu (Codex tur 2)
+        if (gone.length) { const { iz, ...snap } = prev.data; db.kurtar = [...(db.kurtar || []), { id: window.ayUuid(), of: prev.id, kind: prev.kind, at: Date.now(), date: String(prev.data.date || prev.data.cycle || ''), fields: gone, snap }]; kept++; } // budanmaz: eski 30 sınırı 31. notu sessizce atıyordu (Codex tur 2-3). Yer yetmezse kutu yazılamaz, eşitleme silmeyi uygulamadan hata verir.
       }
       // Ayarlar yol yol birleşir (yukarıdaki mergeSettings): dosyadaki daha yeni ayar alınır, bu cihazda sonradan değişen kalır.
       // Kullanıcının dosyasındaki ileri tarihli damga sonraki değişiklikleri kilitlemesin: şimdiye çekilir.

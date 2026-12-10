@@ -1,5 +1,49 @@
 # Karar: Kişisel misafir denemesine hazır (mağazaya değil; aşağıdaki 3 adımı iPhone'da dene)
 
+## 10 Aralık akşam devri (16.25 → 22.00): kendi tam turum ↔ ChatGPT (Codex) tam turu, dönüşümlü
+- **Başlangıç:** GitHub'daki dal `cb550b9` (push edildi). Kapsam aynı: main yok, canlı yok, Supabase yok, yeni özellik yok.
+- **Tur 1 · ben:** 385/385 geçti.
+- **Tur 1 · Codex (astroloji hesapları, 10 bulgu, hepsi doğrulandı ve kapandı):**
+  1. Yükselen ve MC sabit J2000 eğikliğiyle hesaplanıyordu. 08.01.1930 15.26 İstanbul doğumu "İkizler 29°59′" çıkıyordu, doğrusu Yengeç 0°00′. Bu, Tam Burç evlerinin hepsini kaydırıyordu. Artık doğum anının gerçek eğikliği kullanılıyor; Placidus da aynı değeri kullanıyor.
+  2. Zaman Atlası, duraklayan gezegenin orba birkaç saatliğine değip dönmesini atlıyordu (Merkür 9 Şub 2027 16.32–00.39). Artık listede.
+  3. Saatsiz kişinin kompozit Ay'ı bir olası burcu atlıyordu ("Yengeç ya da Kova"; Aslan da olası).
+  4. Ay boşluk kartı, son açı 36 saatten eskiyse hiç görünmüyordu (12 Ara 11.00).
+  5. Bir saat içinde kesinleşen açı "ayrılan" yazıyordu.
+  6. Saatsiz haritada "Sana özel" rapor, doğum saatine bağlı bir Ay açısını kesinmiş gibi yazıyordu.
+  7. Saatsiz haritada Neden paneli öğle tahmini (±0°30′) veriyordu; gerçek gün aralığı daha genişti.
+  8. Eski Jüpiter dönüşleri gizlenince sıra numarası 1'den başlıyordu.
+  9. Sideral burç tarihleri geçiş gününü bir gün kaydırabiliyordu (Yengeç 16 Temmuz).
+  10. Gökyüzü'ndeki gezegen hızları iki katı yazılıyordu (48 saatlik fark).
+- **Tur 2 · ben:** tam tur 4 testi düşürdü. İkisi gerçek eğiklik düzeltmesinin beklenen yan etkisiydi: testler eski tutarsızlığın ürettiği sınır durumlarına dayanıyordu (kutup Placidus, ekvatorda MC teması). Test kurguları aynı senaryoyu yeni doğru hesapla üretecek şekilde ayarlandı.
+- **Bağımsız sağlama:**
+  - 500 rastgele tarih ve enlemde yükselen tam doğu ufkunda, MC tam meridyende (hata 10⁻¹³°).
+  - 400 rastgele Placidus haritasında ev başlangıçları tanımına uyuyor (hata 10⁻⁷°).
+- **Tur 2 · Codex (düzeltmelerin incelemesi ve veri güvenliği):** 6 düzeltmeyi "doğru ve tamam", 4'ünü "kısmi" buldu; kısmi olanlar tamamlandı. 10 yeni bulgu:
+  - **Bozuk kayıt dosyası açılışta eziliyordu** (yüksek). Artık okunamayan kutunun değişmemiş bir kopyası saklanıyor ve kullanıcıya söyleniyor. Misafir ya da hesap silinince kopya da siliniyor.
+  - **Form açıkken başka cihazda silinen kişi aynı kimlikle geri geliyordu.** Artık geri gelmiyor; yazılanlar formda kalıyor.
+  - **Bulut yazma sırası:** aynı kayda art arda giden doğrudan yazımlar sıraya kondu, sırası gelen kutudaki güncel hâli gönderiyor. Sunucu tarafında sürüm koruması da gerekir, ama Supabase şeması kapsam dışı; dokunulmadı.
+  - **Kurtarılan notlar:** sınır 30 kayıt yerine 1 MB. Bir eşitlemede 31. not sessizce atılıyordu.
+  - **Rüya etiketi** sınırlı (yedek boyut sınırını aşan kayıt geri yüklenemiyordu). Misafir silme uyarısına "kaydedilmemiş taslaklar yedeğe girmez" eklendi.
+  - **Zaman Atlası 365 gün** taraması, tur 1 düzeltmesinden sonra 8,6 kat hesap yapıyordu. Ucuz bir ön eleme eklendi; hesap sayısı eskisine döndü (~7.500).
+  - **Tamamlananlar:** Ay boşluk kartı ileriye de 3 gün taranıyor; kompozit 180° sıçramasında bölünüyor (Oğlak 29°56′); yaklaşan/ayrılan ±1 saniyeyle bulunuyor.
+- **Testler:** `puruz.test.js`'e 13 yeni alt test eklendi. Hepsi `cb550b9` kodunda düşüyor, yenisinde geçiyor.
+- **Geçti** (`42634b2` kodu, 17 dosya tek tek): 398/398, 0 kaldı.
+- **Tur 3 · Codex (2. tur düzeltmelerinin incelemesi + telefon arayüzü):** 5 düzeltme "doğru", 5'i "kısmi" bulundu; kısmi olanlar tamamlandı. 10 yeni bulgu, hepsi kapandı:
+  - **Bulut sırası:** silinen ruh hâli bulutta geri gelebiliyordu. Tam eşitleme artık yoldaki tek kayıt yazımlarının bitmesini bekliyor. Test, sahte bulutta yazma ve okuma bekletilerek ChatGPT'nin tarif ettiği sırayla kuruldu: iki eski sürümde düşüyor, yenisinde geçiyor.
+  - **Kurtarılan notlar** artık hiç budanmıyor. Yer yetmezse eşitleme silmeyi uygulamadan hata veriyor.
+  - **Bozuk misafir kutusu:** Ayarlar açılmıyordu, açılıyor. Saklanan kopya da "misafir verilerini sil" düğmesini gösteriyor. Kopya alınamazsa (yer yok) kutunun üstüne yazılmıyor.
+  - **Android Geri:** doğum formu gibi taslağı tutulmayan bir formda değişiklik varken Geri artık soruyor. Test, 30 sayfanın hiçbirinin açılır açılmaz "değişmiş" sayılmadığını da denetliyor.
+  - **Tarot:** seçili moda yeniden dokunmak açılımı siliyordu; artık silmiyor.
+  - **Kendime Mektup:** saat dilimi değişince bildirim yerel 09.00'a yeniden kuruluyor.
+  - **Akademi:** doğru/yanlış sonucu yazıyla da söyleniyor ve ekran okuyucu için odaklanıyor (renk tek ipucu değil).
+  - **Yedek:** eski sürümün çok uzun rüya etiketi yedekten alınırken kısaltılıyor; rüya geri geliyor.
+  - **Burç yorumları "Bu ay":** yalnız bu takvim ayının olayları (10 Aralık'ta 7 Ocak görünmüyor).
+  - **Saatsiz hesap:** gezegen doğum gününde duraklayıp komşu burca değip dönerse o burç artık olasılıklara giriyor (ortak gün hesabında). Kompozit "Balık ya da Koç".
+- **Ayrıca (benim taramam):** hatırlatıcı bildirimindeki saat eki okunuşa göre ("08:00'de", "03:00'te"; eskiden hep "'da").
+- **Testler:** puruz'a 4, hesap'a 2 yeni test eklendi; hepsi `42634b2` kodunda düşüyor.
+- **Geçti** (17 dosya tek tek): 404/404, 0 kaldı.
+- **Kapsam dışı kalan:** iki cihazın aynı kayda neredeyse aynı anda yazdığı durumda kesin koruma için sunucunun eski sürümü reddetmesi gerekir (Supabase şeması). Dokunulmadı; tek cihaz içindeki sıra düzeltildi.
+
 ## 9 Aralık akşam turu: kullanıcının Codex web denetiminin iki bulgusu (commit `6dbc3f4`)
 - **Denetim:** aday `aaceaf4` üzerinde 30 senaryonun 28'i geçti. 22 ekran üç genişlikte açıldı; Günün Kartı ve Türkçe not kapat-aç sonrası korundu, aynı yedek iki kez yüklenince çoğalmadı. Açık kalan iki hata vardı:
 - **1. Saat bilinmezken Venüs kesin derece ve sapma gösteriyordu.** Saat bilinmeyince gezegen gün boyu kayar (Venüs ~1,2°, Güneş ~1°, Merkür 2°'ye dek); öğlen konumunu dakikasıyla yazmak sahte kesinlikti.

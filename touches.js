@@ -180,7 +180,9 @@ ${isNative ? `<label class="motion-setting"><input id="reminderToggle" type="che
     const { settings } = await window.localApi('settings', { reminder_on: on && ok, reminder_time: time });
     state.settings = settings;
     render();
-    if (on && ok) window.toast?.(`Her gün ${time}'da hatırlatacağım ☽`);
+    // Saat eki okunuşa göre: 09.00'da, 08.00'de, 03.00'te, 20.30'da, 07.40'ta (sabit 'da "08:00'da" yazıyordu).
+    const ek = t => { const [h, m] = String(t).split(':').map(Number), n = m || h, w = n % 10 ? ['', 'de', 'de', 'te', 'te', 'te', 'da', 'de', 'de', 'da'][n % 10] : ['da', 'da', 'de', 'da', 'ta', 'de'][Math.floor(n / 10)]; return `${t}'${w}`; };
+    if (on && ok) window.toast?.(`Her gün ${ek(time)} hatırlatacağım ☽`);
   }
   document.addEventListener('change', event => {
     if (event.target.id === 'reminderToggle') saveReminder(event.target.checked, document.getElementById('reminderTime')?.value || '09:00');

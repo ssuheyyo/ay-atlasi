@@ -85,7 +85,7 @@
   function hasData() {
     const g = window.peekAyGuestData?.() || {};
     return (g.items || []).some(x => x && !x.deleted && x.kind !== 'sky_letter') || Object.keys(g.settings || {}).some(k => !PLAIN.includes(k) && !blank(g.settings[k]))
-      || guestKeys().some(k => k.startsWith('ay_taslak') || k.startsWith('ay_tarot_resume'));
+      || guestKeys().some(k => k.startsWith('ay_taslak') || k.startsWith('ay_tarot_resume') || k.startsWith('ay-atlasi-v1\nbozuk\n')); // okunamayan kutunun saklanan kopyası da silinebilsin
   }
   /* Silme işareti kalıcıdır: her silmede yeni rastgele bir kimlik. Sekme açılışta gördüğü kimlikten farklısını görürse
    * (storage olayıyla hemen; olayı kaçırdıysa öne gelince) silme olmuştur. Saate bakılmaz: saat geri/ileri alınsa da çalışır.

@@ -83,7 +83,7 @@ function profileItem(){return live('birth_profile').sort((a,b)=>b.updated-a.upda
 // Yükselen, MC ve evler yine hesaplanır ama ekranlar unknownTime iken göstermez (test/saatsiz.test.js).
 function buildChart(raw){const num=v=>v===null||v===''?NaN:Number(v),profile={...raw,latitude:num(raw.latitude),longitude:num(raw.longitude)}; // içe aktarılan yedekte koordinat metin olabilir
   const date=profile.unknownTime?noonOf(profile):localBirthToUTC(profile.date,profile.time,profile.timezone,profile.fold),points=skyAt(date),asc=ascendant(date,profile.latitude,profile.longitude),mc=midheaven(date,profile.longitude),first=signIndex(asc);
-  if(profile.unknownTime)points.forEach(p=>{Object.assign(p,daySpan(profile,p.key));if(p.key==='Moon'||!sure(p))p.text=p.signs.map(i=>`${signs[i][1]} ${signs[i][0]}`).join(' ya da ');else{const i=p.signs[0],f=p.samples.map(x=>Math.floor(norm(x)%30)),a=Math.min(...f),b=Math.max(...f);p.deg=`${signs[i][1]} ${signs[i][0]} ${a===b?a:a+'–'+b}°`;p.degShort=a===b?`${a}°`:`≈${a}°`}}); // saat bilinmiyorsa dakikalı derece uydurma kesinlik olur: o gün alabileceği dereceler
+  if(profile.unknownTime)points.forEach(p=>{Object.assign(p,daySpan(profile,p.key));if(p.key==='Moon'||!sure(p))p.text=p.signs.map(i=>`${signs[i][1]} ${signs[i][0]}`).join(' ya da ');else{const i=p.signs[0],f=p.path.map(x=>Math.floor(norm(x)%30)),a=Math.min(...f),b=Math.max(...f);p.deg=`${signs[i][1]} ${signs[i][0]} ${a===b?a:a+'–'+b}°`;p.degShort=a===b?`${a}°`:`≈${a}°`}}); // saat bilinmiyorsa dakikalı derece uydurma kesinlik olur: o gün alabileceği dereceler
   return {date,points,asc,mc,first,houses:Array.from({length:12},(_,i)=>((first+i)%12)*30),profile}}
 // Doğum gününün yerel başlangıcı ve bitişi (ms). Saat değişimleri yüzünden gün 23 ya da 25 saat olabilir, gece yarısı hiç olmayabilir;
 // bu yüzden gün, yerel takvim tarihi saat saat izlenip sınırları daraltılarak bulunur.
@@ -108,7 +108,15 @@ function daySpan(p,key){
   const [a,b]=birthDay(p),samples=Array.from({length:25},(_,i)=>astronomyPosition(key,new Date(a+(b-1-a)*i/24))),span=[samples[0],samples[24]],[x,y]=span.map(signIndex),list=[x];
   if(x!==y){if(key==='Moon')for(let i=(x+1)%12;i!==y;i=(i+1)%12)list.push(i);list.push(y)}
   const ends=[astronomyPosition(key,new Date(a+6e4)),astronomyPosition(key,new Date(b-1-6e4))],h=6e4/((b-1-a)/24);
-  const r={span,signs:list,samples,ends,h};daySpanMemo.set(k,r);return r;
+  // Gün içinde duraklama: gezegen yön değiştirip komşu burca değip dönebilir; iki uç aynı burçta kalır (Codex tur 3: Merkür 26.02.2026 09.47'de Koç 0°00′).
+  // Yön değişen örneğin çevresinde en uç konum aranır (turns: zamanıyla); burcu listeye, yolu (path) kompozite eklenir.
+  const T=i=>a+(b-1-a)*i/24,sd=(u,v)=>((u-v+540)%360)-180,turns=[];
+  for(let i=1;i<24;i++){const d1=sd(samples[i],samples[i-1]),d2=sd(samples[i+1],samples[i]);if(!(d1&&d2&&Math.sign(d1)!==Math.sign(d2)))continue;
+    const sg=Math.sign(d1),g=u=>sg*sd(astronomyPosition(key,new Date(u)),samples[i]);let lo=T(i-1),hi=T(i+1);
+    for(let j=0;j<30;j++){const m1=lo+(hi-lo)*0.382,m2=lo+(hi-lo)*0.618;if(g(m1)>g(m2))hi=m2;else lo=m1}
+    const t=(lo+hi)/2,lon=astronomyPosition(key,new Date(t));turns.push({t,lon,i});if(!list.includes(signIndex(lon)))list.push(signIndex(lon))}
+  const path=samples.flatMap((v,i)=>[...turns.filter(x=>x.i===i&&x.t<T(i)).map(x=>x.lon),v,...turns.filter(x=>x.i===i&&x.t>=T(i)).map(x=>x.lon)]);
+  const r={span,signs:list,samples,ends,h,turns,path};daySpanMemo.set(k,r);return r;
 }
 function daySigns(p,key){return daySpan(p,key).signs}
 // Bir gezegenin olası burçları. Saat biliniyorsa tek burç; bilinmiyorsa o gün bulunduğu burç(lar).
@@ -306,7 +314,7 @@ function bindMysticView(){
 function cityGuard(v,ref){if(!ref||!v.city?.trim()||v.city.trim()===(ref.city||'').trim())return;if(+ref.latitude===v.latitude&&+ref.longitude===v.longitude)/* saat dilimi de değişse koordinat eski yerin (Codex) */throw Error('Doğum yerini değiştirdin ama enlem ve boylam eski yere ait. Ara düğmesine basıp listeden seç ya da koordinatları elle yaz.')}
 async function searchCity(){const query=$('#birthCity')?.value.trim();if(!query||query.length<2){toast('En az iki harf yaz');return}const out=$('#cityResults');out.textContent='Şehir aranıyor…';try{const res=await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=7&language=tr&format=json`);if(!res.ok)throw Error('Şehir araması şu anda kullanılamıyor');const json=await res.json();mystic.cityResults=json.results||[];out.innerHTML=mystic.cityResults.length?mystic.cityResults.map((x,i)=>`<button type="button" class="city-option" data-city="${i}">${esc(x.name)}, ${esc(x.admin1||x.country||'')} <small>${esc(x.country||'')}</small></button>`).join(''):'Sonuç bulunamadı. Koordinatları elle girebilirsin.'}catch(e){out.textContent=e.message+'; koordinatları elle girebilirsin.'}}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-tarot-mode],[data-spread],[data-ritual],[data-tarot-draw],[data-city],[data-calc],[data-delete-reading]');if(!b)return;try{
-  if(b.dataset.tarotMode){mystic.savedId=null;mystic.mode=b.dataset.tarotMode;mystic.stage='ready';mystic.selected=[];mystic.revealed=false;render();return}
+  if(b.dataset.tarotMode){if(b.dataset.tarotMode===mystic.mode)return;/* seçili moda yeniden dokunmak açılımı silmesin (Codex tur 3) */mystic.savedId=null;mystic.mode=b.dataset.tarotMode;mystic.stage='ready';mystic.selected=[];mystic.revealed=false;render();return}
   if(b.dataset.spread){if(mystic.stage!=='ready'&&mystic.stage!=='revealed')return;mystic.savedId=null;mystic.orient={};mystic.spreadType=b.dataset.spread;mystic.stage='ready';mystic.selected=[];mystic.revealed=false;mystic.spread=[];render();return}
   if(b.dataset.ritual==='start'){const need=(id,msg)=>{toast(msg);const t=$('#'+id);if(t){t.focus();t.classList.add('q-need');setTimeout(()=>t.classList.remove('q-need'),1800)}};if((mystic.question||'').trim().length<3){need('tarotQuestion','Önce aklındaki soruyu yaz. Kartlar bir soruya cevap verir.');return}if(mystic.spreadType==='paths'&&!((mystic.optA||'').trim()&&(mystic.optB||'').trim())){need((mystic.optA||'').trim()?'optB':'optA','İki yol açılımı için iki seçeneği de yaz.');return}mystic.savedId=null;mystic.note='';mystic.shareQ=false;/* yeni okuma: önceki okumanın notu taşınmasın (GPT) */mystic.stage='shuffling';render();return}
   if(b.dataset.ritual==='stop'){const ids=deck.map(x=>x.id);for(let i=ids.length-1;i>0;i--){const buf=new Uint32Array(1);crypto.getRandomValues(buf);const j=buf[0]%(i+1);[ids[i],ids[j]]=[ids[j],ids[i]]}mystic.spread=ids;mystic.stage='stopped';render();return}

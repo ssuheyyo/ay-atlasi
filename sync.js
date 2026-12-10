@@ -37,6 +37,7 @@
   let userId = null;          // Supabase kullanıcı kimliği (uuid)
   let wanted = null;          // Bağlanması gereken hesap; oturum henüz okunamadıysa userId boş kalır.
   let running = null;
+  const lanes = new Map(); // kayıt kimliği → o kayda giden son doğrudan yazım (aşağıda ay-data-change)
   let again = false;
   let settingsRun = null;     // yalnız ayar birleştirmesi (ayar değişince); tam eşitleme önce onun bitmesini bekler
 
@@ -71,6 +72,9 @@
       const stop = () => uid !== userId;
       set('syncing');
       try {
+        // Yolda olan doğrudan yazımlar önce biter: geciken eski yazım, bu turun yüklediği silmenin üstüne sonradan inmesin (Codex tur 3).
+        // Tur sürerken gelen değişiklik doğrudan yazılmaz, turun sonuna bırakılır (again); böylece bu sekmenin yazımları tek sırada.
+        await Promise.allSettled([...lanes.values()]);
         const local = await box('export');
         const remote = await allRemoteVersions(uid);
         if (stop()) return;
@@ -176,7 +180,6 @@
 
   // Tek bir kayıt değişince (okuma kaydet, sil, ayar değiştir) hemen buluta gönder.
   // Başarısız olursa sorun değil: bir sonraki tam eşitleme farkı yakalar.
-  const lanes = new Map(); // kayıt kimliği → o kayda giden son doğrudan yazım
   window.addEventListener('ay-data-change', async event => {
     const d = event.detail || {}, uid = userId;
     if (!sb || !uid || d.user !== uid) return;

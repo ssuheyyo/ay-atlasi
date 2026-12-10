@@ -87,8 +87,9 @@
   }
   function signMonth(si) {
     let list = []; try { list = window.AyEvents.compute(); } catch (_) {}
-    const now = Date.now();
-    return list.filter(x => x.date.getTime() >= now - DAY / 2 && x.date.getTime() <= now + 31 * DAY && !(x.type === 'ingress' && x.body === 'Moon')).map(x => ({ x, h: (x.sign - si + 12) % 12 }));
+    // "Bu ay": yerel takvim ayının sonuna dek (Codex tur 3: 10 Aralık'ta 7 Ocak Yeni Ay'ı da listeleniyordu).
+    const now = Date.now(), d = new Date(), end = new Date(d.getFullYear(), d.getMonth() + 1, 1).getTime();
+    return list.filter(x => x.date.getTime() >= now - DAY / 2 && x.date.getTime() < end && !(x.type === 'ingress' && x.body === 'Moon')).map(x => ({ x, h: (x.sign - si + 12) % 12 }));
   }
   function signWeek(si) {
     let list = [];
