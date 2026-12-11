@@ -129,13 +129,19 @@
   // owner: paylaşım başladığında etkin hesap. Görsel hazırlanırken ya da menü beklerken hesap değiştiyse eski hesabın
   // görseli (ör. sorulu okuma) yeni hesabın ekranında paylaşılmaz, indirilmez (Codex).
   const who = () => window.ayStorageUser?.() || '';
+  let lastDir = null; // telefonda bir önceki paylaşım görselinin geçici klasörü
   async function deliver(blob, name, owner) {
     if (owner !== undefined && who() !== owner) return;
     const file = new File([blob], name, { type: 'image/jpeg' });
     if (isNative) {
       const Filesystem = cap.registerPlugin('Filesystem'), Share = cap.registerPlugin('Share');
       const b64 = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(String(fr.result).split(',')[1]); fr.readAsDataURL(blob); });
-      const { uri } = await Filesystem.writeFile({ path: name, data: b64, directory: 'CACHE' });
+      // Her görsel kendi geçici klasörüne: aynı adlı önceki görselin (başka hesabın sorulu okuması olabilir) paylaşım adresine yazılmaz; öncekisi silinir (yedekteki gibi, Codex 11 Ara).
+      const dir = `gorsel-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+      if (lastDir) { const old = lastDir; lastDir = null; try { await Filesystem.rmdir({ path: old, directory: 'CACHE', recursive: true }); } catch {} }
+      const { uri } = await Filesystem.writeFile({ path: `${dir}/${name}`, data: b64, directory: 'CACHE', recursive: true });
+      lastDir = dir;
+      if (owner !== undefined && who() !== owner) return;
       await Share.share({ files: [uri], dialogTitle: 'Görseli paylaş' });
       return;
     }
