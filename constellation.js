@@ -33,7 +33,8 @@
     cycle:   { label: 'Tamamlanan döngü', color: '#f3dfb0', r: 13, shape: 'eight' }
   };
 
-  const dateOf = x => x.data?.date ? new Date(x.data.date + 'T12:00:00') : new Date((x.updated || 0) * 1000);
+  // Kayıt anı biliniyorsa o an (döngü üyeliği de ona göre: AyMoonbook.belongs); yoksa günün öğlesi (Codex 12 Ara tur 8: 02.00'deki okuma, 03.52'deki yeni aydan önceki döngüdeyken "Önceki" kapalıydı)
+  const dateOf = x => Number.isFinite(x.data?.at) ? new Date(x.data.at) : x.data?.date ? new Date(x.data.date + 'T12:00:00') : new Date((x.updated || 0) * 1000);
 
   // Tüm kayıtları yıldız listesine çevir.
   function allStars() {

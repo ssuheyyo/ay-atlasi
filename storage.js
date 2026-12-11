@@ -373,7 +373,12 @@
       if (same) return { item: same, existed: true };
       const index = db.items.findIndex(x => x.id === item.id), old = db.items[index];
       // Kayıt anı (at) olmayan eski okuma düzenlenirken eski zamanı kayıt anı olur: not düzenlemek aynı gündeki sırayı değiştirmesin (Codex 11 Ara tur 6, tur 5 #9 kalanı)
-      if (item.kind === 'tarot_reading' && old && !old.deleted && old.kind === item.kind && !Number.isFinite(item.data.at) && Number.isFinite(old.updated)) item.data = { ...item.data, at: Number.isFinite(old.data?.at) ? old.data.at : Math.round(old.updated * 1000) };
+      // Yalnız son yazım okumanın kendi gününe düşüyorsa: başka günde düzenlenmiş kaydın zamanı onu başka Ay döngüsüne taşırdı (Codex 12 Ara tur 8)
+      if (item.kind === 'tarot_reading' && old && !old.deleted && old.kind === item.kind && !Number.isFinite(item.data.at) && Number.isFinite(old.updated)) {
+        const was = Math.round(old.updated * 1000), d = new Date(was), day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        const at = Number.isFinite(old.data?.at) ? old.data.at : !item.data.date || item.data.date === day ? was : null;
+        if (at !== null) item.data = { ...item.data, at };
+      }
       /* Daha yeni silme kazanır: ekrandaki kopya (was / seen: onun zamanı) silinmeden önceki hâlse kayıt aynı kimlikle geri getirilmez.
        * Eskiden öbür sekmede açık kalan notla "Kaydı güncelle" silinen okumayı geri getiriyordu (bağımsız test, c38d51e).
        * Ekranında kayıt olmayan yazım (seen yok ya da 0: aynı günün kartını yeniden çekmek gibi) serbesttir. */

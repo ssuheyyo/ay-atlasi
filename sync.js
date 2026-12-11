@@ -332,7 +332,10 @@
       // Silinemediyse hesap "silinecek" diye işaretlenir; açılışta (storage.js) o kopya geri yüklenmez, yeniden silinir.
       if (rest.length) {
         const G = 'ay-atlasi-silinen-hesaplar'; let L = [];
-        try { L = JSON.parse(localStorage.getItem(G) || '[]'); if (!Array.isArray(L)) L = []; if (!L.includes(uid)) L.push(uid); localStorage.setItem(G, JSON.stringify(L)); } catch {}
+        // Kalıcı depodaki listede yalnız orada kalmış eski bir işaret olabilir: önce okunur, ezilmez, birleştirilir (Codex 12 Ara tur 8).
+        // (WebView'a yazım kalıcı depoya da kopyalandığından okuma ilk yazımdan önce yapılır.)
+        let P = []; try { P = JSON.parse((await Prefs.get({ key: G })).value || '[]'); if (!Array.isArray(P)) P = []; } catch {}
+        try { L = JSON.parse(localStorage.getItem(G) || '[]'); if (!Array.isArray(L)) L = []; L = [...new Set([...P, ...L, uid].filter(u => typeof u === 'string' && u))]; localStorage.setItem(G, JSON.stringify(L)); } catch { L = [...new Set([...P, uid])]; }
         // İşaretin kendisi de kalıcı depoda olmalı (WebView boşalırsa oradan okunur); beklenerek yazılır ve denetlenir (Codex 11 Ara tur 6)
         let kept = false; try { await Prefs.set({ key: G, value: JSON.stringify(L) }); kept = JSON.parse((await Prefs.get({ key: G })).value || '[]').includes(uid); } catch {}
         if (!kept) warn = 'Hesap silindi ama kayıtların bir kopyası telefonda kaldı. Uygulamayı silip yeniden yüklemek o kopyayı da kaldırır.';

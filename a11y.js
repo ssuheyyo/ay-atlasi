@@ -15,7 +15,10 @@
     const t = ev.target.closest?.('button, a[href], [tabindex]'); if (!t || t.closest('.atlas-overlay')) return;
     const d = [...t.attributes].find(x => x.name.startsWith('data-')), sel = t.id ? '#' + CSS.escape(t.id) : d ? `${t.tagName.toLowerCase()}[${d.name}="${CSS.escape(d.value)}"]` : null;
     lastHit = sel ? [sel, [...document.querySelectorAll(sel)].indexOf(t), performance.now()] : null;
+    // Basınca kendini kilitleyen düğme (görsel hazırlanıyor, Google girişi) penceresini sonra açar: araya başka tıklama girse de dönüş hedefi odur (Codex 12 Ara tur 8)
+    const hit = lastHit; if (hit) setTimeout(() => { if (t.disabled || t.getAttribute('aria-busy') === 'true') pinned = hit; }, 0);
   }, true);
+  let pinned = null;
   document.addEventListener('keydown', ev => { if (ev.key !== 'Enter' && ev.key !== ' ') lastHit = null; }, true); // kısayolla açılan pencere (ör. '/') son tıklanan düğmeye dönmez
   const obs = new MutationObserver(muts => {
     for (const m of muts) for (const n of m.addedNodes) {
@@ -26,7 +29,10 @@
         // Pencereyi açan düğme açılışla birlikte yeniden çizildiyse (Kart Atlası: kart düğmesi silinir, odak body'ye düşer) son basılan düğmenin kimliği kullanılır; kapanınca yenisine dönülür.
         // Pencere kendi düğmesini gözlemciden önce odakladıysa (çift doğum saati penceresi) o düğme dönüş hedefi sayılmaz (Codex 11 Ara tur 6)
         // Görsel paylaşımı, Google girişi gibi pencereler hazırlanıp birkaç yüz ms sonra açılır: son basılan düğme 3 sn boyunca dönüş hedefi (Codex 12 Ara tur 7; önce 500 ms)
-        if ((!a || a === document.body || !a.isConnected || modal.contains(a)) && lastHit && performance.now() - lastHit[2] < 3000) focusStack.push([null, lastHit[0], lastHit[1]]);
+        const lost = !a || a === document.body || !a.isConnected || modal.contains(a), pin = pinned && performance.now() - pinned[2] < 15000 ? pinned : null;
+        if (lost) pinned = null;
+        if (lost && pin) focusStack.push([null, pin[0], pin[1]]);
+        else if (lost && lastHit && performance.now() - lastHit[2] < 3000) focusStack.push([null, lastHit[0], lastHit[1]]);
         else if (a && modal.contains(a)) focusStack.push([null, '', -1]); // pencereyi açan yer bilinmiyor: pencere kendi geri dönüşünü yapar
         else focusStack.push([a, same, same ? [...document.querySelectorAll(same)].indexOf(a) : -1]); // yeniden çizilirse aynı yerdeki aynı sonuç bulunur
         if (!modal.querySelector('[role="dialog"]')) { modal.setAttribute('role', modal.getAttribute('role') || 'dialog'); modal.setAttribute('aria-modal', 'true'); } // iç katman zaten etiketli pencereyse dışa adsız ikinci pencere eklenmez

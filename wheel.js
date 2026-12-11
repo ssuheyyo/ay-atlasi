@@ -120,7 +120,10 @@ ${asps.length ? `<div class="ta-sky">${asps.map(a => `<span>${a}</span>`).join('
     const box = document.querySelector('.wh-wrap');
     if (!box || !lastChart) { render(); return; }
     const scroll = box.querySelector('.wh-scroll'), sx = scroll?.scrollLeft, sy = scroll?.scrollTop;
+    // Klavyeyle seçilen gezegen (ya da yakınlaştırma düğmesi) çark yenilenince odağı korur (Codex 12 Ara tur 8: odak gövdeye düşüyordu)
+    const f = document.activeElement, keep = f && box.contains(f) ? (f.dataset?.wp != null ? `[data-wp="${f.dataset.wp}"]` : f.dataset?.whZoom != null ? `[data-wh-zoom="${f.dataset.whZoom}"]` : f.id ? '#' + CSS.escape(f.id) : null) : null;
     box.outerHTML = wheel(lastChart, lastOuter, lastLabel);
     const s2 = document.querySelector('.wh-scroll'); if (s2) { s2.scrollLeft = sx || 0; s2.scrollTop = sy || 0; }
+    if (keep) document.querySelector('.wh-wrap ' + keep)?.focus({ preventScroll: true });
   }
 })();

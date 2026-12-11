@@ -29,26 +29,28 @@
   // Kuyruk her seferinde etkin kutunun mühürlü mektuplarından baştan kurulur: bildirim numarası sıradan
   // gelir, iki mektup aynı numarayı alamaz. İzin yalnız mektup mühürlenince sorulur.
   async function reconcile(ask = false) {
-    if (!Notes) return;
+    if (!Notes) return true;
+    let fine = false; // kuyruk kurulamadıysa (ör. schedule bir kez hata verdi) sonraki dönüşte yeniden denenir (Codex 12 Ara tur 8)
     try {
       await window.ayNoteQueue(async ok => {
         const items = (await window.localApi('items')).items, { notifications } = await Notes.getPending();
         const old = notifications.filter(n => n.id >= 4000 && n.id < 4900);
         if (old.length) await Notes.cancel({ notifications: old.map(n => ({ id: n.id })) });
         const list = items.filter(x => x.kind === 'future_letter' && /^\d{4}-\d{2}-\d{2}$/.test(x.data?.openOn)).map(x => ({ x, at: new Date(x.data.openOn + 'T09:00:00') })).filter(y => y.at > new Date()).sort((a, b) => a.at - b.at).slice(0, 900);
-        if (!list.length || !ok()) return;
+        if (!list.length || !ok()) { fine = true; return; }
         let perm = await Notes.checkPermissions(); if (perm.display !== 'granted' && ask) perm = await Notes.requestPermissions();
-        if (perm.display !== 'granted' || !ok()) return;
-        await Notes.schedule({ notifications: list.map(({ x, at }, i) => ({ id: 4000 + i, title: '✉ Geçmişten bir mektup', body: `${nice(x.data.written)} tarihinde kendine yazdığın mektup bugün açılabilir.`, schedule: { at, allowWhileIdle: true } })) });
+        if (perm.display !== 'granted' || !ok()) { fine = true; return; }
+        await Notes.schedule({ notifications: list.map(({ x, at }, i) => ({ id: 4000 + i, title: '✉ Geçmişten bir mektup', body: `${nice(x.data.written)} tarihinde kendine yazdığın mektup bugün açılabilir.`, schedule: { at, allowWhileIdle: true } })) }); fine = true;
       });
     } catch (_) {}
+    return fine;
   }
   window.AyLetters = { reconcile };
   // Mektup eklenince, silinince ya da eşitlemeyle/yedekle değişince kuyruk yenilenir.
   let planned = null;
   // Saat dilimi de anahtarda: bildirim yerel 09.00'a kurulur, dilim değişince yeniden kurulur (Codex tur 3: İstanbul'da kurulan alarm Los Angeles'ta bir gün önce 22.00'de çalıyordu).
   const zone = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone + new Date().getTimezoneOffset(); } catch (_) { return ''; } };
-  const check = () => { if (!Notes || planned === null) return; const now = window.ayStorageUser() + '|' + zone() + '|' + letters().map(x => x.id + x.data.openOn).sort().join(); if (now !== planned) { planned = now; reconcile(); } };
+  const check = () => { if (!Notes || planned === null) return; const now = window.ayStorageUser() + '|' + zone() + '|' + letters().map(x => x.id + x.data.openOn).sort().join(); if (now !== planned) { planned = now; Promise.resolve(reconcile()).then(ok => { if (!ok && planned === now) planned = ''; }); } };
   if (Notes) { document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); }); window.addEventListener('focus', check); }
   if (Notes) setTimeout(() => { planned = ''; check(); }, 3500);
 

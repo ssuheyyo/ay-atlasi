@@ -64,7 +64,7 @@
       const card = daily ? deck.find(c => c.id === daily.data.card) : null;
       const isToday = key === today();
       // Ekran okuyucu adı: tarih ve günde ne olduğu; notun kendisi okunmaz (dot).
-      const name = [new Date(y, m, d, 12).toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' }), isToday && 'bugün', mood && `ruh hâli ${mood[2]}`, card && `kart ${card.name}`, daily?.data.note && 'not var', readBy[key] && `${readBy[key].length} okuma`, dreamBy[key] && `${dreamBy[key].length} rüya kaydı`, ph[key] && PH_NAME[ph[key]]].filter(Boolean).join(', ');
+      const name = [new Date(Date.UTC(y, m, d, 12)).toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }), isToday && 'bugün', mood && `ruh hâli ${mood[2]}`, card && `kart ${card.name}`, daily?.data.note && 'not var', readBy[key] && `${readBy[key].length} okuma`, dreamBy[key] && `${dreamBy[key].length} rüya kaydı`, ph[key] && PH_NAME[ph[key]]].filter(Boolean).join(', ');
       cells.push(`<button class="cal-cell ${isToday ? 'today' : ''} ${picked === key ? 'picked' : ''}" data-cal-day="${key}" aria-label="${e(name)}" aria-pressed="${picked === key}" ${mood ? `style="--mc:${mood[3]}"` : ''}>
 <span class="cal-num">${d}</span>${ph[key] ? `<span class="cal-phase">${ph[key]}</span>` : ''}
 ${card ? `<img src="${e(card.image)}" alt="" loading="lazy">` : ''}
@@ -83,7 +83,7 @@ ${card ? `<img src="${e(card.image)}" alt="" loading="lazy">` : ''}
     if (picked) {
       const dly = dailyBy[picked], mood = MOODS.find(x => x[0] === moodBy[picked]), reads = readBy[picked] || [], dreams = dreamBy[picked] || [];
       const card = dly ? deck.find(c => c.id === dly.data.card) : null;
-      detail = `<div class="card pad cal-detail"><div class="eyebrow">${e(new Date(picked + 'T12:00:00').toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).toLocaleUpperCase('tr-TR'))}</div>
+      detail = `<div class="card pad cal-detail"><div class="eyebrow">${e(new Date(picked + 'T12:00:00Z').toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) /* kayıttaki gün aynen: Samoa'nın yaşanmamış 30 Aralık'ı 31'e kaymasın (Codex 12 Ara tur 8) */.toLocaleUpperCase('tr-TR'))}</div>
 ${mood ? `<p class="cal-dmood" style="--mc:${mood[3]}"><span>${mood[1]}</span> ${e(mood[2])}</p>` : ''}
 ${card ? `<div class="cal-dcard"><button class="mb-card" data-open-card="${e(card.id)}"><img src="${e(card.image)}" alt="${e(card.name)}"></button><div><b>${e(card.name)}</b>${dly.data.note ? `<p>“${e(dly.data.note)}”</p>` : ''}</div></div>` : ''}
 ${reads.map(r => `<p class="cal-read">◈ ${e(r.data.question || 'Soru yazılmamış')} · ${r.data.cards.map(id => e(deck.find(c => c.id === id)?.name || id)).join(', ')} <button class="link-btn" data-cal-read="${e(r.id)}">Okumaya git ↗</button></p>`).join('')}

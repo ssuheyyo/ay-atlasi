@@ -608,3 +608,12 @@ Codex tur 6 düzeltmelerinden 5'ini kapalı, 5'ini kısmen buldu ve 10 bulgu get
 - İlk açılış: kaldırılan 09.00 hatırlatma seçimi, doğum haritası adımında uygulama kapanıp açılınca da kapalı kalıyor.
 - Ayrıca: kayıt anı olmayan eski okumalarda not düzenlemek aynı gündeki sırayı değiştirmiyor.
 Testler: 475/475. Telefonda ve gerçek hesapla doğrulanmadı. Not: klasördeki AyAtlasi-test.apk eski koddan; yeni APK derlenmeli.
+
+## 12 Aralık, tur 15–16 (Codex yeniden test → Claude düzeltme)
+Codex tur 7 düzeltmelerinden 8'ini kapalı, 2'sini kısmen buldu ve 9 bulgu getirdi. Hepsi düzeltildi:
+- Hesap silme (telefon): ikinci hesap silinirken kalıcı depoda kalmış önceki "silinecek" işareti ezilmiyor.
+- Okumalar: başka günde düzenlenmiş eski okuma, not düzenlenince başka Ay döngüsüne taşınmıyor. Takımyıldızım'da yeni aydan saatler önce kaydedilen okuma için "Önceki" düğmesi açık.
+- Geleceğe mektup: alarm bir kez kurulamazsa uygulamaya dönünce yeniden kuruluyor.
+- Erişilebilirlik: görsel hazırlanırken araya başka tıklama girse de pencere kapanınca odak açan düğmeye dönüyor; çarkta klavyeyle gezegen açınca odak gezegende kalıyor.
+- Samoa'da 30 Aralık 2011 notu kendi tarihiyle gösteriliyor. Yıldız yoğunluğu kaydedilemezse ekran kayıtlı değere dönüyor. Düş etiketleri ekrandaki gibi #'li aranabiliyor.
+Testler: 484/484. Telefonda ve gerçek hesapla doğrulanmadı.
