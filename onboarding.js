@@ -55,7 +55,7 @@ ${isNative ? `<label class="motion-setting"><input id="obRemind" type="checkbox"
   const toApp = () => { const h = document.querySelector('#content h1, #content h2'); if (!h) return; if (!h.hasAttribute('tabindex')) h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); };
   // Haritayı eklemeye giden kişi turu bitirmiş sayılmaz: haritasını kaydedince (ya da sayfadan çıkınca) son adımdan sürer.
   async function pause() {
-    const patch = { onboard_resume: true };
+    const patch = { onboard_resume: true, onboard_remind: remindOn }; // hatırlatma seçimi de: uygulama kapanıp açılınca son adım aynı seçimle sürer (Codex 12 Ara tur 7)
     if (draft.name.trim()) patch.display_name = draft.name.trim();
     state.settings = (await window.localApi('settings', patch)).settings;
     document.getElementById('onboard')?.remove();
@@ -98,7 +98,7 @@ ${isNative ? `<label class="motion-setting"><input id="obRemind" type="checkbox"
       if (state.settings.onboarded || document.getElementById('authGate') || document.getElementById('onboard')) return;
       if (state.settings.onboard_resume) {
         if (state.view === 'natal' && !profileItem()) return;
-        step = 3; open(); return;
+        step = 3; remindOn = state.settings.onboard_remind !== false; open(); return;
       }
       // Daha önce kayıt tutmuş biriyse (eski kullanıcı) turu gösterme, sadece işaretle.
       if (state.items.some(x => !x.deleted && ['daily_card', 'tarot_reading', 'birth_profile'].includes(x.kind))) { window.localApi('settings', { onboarded: true }).then(r => { state.settings = r.settings; }); return; }

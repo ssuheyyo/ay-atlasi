@@ -596,3 +596,15 @@ Codex tur 5 düzeltmelerinden 6'sını kapalı, 4'ünü kısmen buldu ve 10 bulg
 - Saatsiz doğumda gün içinde sınıf değiştiren Cazimi/Yanık kesin yazılmıyor. Gece yarısı çizilen mektubun kart düğmesi mektubun gününü taşıyor.
 Kalan: kayıt anı (at) olmayan eski yedek okumalarında not düzenlemek aynı gündeki sırayı değiştirebilir (güvenilir yaratılış anı yok).
 Testler: 465/465. Telefonda ve gerçek hesapla doğrulanmadı.
+
+## 12 Aralık, tur 13–14 (Codex yeniden test → Claude düzeltme)
+Codex tur 6 düzeltmelerinden 5'ini kapalı, 5'ini kısmen buldu ve 10 bulgu getirdi. Hepsi düzeltildi:
+- Hesap silme (telefon): iki depodaki "silinecek" listeleri birleştiriliyor; kopya silinemezse uyarı sayfa yenilenmeden önce, onaylanana dek gösteriliyor.
+- Eşitleme: hesap değiştikten sonra istenen eşitleme eski hesabın turunu değil kendi turunu bekliyor.
+- Tarot: seçili açılıma yeniden dokunmak çekilen kartları silmiyor.
+- Transit hatırlatmaları: kapatırken bildirimler kaldırılamazsa ayar açık kalıyor; telefonun saat dilimi değişince alarmlar yeni yerel 09.00'a kuruluyor.
+- Bugün paneli gece yarısında tek günü gösteriyor; İlişkilerim'de kesirli saniyeli saat formu engellemiyor.
+- Erişilebilirlik: geç açılan pencereler (görsel paylaşımı, Google girişi) kapanınca odak açan düğmeye dönüyor.
+- İlk açılış: kaldırılan 09.00 hatırlatma seçimi, doğum haritası adımında uygulama kapanıp açılınca da kapalı kalıyor.
+- Ayrıca: kayıt anı olmayan eski okumalarda not düzenlemek aynı gündeki sırayı değiştirmiyor.
+Testler: 475/475. Telefonda ve gerçek hesapla doğrulanmadı. Not: klasördeki AyAtlasi-test.apk eski koddan; yeni APK derlenmeli.

@@ -25,7 +25,7 @@
   ];
   window.AY_MOODS = MOODS;
 
-  const moodToday = () => (typeof state !== 'undefined' ? state.items.find(x => x.id === `mood-${today()}` && !x.deleted) : null);
+  const moodToday = (day = today()) => (typeof state !== 'undefined' ? state.items.find(x => x.id === `mood-${day}` && !x.deleted) : null);
 
   function greeting() {
     const h = new Date().getHours();
@@ -33,7 +33,7 @@
   }
 
   function panel() {
-    const now = new Date();
+    const now = new Date(), day = iso(now); // panelin bütün parçaları aynı günü taşır: çizim gece yarısını geçse de (Codex 12 Ara tur 7)
     const pts = skyAt(now), ph = moonPhase(pts), mi = signIndex(pts[1].lon), si = signIndex(pts[0].lon);
     const name = state.settings.display_name?.trim() || window.AyCloud?.user?.displayName?.split(' ')[0] || '';
     let next = '';
@@ -44,8 +44,8 @@
       const d = Math.round((new Date(t).setHours(0, 0, 0, 0) - new Date(now).setHours(0, 0, 0, 0)) / DAY);
       next = `${nm} ${d <= 0 ? 'bugün' : d === 1 ? 'yarın' : `${d} gün sonra`}`;
     } catch (_) {}
-    const daily = live('daily_card').find(x => x.data.date === today());
-    const mood = moodToday()?.data.mood;
+    const daily = live('daily_card').find(x => x.data.date === day);
+    const mood = moodToday(day)?.data.mood;
     const card = daily ? deck.find(c => c.id === daily.data.card) : null;
     return `<section class="today-panel card pad">
 <div class="today-top">
@@ -55,11 +55,11 @@
   <div class="today-moon" style="--illum:${ph.illumination}" aria-hidden="true"><span></span></div>
 </div>
 <div class="today-mood"><span class="today-label">Bugün nasılsın?</span>
-  <div class="mood-row" role="group" aria-label="Ruh hâli" data-day="${today()}">${MOODS.map(([k, g, l, c]) => `<button class="mood-btn ${mood === k ? 'active' : ''}" data-mood="${k}" style="--mc:${c}" aria-pressed="${mood === k}" aria-label="Ruh hâli: ${l}"><span>${g}</span><small>${l}</small></button>`).join('')}</div>
+  <div class="mood-row" role="group" aria-label="Ruh hâli" data-day="${day}">${MOODS.map(([k, g, l, c]) => `<button class="mood-btn ${mood === k ? 'active' : ''}" data-mood="${k}" style="--mc:${c}" aria-pressed="${mood === k}" aria-label="Ruh hâli: ${l}"><span>${g}</span><small>${l}</small></button>`).join('')}</div>
 </div>
 <div class="today-actions">
   ${card ? `<button class="today-action" data-open-card="${e(card.id)}"><img src="${e(card.image)}" alt=""><b>Günün kartı</b><small>${e(card.name)}</small></button>`
-         : `<button class="today-action" data-daily-card="${today()}"><span class="ta-glyph">✦</span><b>Günün kartı</b><small>Kartını çek</small></button>`}
+         : `<button class="today-action" data-daily-card="${day}"><span class="ta-glyph">✦</span><b>Günün kartı</b><small>Kartını çek</small></button>`}
   <button class="today-action" data-nav="tarot"><span class="ta-glyph">◈</span><b>Okuma yap</b><small>11 açılım</small></button>
   <button class="today-action" data-nav="moonbook"><span class="ta-glyph">☾</span><b>Ay Defteri</b><small>${e(next || 'Niyetin')}</small></button>
   <button class="today-action" data-nav="calendar"><span class="ta-glyph">▦</span><b>Takvimim</b><small>Ruh hâli ve kartlar</small></button>

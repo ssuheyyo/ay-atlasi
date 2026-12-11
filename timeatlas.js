@@ -227,7 +227,7 @@ ${travelHtml}
   const IDS = Array.from({ length: 10 }, (_, i) => 5001 + i);
   // Bildirimler hangi doğum bilgisine göre kuruldu? Bilgi, hesap ya da ayar değişince kuyruk yenilenir;
   // izin yalnızca kullanıcı kutuya dokununca istenir.
-  const sig = () => { const d = profileItem()?.data; return d ? [d.date, d.time, d.fold, !!d.unknownTime, d.latitude, d.longitude, d.timezone, window.AyZodiac?.sidereal?.()].join('|') : ''; };
+  const sig = () => { const d = profileItem()?.data; return d ? [d.date, d.time, d.fold, !!d.unknownTime, d.latitude, d.longitude, d.timezone, window.AyZodiac?.sidereal?.(), (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return ''; } })()].join('|') : ''; }; // cihazın saat dilimi de: alarmlar yerel 09.00'a kurulur, dilim değişince yeniden kurulur (Codex 12 Ara tur 7)
   let done, planned = '', ready = false, busy = false, gen = 0, queue = Promise.resolve();
   const schedule = (on, ask = false) => { const g = ++gen; return queue = queue.then(() => plan(on, ask, g)); };
   function check() {
@@ -259,11 +259,13 @@ ${travelHtml}
   }
   document.addEventListener('change', async ev => {
     if (ev.target.id !== 'taNotify') return;
-    const on = ev.target.checked, owner = () => `${window.AyCloud?.user?.uid}|${window.ayStorageUser?.()}`, uid = owner();
+    const on = ev.target.checked, owner = () => `${window.AyCloud?.user?.uid}|${window.ayStorageUser?.()}`, uid = owner(), was = !!state.settings.transit_reminders;
     busy = true;
     const ok = await schedule(on, true);
     busy = false;
     if (owner() !== uid) return; // beklerken hesap değişti: ayar yeni hesaba yazılmaz
+    // Kapatırken bildirimler kaldırılamadıysa tercih açık kalır: "kapalı" görünüp bildirim gelmesin (Codex 12 Ara tur 7; Ay Defteri'ndeki yol)
+    if (!on && !ok) { ev.target.checked = was; done = null; toast('Bildirimler kaldırılamadı; hatırlatma açık kaldı.'); return; }
     done = on && ok ? planned : 'off';
     const { settings } = await window.localApi('settings', { transit_reminders: on && ok }); state.settings = settings; render();
     if (on && ok) toast('Önemli transitlerin sabahı hatırlatacağım ⧗');

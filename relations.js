@@ -207,7 +207,7 @@ ${signPair(pairA, pairB)}`;
   });
   // Şehir ararken formdaki diğer alanlar kaybolmasın
   const keepForm = () => { const f = document.getElementById('personForm'); if (f) draft = Object.fromEntries(new FormData(f)); };
-  const restoreForm = () => { const f = document.getElementById('personForm'); if (!f || !draft) return; for (const [k, v] of Object.entries(draft)) { const el = f.elements[k]; if (!el) continue; if (el.type === 'checkbox') el.checked = !!v; else { if (el.type === 'time' && /^\d\d:\d\d:\d\d/.test(v)) el.step = 1; el.value = v; } } }; // saniyeli kayıtlı saat (yedekten) düzenlenirken form geçersiz sayılmasın (Codex 11 Ara tur 6)
+  const restoreForm = () => { const f = document.getElementById('personForm'); if (!f || !draft) return; for (const [k, v] of Object.entries(draft)) { const el = f.elements[k]; if (!el) continue; if (el.type === 'checkbox') el.checked = !!v; else { if (el.type === 'time' && /^\d\d:\d\d:\d\d/.test(v)) el.step = /\./.test(v) ? 'any' : 1; el.value = v; } } }; // saniyeli kayıtlı saat (yedekten) düzenlenirken form geçersiz sayılmasın (Codex 11 Ara tur 6); kesirli saniyede adım serbest (tur 7)
   document.addEventListener('submit', async ev => {
     if (ev.target.id !== 'personForm') return;
     ev.preventDefault();

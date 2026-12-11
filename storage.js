@@ -49,7 +49,7 @@
   const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k), plain = v => !!v && typeof v === 'object' && !Array.isArray(v), bool = v => typeof v === 'boolean', str = v => typeof v === 'string';
   const SETTINGS = {
     display_name: str, theme: str, house_system: str, rulership: str, zodiac: str, reminder_time: v => str(v) && /^([01]\d|2[0-3]):[0-5]\d$/.test(v), star_density: Number.isFinite,
-    motion: bool, reversed_cards: bool, onboarded: bool, onboard_resume: bool, reminder_on: bool, moon_reminders: bool, event_reminders: bool, transit_reminders: bool,
+    motion: bool, reversed_cards: bool, onboarded: bool, onboard_resume: bool, onboard_remind: bool, reminder_on: bool, moon_reminders: bool, event_reminders: bool, transit_reminders: bool,
     fav_readings: v => Array.isArray(v) && v.every(str), academy_best: v => plain(v) && Object.values(v).every(Number.isFinite), reading_reviews: plain, iz: plain
   };
   const validSettings = s => Object.fromEntries(Object.entries(s).filter(([k, v]) => Object.prototype.hasOwnProperty.call(SETTINGS, k) && SETTINGS[k](v)));
@@ -246,7 +246,10 @@
       const { keys } = await Prefs.keys();
       // Silinmiş hesabın telefonda kalan kopyası geri yüklenmez, yeniden silinir (sync.js deleteAccount; Codex 11 Ara tur 5).
       const G = 'ay-atlasi-silinen-hesaplar'; let gone = [];
-      try { gone = JSON.parse(localStorage.getItem(G) || (await Prefs.get({ key: G })).value || '[]'); if (!Array.isArray(gone)) gone = []; } catch (_) { gone = []; }
+      // İki depodaki listelerin birleşimi: biri eksik kalmış olabilir (Codex 12 Ara tur 7: WebView ["B"], kalıcı depo ["A","B"] iken A geri geliyordu)
+      const list = v => { try { const L = JSON.parse(v || '[]'); return Array.isArray(L) ? L.filter(u => typeof u === 'string' && u) : []; } catch (_) { return []; } };
+      let fromPrefs = []; try { fromPrefs = list((await Prefs.get({ key: G })).value); } catch (_) {}
+      gone = [...new Set([...list(localStorage.getItem(G)), ...fromPrefs])];
       const dead = k => gone.some(u => k === `ay-atlasi-v1-user-${u}` || k.startsWith(`ay-atlasi-v1-user-${u}\n`) || k === `ay-atlasi-cihaz-user-${u}`);
       if (gone.length) {
         const localKeys = []; for (let i = 0; i < localStorage.length; i++) localKeys.push(localStorage.key(i));
@@ -369,6 +372,8 @@
       const same = body.fresh && db.items.find(x => !x.deleted && x.kind === item.kind && (x.id === item.id || (item.data.date && x.data?.date === item.data.date)));
       if (same) return { item: same, existed: true };
       const index = db.items.findIndex(x => x.id === item.id), old = db.items[index];
+      // Kayıt anı (at) olmayan eski okuma düzenlenirken eski zamanı kayıt anı olur: not düzenlemek aynı gündeki sırayı değiştirmesin (Codex 11 Ara tur 6, tur 5 #9 kalanı)
+      if (item.kind === 'tarot_reading' && old && !old.deleted && old.kind === item.kind && !Number.isFinite(item.data.at) && Number.isFinite(old.updated)) item.data = { ...item.data, at: Number.isFinite(old.data?.at) ? old.data.at : Math.round(old.updated * 1000) };
       /* Daha yeni silme kazanır: ekrandaki kopya (was / seen: onun zamanı) silinmeden önceki hâlse kayıt aynı kimlikle geri getirilmez.
        * Eskiden öbür sekmede açık kalan notla "Kaydı güncelle" silinen okumayı geri getiriyordu (bağımsız test, c38d51e).
        * Ekranında kayıt olmayan yazım (seen yok ya da 0: aynı günün kartını yeniden çekmek gibi) serbesttir. */

@@ -25,7 +25,8 @@
         const a = document.activeElement, key = a?.dataset?.neden, same = key ? `[data-neden="${CSS.escape(key)}"]` : '';
         // Pencereyi açan düğme açılışla birlikte yeniden çizildiyse (Kart Atlası: kart düğmesi silinir, odak body'ye düşer) son basılan düğmenin kimliği kullanılır; kapanınca yenisine dönülür.
         // Pencere kendi düğmesini gözlemciden önce odakladıysa (çift doğum saati penceresi) o düğme dönüş hedefi sayılmaz (Codex 11 Ara tur 6)
-        if ((!a || a === document.body || !a.isConnected || modal.contains(a)) && lastHit && performance.now() - lastHit[2] < 500) focusStack.push([null, lastHit[0], lastHit[1]]);
+        // Görsel paylaşımı, Google girişi gibi pencereler hazırlanıp birkaç yüz ms sonra açılır: son basılan düğme 3 sn boyunca dönüş hedefi (Codex 12 Ara tur 7; önce 500 ms)
+        if ((!a || a === document.body || !a.isConnected || modal.contains(a)) && lastHit && performance.now() - lastHit[2] < 3000) focusStack.push([null, lastHit[0], lastHit[1]]);
         else if (a && modal.contains(a)) focusStack.push([null, '', -1]); // pencereyi açan yer bilinmiyor: pencere kendi geri dönüşünü yapar
         else focusStack.push([a, same, same ? [...document.querySelectorAll(same)].indexOf(a) : -1]); // yeniden çizilirse aynı yerdeki aynı sonuç bulunur
         if (!modal.querySelector('[role="dialog"]')) { modal.setAttribute('role', modal.getAttribute('role') || 'dialog'); modal.setAttribute('aria-modal', 'true'); } // iç katman zaten etiketli pencereyse dışa adsız ikinci pencere eklenmez

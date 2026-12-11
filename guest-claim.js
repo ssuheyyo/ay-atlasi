@@ -83,7 +83,7 @@
   const GUEST_KEYS = ['ay-atlasi-v1', 'lunara-defter-v1', 'ay_taslak-misafir', 'ay_tarot_resume', 'ay-atlasi-cihaz', 'ay_son_yedek-misafir', CLAIMS, PENDING];
   const guestKey = k => GUEST_KEYS.includes(k) || k.startsWith('ay-atlasi-v1\nbozuk\n') || k.startsWith(OLD_FLAG) || k === 'ay_tarot_resume-misafir' || k.startsWith('ay_tarot_resume-misafir\n');
   function guestKeys() { const out = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && guestKey(k)) out.push(k); } } catch (_) {} return out; }
-  const PLAIN = ['theme', 'motion', 'star_density', 'onboarded', 'onboard_resume', 'zodiac', 'house_system', 'rulership', 'iz']; // iz: ayarların eşitleme damgaları
+  const PLAIN = ['theme', 'motion', 'star_density', 'onboarded', 'onboard_resume', 'onboard_remind', 'zodiac', 'house_system', 'rulership', 'iz']; // iz: ayarların eşitleme damgaları
   const blank = v => v == null || v === false || v === '' || (typeof v === 'object' && !Object.keys(v).length); // boş [] ve {} veri sayılmaz (GPT)
   function hasData() {
     let raw = null; try { raw = localStorage.getItem('ay-atlasi-v1'); } catch (_) {}

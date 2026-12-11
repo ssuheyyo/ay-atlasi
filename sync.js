@@ -38,7 +38,7 @@
   let wanted = null;          // Bağlanması gereken hesap; oturum henüz okunamadıysa userId boş kalır.
   let running = null;
   const lanes = new Map(); // kayıt kimliği → o kayda giden son doğrudan yazım (aşağıda ay-data-change)
-  let again = false, lostRuns = 0; // lostRuns: üst üste yazılamayan turlar (sınırsız tekrar olmasın: Codex 11 Ara tur 4)
+  let again = false, lostRuns = 0, runUid = null; // lostRuns: üst üste yazılamayan turlar (sınırsız tekrar olmasın: Codex 11 Ara tur 4)
   let settingsRun = null;     // yalnız ayar birleştirmesi (ayar değişince); tam eşitleme önce onun bitmesini bekler
 
   function set(status, error = '') {
@@ -87,8 +87,10 @@
     if (!sb) return;
     if (!userId && !(wanted && await reattach())) return;
     while (settingsRun && !running) await settingsRun.catch(() => {}); // aktarım gibi "bulut okundu" bekleyenler yarım turla yetinmesin
+    // Süren tur başka hesabınsa (hesap değişti) bu çağrı onun sonucuyla dönmez: o tur bitince bu hesabın kendi turu beklenir (Codex 12 Ara tur 7)
+    if (running && runUid !== userId) { const prev = running; await prev.catch(() => {}); return syncNow(auto, depth); }
     if (running) { again = true; return running; }
-    const startUid = userId;
+    const startUid = userId; runUid = userId;
     running = (async () => {
       // Bu tur baştan sona tek hesaba aittir: kutu, satırlar ve sorgular uid'ye sabitlenir.
       // Arada hesap değişirse tur durur; yeni hesap kendi turunu başlatır.
@@ -321,7 +323,7 @@
     window.ayDraftForget?.(uid); window.ayTarotForget?.(uid);
     // Telefonda kutunun kalıcı kopyası (Preferences) da beklenerek silinir ve yeniden okunarak denetlenir; silinemezse açılışta
     // geri yüklenip silinen hesabın kayıtları cihazda kalırdı (Codex 11 Ara tur 5; misafir silmesindeki yol, guest-claim.js wipe).
-    const cap = window.Capacitor;
+    const cap = window.Capacitor; let warn = '';
     if (cap?.isNativePlatform?.()) {
       const Prefs = cap.registerPlugin('Preferences'), mine = k => k === key || k.startsWith(key + '\n') || k === `ay-atlasi-cihaz-user-${uid}`;
       const left = async () => ((await Prefs.keys()).keys || []).filter(mine);
@@ -333,10 +335,12 @@
         try { L = JSON.parse(localStorage.getItem(G) || '[]'); if (!Array.isArray(L)) L = []; if (!L.includes(uid)) L.push(uid); localStorage.setItem(G, JSON.stringify(L)); } catch {}
         // İşaretin kendisi de kalıcı depoda olmalı (WebView boşalırsa oradan okunur); beklenerek yazılır ve denetlenir (Codex 11 Ara tur 6)
         let kept = false; try { await Prefs.set({ key: G, value: JSON.stringify(L) }); kept = JSON.parse((await Prefs.get({ key: G })).value || '[]').includes(uid); } catch {}
-        if (!kept) setTimeout(() => window.toast?.('Hesap silindi ama kayıtların bir kopyası telefonda kaldı. Uygulamayı silip yeniden yüklemek o kopyayı da kaldırır.'), 400);
+        if (!kept) warn = 'Hesap silindi ama kayıtların bir kopyası telefonda kaldı. Uygulamayı silip yeniden yüklemek o kopyayı da kaldırır.';
       }
     }
     await signOut();
+    // Ardından sayfa yenilenir; geçici bildirim görünmeden kaybolurdu, bu yüzden kullanıcı onaylayana dek bekleyen uyarı (Codex 12 Ara tur 7)
+    if (warn) { try { window.alert(warn); } catch {} }
   }
 
   window.AySync = { configured, state, get userId() { return userId; }, makeNonce, signInWithGoogleToken, attach, resume, syncNow, signOut, deleteAccount };
