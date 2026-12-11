@@ -37,7 +37,9 @@
   function validData(kind, d) {
     if (!d || typeof d !== 'object' || Array.isArray(d)) return false;
     if (TEXTS.some(k => d[k] !== undefined && d[k] !== null && typeof d[k] !== 'string')) return false;
-    return JSON.stringify(d).length < 60000 && (!has(MUST, kind) || MUST[kind](d)); // tek dev satır bütün eşitlemeyi durdurmasın
+    // Tek dev satır bütün eşitlemeyi durdurmasın. Not kayıtları (Ay Defteri, kart, okuma) cihazlar arası birleşmede satır satır
+    // büyüyebilir (4 cihaz × 12 alan × 1.500 harf > 60.000): uygulamanın kendi ürettiği bu kayıt kendi yedeğinden geri gelir (Codex 11 Ara).
+    return JSON.stringify(d).length < (['daily_card', 'tarot_reading', 'moon_cycle'].includes(kind) ? 400000 : 60000) && (!has(MUST, kind) || MUST[kind](d));
   }
   // Yedekteki ayarlardan yalnız tanınan ve türü doğru olanlar alınır.
   const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k), plain = v => !!v && typeof v === 'object' && !Array.isArray(v), bool = v => typeof v === 'boolean', str = v => typeof v === 'string';
@@ -423,6 +425,7 @@
     }
     throw Error('Bilinmeyen işlem: ' + path);
   }
-  window.localApi = (path, body) => run(activeKey, false, path, body);
+  // ayLocal: bu cihazın kutusundan gelen hata. Bir düğme onu yakalamazsa app.js kullanıcıya uyarı olarak gösterir (depolama dolu vb.; Codex).
+  window.localApi = (path, body) => run(activeKey, false, path, body).catch(error => { if (error && typeof error === 'object') error.ayLocal = true; throw error; });
   window.ayStorageFor = (uid, silent = false) => (path, body) => run(keyOf(uid), silent, path, body);
 })();

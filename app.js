@@ -14,6 +14,8 @@ const api=async(path,body)=>window.localApi(path,body);
 const live=kind=>state.items.filter(item=>item.kind===kind&&!item.deleted);
 function applyTheme(){document.body.dataset.theme=themes.some(t=>t.id===state.settings.theme)?state.settings.theme:'blue';document.body.dataset.starDensity=state.settings.star_density||1;document.body.classList.toggle('motion-off',state.settings.motion===false);window.updateStarfield?.()}
 function toast(message){const node=$('#toast');node.textContent=message;node.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>node.classList.remove('show'),3500)}
+/* Yakalanmamış yerel kayıt hatası (ruh hâli, kart çekme, silme, ayarlar...) sessiz kalmasın: uyarı olarak gösterilir. Ağ hataları bu yoldan geçmez (Codex). */
+window.addEventListener('unhandledrejection',e=>{if(e.reason?.ayLocal){e.preventDefault();toast(e.reason.message)}});
 const NOTED=['daily_card','moon_cycle','tarot_reading'];
 // seen: ekrandaki kopyanın zamanı; kayıt ondan sonra silindiyse geri getirilmez (storage.js). "O günün değeri" kayıtları (ruh hâli, mektup, tek doğum haritası) yeniden seçilince yeniden yazılır.
 const SET_KINDS=['mood','sky_letter','birth_profile'];

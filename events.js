@@ -65,7 +65,7 @@
     // Liste yerel takvim gününe bağlı: bugünün 00.00'ından gelecek yıl aynı tarihin sonuna dek (29 Şubat → 28 Şubat).
     // Eskiden son "şu an + 365 gün"dü; aynı gün 00.05'te ve 23.59'da son günün olayları farklı çıkıyordu (Codex takvim testi).
     const d0 = new Date(now); d0.setHours(0, 0, 0, 0);
-    const last = new Date(d0.getFullYear() + 1, d0.getMonth(), d0.getDate()); if (last.getDate() !== d0.getDate()) last.setDate(0);
+    const last = new Date(d0.getFullYear() + 1, d0.getMonth(), d0.getDate()); if (last.getMonth() !== d0.getMonth()) last.setDate(0); // yalnız 29 Şubat taşması; Samoa'nın atlanan günü (30 Ara 2011) 31'ine kalır (Codex)
     const from = Number.isFinite(since) ? since : d0.getTime(), to = new Date(last.getFullYear(), last.getMonth(), last.getDate() + 1).getTime();
     const visible = all => all.filter(x => x.date >= from && x.date < to);
     if (cache?.key === key) return visible(cache.list);

@@ -531,3 +531,13 @@ Yanlış olabileceğinden şüphelendiklerim:
 - İlişkiler: depolama dolu ya da kapalıyken kişi kaydı hatası artık uyarı olarak görünür; form ve yazılanlar ekranda kalır. Eskiden hiçbir uyarı çıkmıyordu (yakalanmamış hata).
 - İlk doğum haritası ve kişi: kaydet → yenile → tekrar aç akışı sentetik misafirle doğru; eksik formun kaydetmemesi beklenen davranış.
 - Testler: 413/413 (yeni: dogruluk E8, puruz "gece 11 Ara"). Telefonda ve gerçek hesapla doğrulanmadı.
+
+## 11–12 Aralık devri, tur 1–2 (Codex bağımsız test → Claude düzeltme)
+Codex a4a9a57'yi bağımsız doğruladı ve 6 yeni bulgu getirdi; hepsi düzeltildi, her biri için eski kodda başarısız / yenide geçen test var:
+1. Ay Defteri: cihazlar arası birleşmede 60.000 harfi aşan döngü kendi yedeğinden geri gelmiyordu → not türleri yedekte 400.000 harfe kadar alınır (yedek B3i).
+2. Telefonda aynı gün iki hesabın yedeği aynı geçici dosyaya / paylaşım adresine yazılıyordu → her yedek ayrı geçici klasörde, öncekisi silinir (canli K26c).
+3. Kişisel Döngüler: durağanlık yakınında bir tarama adımına sığan iki Jüpiter/Satürn kesinleşmesi atlanıyordu → tepe noktası aranır (dogruluk C1; 60 rastgele haritada eski/yeni fark yok).
+4. Paylaşım beklerken hesap değişirse eski hesabın sorulu okuması metin penceresinde ya da görselde çıkabiliyordu → sahip kontrolü (kapanis "Codex 11 Ara b4").
+5. Ruh hâli, kart çekme, doğum saati seçimi, silmeler, ev sistemi: depolama hatası sessizdi → yerel kayıt hataları uyarı olarak görünür (puruz "Codex 11 Ara b5").
+6. Samoa'nın atlanan gününde 12 aylık liste bir ay erken bitiyordu (dogruluk E9).
+Testler: 419/419. Telefonda, gerçek hesapla ve gerçek depolama dolmasıyla doğrulanmadı.

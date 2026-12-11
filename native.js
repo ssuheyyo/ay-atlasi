@@ -367,6 +367,7 @@
    * önce buraya gelir. Böylece sitenin kodunu değiştirmeden uygulamaya özel davranış
    * ekleyebiliyoruz.
    */
+  let lastBackupDir = null; // telefonda bir önceki yedeğin geçici klasörü (aşağıda, yedek paylaşımı)
   document.addEventListener('click', async event => {
     if (event.target.closest('[data-native-action="claim-guest"]')) { claimGuest(cloud.user?.sbId); return; }
     const del = event.target.closest('[data-native-action="delete-account"]');
@@ -395,7 +396,12 @@
         const Filesystem = cap.registerPlugin('Filesystem'), Share = cap.registerPlugin('Share');
         const data = await window.localApi('backup'); // mektupsuz yedek (storage.js)
         const name = `ay-atlasi-yedek-${typeof today === 'function' ? today() : new Date().toISOString().slice(0, 10)}.json`; // yerel gün (gece yarısından sonra dünün adı çıkmasın)
-        const { uri } = await Filesystem.writeFile({ path: name, data: JSON.stringify(data, null, 2), directory: 'CACHE', encoding: 'utf8' });
+        // Her yedek kendi alt klasörüne yazılır: aynı gün iki hesabın yedeği aynı dosyaya (aynı paylaşım adresine) düşüp
+        // öncekinin alıcısına sonrakini göstermesin; kişinin gördüğü dosya adı aynı kalır (Codex 11 Ara). Bir önceki geçici kopya silinir.
+        const dir = `yedek-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+        if (lastBackupDir) { const old = lastBackupDir; lastBackupDir = null; try { await Filesystem.rmdir({ path: old, directory: 'CACHE', recursive: true }); } catch {} }
+        const { uri } = await Filesystem.writeFile({ path: `${dir}/${name}`, data: JSON.stringify(data, null, 2), directory: 'CACHE', encoding: 'utf8', recursive: true });
+        lastBackupDir = dir;
         if ((window.AyBackupKey && window.AyBackupKey() !== box) || (cloud.user?.uid || '') !== who || document.body.inert) return; // arada hesap/kutu değiştiyse öbür kutunun yedeği paylaşılmaz (Codex 3. tur)
         const r = await Share.share({ title: 'Ay Atlası yedeği', files: [uri], dialogTitle: 'Yedeği kaydet' });
         // Android, uygulama arka plana alındıktan sonra kapatılan menüyü başarı diye, hedefi boş döndürebiliyor: hedef yoksa tarih yazılmaz (Codex 3. tur şüphesi; cihazda doğrulanmadı)

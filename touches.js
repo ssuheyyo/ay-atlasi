@@ -65,6 +65,7 @@
     m.querySelector('textarea').select();
   }
   async function share(title, text) {
+    const owner = window.ayStorageUser?.() || ''; // menü beklerken hesap değiştiyse eski hesabın metni (ör. soru) yeni ekranda açılmaz (Codex)
     const url = 'https://ssuheyyo.github.io/ay-atlasi/';
     const full = `${text}\n\n${url}`;
     const cancelled = err => /cancel|abort/i.test(String(err?.name || '') + String(err?.message || err || ''));
@@ -76,6 +77,7 @@
       try { await navigator.share({ title, text, url }); return; }
       catch (err) { if (cancelled(err)) return; }
     }
+    if ((window.ayStorageUser?.() || '') !== owner) return;
     shareModal(title, full);
   }
   const M = () => window.AY_MEANINGS || {};

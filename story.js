@@ -126,7 +126,11 @@
     return new Promise(r => c.toBlob(r, 'image/jpeg', .92));
   }
 
-  async function deliver(blob, name) {
+  // owner: paylaşım başladığında etkin hesap. Görsel hazırlanırken ya da menü beklerken hesap değiştiyse eski hesabın
+  // görseli (ör. sorulu okuma) yeni hesabın ekranında paylaşılmaz, indirilmez (Codex).
+  const who = () => window.ayStorageUser?.() || '';
+  async function deliver(blob, name, owner) {
+    if (owner !== undefined && who() !== owner) return;
     const file = new File([blob], name, { type: 'image/jpeg' });
     if (isNative) {
       const Filesystem = cap.registerPlugin('Filesystem'), Share = cap.registerPlugin('Share');
@@ -137,7 +141,7 @@
     }
     if (navigator.canShare?.({ files: [file] })) {
       // Kişi menüyü yalnızca kapattıysa hiçbir şey indirilmez; menü açılamadıysa hazır görsel için "Görseli indir" çıkar.
-      try { await navigator.share({ files: [file], title: 'Ay Atlası' }); } catch (err) { if (!cancelled(err)) offer(blob, name); }
+      try { await navigator.share({ files: [file], title: 'Ay Atlası' }); } catch (err) { if (!cancelled(err) && (owner === undefined || who() === owner)) offer(blob, name); }
       return;
     }
     download(blob, name); // paylaşımı desteklemeyen tarayıcı: doğrudan indirilir
@@ -176,14 +180,14 @@
     await deliver(blob, `ay-atlasi-${id}.jpg`);
   }
   async function shareReading() {
-    const ids = mystic.selected;
+    const owner = who(), ids = mystic.selected;
     // Kişinin sorusu özeldir: yalnız "Soruyu da paylaş" seçildiyse görsele girer (dot). Kayıtlı soru değişmez.
     const q = window.ayShareQ?.() ? mystic.question?.trim() : ''; // bu okumada izin verildiyse (touches.js)
     const sp = typeof spreadOf === 'function' ? spreadOf() : null;
     const label = i => sp?.positions[i] ? window.ayPosName({ spread: mystic.spreadType, positions: sp.positions.map(p => p[0]) }, i) + ': ' : ''; // yol adları paylaşılmaz: nötr A/B (touches.js)
     const body = ids.map((id, i) => `${label(i)}${deck.find(x => x.id === id).name}${mystic.orient?.[id] ? ' (ters)' : ''}`).join(' · ');
     const blob = await draw({ cards: ids, reversed: ids.filter(id => mystic.orient?.[id]), title: sp ? sp.name : 'Tarot okumam', subtitle: `${sp ? sp.name + ' · ' : ''}${dateLine()}`, body, question: q ? `“${q}”` : '' });
-    await deliver(blob, 'ay-atlasi-okuma.jpg');
+    await deliver(blob, 'ay-atlasi-okuma.jpg', owner);
   }
 
   // Düğmeleri ekle: mevcut "Paylaş" düğmelerinin yanına "Görsel"

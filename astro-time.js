@@ -106,8 +106,18 @@ ${voc}
   /* ---------- Kişisel döngüler ---------- */
   function passes(key, natalLon, fromMs, toMs, step) {
     const out = []; const f = t => sdiff(pos(key, t), natalLon);
-    let pt = fromMs, pv = f(pt);
-    for (let t = fromMs + step; t <= toMs; t += step) { const v = f(t); if (Math.sign(v) !== Math.sign(pv) && Math.abs(v - pv) < 90) out.push(new Date(root(f, pt, t))); pt = t; pv = v; }
+    const S = []; for (let t = fromMs; t <= toMs; t += step) S.push([t, f(t)]);
+    for (let i = 1; i < S.length; i++) {
+      const [pt, pv] = S[i - 1], [t, v] = S[i];
+      if (Math.sign(v) !== Math.sign(pv) && Math.abs(v - pv) < 90) { out.push(new Date(root(f, pt, t))); continue; }
+      // Durağanlık: gezegen doğum derecesini bir adım içinde geçip geri dönebilir; örneklerde işaret değişmez, yalnız yön döner.
+      // Üç örnekte de aynı işaret, yön değişmiş ve dereceye yakınsa tepe noktası aranır; öbür yana geçmişse iki kesinleşme vardır (Codex 11 Ara).
+      const nx = S[i + 1]; if (!nx) continue; const [nt, nv] = nx;
+      if (Math.abs(v) >= 2 || Math.sign(pv) !== Math.sign(v) || Math.sign(nv) !== Math.sign(v) || (v - pv) * (nv - v) >= 0) continue;
+      const g = x => f(x) * Math.sign(v), k = (Math.sqrt(5) - 1) / 2; let a = pt, b = nt, c = b - k * (b - a), d = a + k * (b - a), gc = g(c), gd = g(d);
+      for (let j = 0; j < 40; j++) { if (gc < gd) { b = d; d = c; gd = gc; c = b - k * (b - a); gc = g(c); } else { a = c; c = d; gc = gd; d = a + k * (b - a); gd = g(d); } }
+      const tm = (a + b) / 2; if (g(tm) < 0) out.push(new Date(root(f, pt, tm)), new Date(root(f, tm, nt)));
+    }
     return out;
   }
   function cyclesCard(c) {
