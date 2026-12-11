@@ -16,7 +16,7 @@
   const ALIAS = { M20: 'judgment', M5: 'pope', M2: 'papess' };
   // Kartın İngilizce adı: S2-2 → "three of swords"
   const cardEn = c => { const p = /^S(\d)-(\d+)$/.exec(c.id); return p ? `${RANK_EN[p[2]]} of ${SUIT_EN[p[1]]}` : EN[c.id] || ''; };
-  const cardKey = c => { const p = /^S(\d)-(\d+)$/.exec(c.id); return norm(`${c.name} ${c.group} ${c.meaning} ${window.AY_MEANINGS?.[c.id]?.anahtar.join(' ') || ''} ${cardEn(c)} ${ALIAS[c.id] || ''} ${p && +p[2] < 10 ? +p[2] + 1 : ''}`); };
+  const cardKey = c => { const p = /^S(\d)-(\d+)$/.exec(c.id); return norm(`${c.name} ${c.group} ${c.meaning} ${window.AY_MEANINGS?.[c.id]?.anahtar.join(' ') || ''} ${cardEn(c)} ${ALIAS[c.id] || ''} ${p && +p[2] < 10 ? +p[2] + 1 : ''} ${/^M\d+$/.test(c.id) ? c.number : ''}`); }; // Büyük Arkana numarası da (ayrıntıda gösterilen; Codex 11 Ara tur 5)
   // Sorgu: "The Moon" → "moon", "ten of coins" → "ten of pentacles", "3 of swords" → "three of swords"
   const query = q => norm(q).trim().replace(/\s+/g, ' ').replace(/^the /, '').replace(/ of coins$/, ' of pentacles').replace(/^(\d+) of /, (m, n) => RANK_EN[n - 1] && n <= 10 ? `${RANK_EN[n - 1]} of ` : m);
   // Rakam tam sayı olarak aranır ("1", "10"un içinde bulunmaz).

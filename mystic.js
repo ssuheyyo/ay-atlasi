@@ -64,14 +64,14 @@ function timezoneOffsetMs(date,zone){
 }
 /* Bu yerel saate karşılık gelen gerçek anlar: normalde 1, saatler geri alınırken 2, ileri alınırken 0. */
 function birthMoments(day,time,zone){
-  const [y,m,d]=day.split('-').map(Number),[h,mi]=time.split(':').map(Number),desired=Date.UTC(y,m-1,d,h,mi);
+  const [y,m,d]=day.split('-').map(Number),[h,mi,se=0]=time.split(':').map(Number),desired=Date.UTC(y,m-1,d,h,mi)+Math.round((se||0)*1000); // saniye de (yedekte 00:21:59 olabilir; Codex 11 Ara tur 5)
   const offsets=new Set();for(let k=-24;k<=24;k+=6)offsets.add(timezoneOffsetMs(new Date(desired+k*36e5),zone));
   return [...offsets].map(o=>new Date(desired-o)).filter(t=>timezoneOffsetMs(t,zone)===desired-t.getTime()).sort((a,b)=>a-b);
 }
 function localBirthToUTC(day,time,zone,fold){
   if(fold===0||fold===1){const both=birthMoments(day,time,zone);if(both.length)return both[Math.min(fold,both.length-1)]}
-  const [y,m,d]=day.split('-').map(Number),[h,mi]=time.split(':').map(Number);
-  const desired=Date.UTC(y,m-1,d,h,mi);let guess=new Date(desired);
+  const [y,m,d]=day.split('-').map(Number),[h,mi,se=0]=time.split(':').map(Number);
+  const desired=Date.UTC(y,m-1,d,h,mi)+Math.round((se||0)*1000);let guess=new Date(desired); // saniye atılmaz: yükselen dakikalar içinde burç değiştirebilir (Codex 11 Ara tur 5)
   for(let i=0;i<4;i++)guess=new Date(desired-timezoneOffsetMs(guess,zone));
   const check=new Intl.DateTimeFormat('en-CA',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(guess);
   const p=Object.fromEntries(check.map(x=>[x.type,x.value]));

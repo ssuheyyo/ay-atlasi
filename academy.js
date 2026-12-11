@@ -93,7 +93,7 @@
   const TOPICS = [['mix', 'Karışık'], ['element', 'Burç elementleri'], ['modality', 'Nitelikler'], ['ruler', 'Yöneticiler'], ['house', 'Evler'], ['aspect', 'Açılar'], ['card', 'Tarot özleri'], ['kw', 'Tarot anahtar kelimeleri']];
   function newQuiz(topic) {
     const pool = ['element', 'modality', 'ruler', 'house', 'aspect', 'card', 'kw'];
-    quiz = { topic, i: 0, score: 0, answered: null, qs: Array.from({ length: 10 }, () => makeQuestion(topic === 'mix' ? pool[rnd(pool.length)] : topic)) };
+    quiz = { topic, owner: window.ayStorageUser?.() || '', i: 0, score: 0, answered: null, qs: Array.from({ length: 10 }, () => makeQuestion(topic === 'mix' ? pool[rnd(pool.length)] : topic)) };
   }
   function academy() {
     const best = state.settings.academy_best || {};
@@ -122,6 +122,8 @@ ${tab === 'atlas' ? `<div class="atlas-filters ac-sec">${S.map(([k, l]) => `<but
     if (an && quiz && !quiz.answered) { quiz.answered = an.dataset.acAns; if (quiz.answered === quiz.qs[quiz.i].a) quiz.score++; try { window.Capacitor?.isNativePlatform?.() && window.Capacitor.registerPlugin('Haptics').impact({ style: quiz.answered === quiz.qs[quiz.i].a ? 'LIGHT' : 'HEAVY' }); } catch {} render(); document.querySelector('.ac-verdict')?.focus(); return; } // sonuç yazıyla da söylenir ve odaklanır (ekran okuyucu okur), sonraki düğme hemen altında (renk tek ipucu değil; Codex tur 3)
     if (ev.target.closest('[data-ac-next]') && quiz) {
       quiz.i++; quiz.answered = null;
+      // Test başka kutuda (misafir ya da başka hesap) başladıysa skor bu hesaba yazılmaz (Codex 11 Ara tur 5)
+      if (quiz.i >= quiz.qs.length && quiz.owner !== (window.ayStorageUser?.() || '')) { quiz = null; window.toast?.('Hesap değişti; bu testin sonucu kaydedilmedi.'); render(); return; }
       if (quiz.i >= quiz.qs.length) { const { settings } = await window.localApi('setting_at', { path: 'academy_best/' + quiz.topic, value: quiz.score }); state.settings = settings; } // büyük olan kalır; tek adımda, başka konunun skoru silinmez (GPT)
       render();
     }

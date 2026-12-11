@@ -81,7 +81,9 @@
     }
   }
 
-  async function syncNow() {
+  // auto: bir önceki turun istediği tekrar. Dışarıdan istenen eşitleme yeni tekrar hakkıyla başlar (Codex 11 Ara tur 5).
+  async function syncNow(auto) {
+    if (auto !== true) lostRuns = 0;
     if (!sb) return;
     if (!userId && !(wanted && await reattach())) return;
     while (settingsRun && !running) await settingsRun.catch(() => {}); // aktarım gibi "bulut okundu" bekleyenler yarım turla yetinmesin
@@ -119,7 +121,9 @@
           if (stop()) return;
           if (error) throw error;
           const cur = new Map((await box('export')).items.map(x => [x.id, x])); // beklerken yazılan not da sayılsın
-          for (const r of data) { ver.set(r.id, r.updated); const m = merge(cur.get(r.id), fromRow(r)); if (m) joined.set(m.id, m); }
+          // Sürüm yalnız birleşen kayıt için yenilenir: birleşme yoksa (ör. bulutta arada yapılmış daha yeni silme kazanır) yerel eski hâl,
+          // listedeki eski sürüme koşullu gider ve yazılamaz; bir sonraki tur buluttakini indirir (Codex 11 Ara tur 5: silme geri alınıyordu).
+          for (const r of data) { const m = merge(cur.get(r.id), fromRow(r)); if (m) { ver.set(r.id, r.updated); joined.set(m.id, m); } }
         }
         equal.forEach(x => { const s = same(seen[x.id], x); seen[x.id] = [x.updated, s ? s[1] : Date.now(), s && Date.now() - s[1] > 6e5 ? 1 : 0]; if (joined.has(x.id)) upload.push(x); });
         upload.forEach((x, i) => { if (joined.has(x.id)) upload[i] = joined.get(x.id); });
@@ -163,7 +167,8 @@
       }
     })().finally(() => {
       running = null;
-      if (again) { again = false; syncNow(); }
+      // Tekrar turu bu sözün içinde: "await syncNow()" bekleyen (ör. misafir aktarımı) yarım turda "syncing" görmesin (Codex 11 Ara tur 5).
+      if (again) { again = false; return syncNow(true); }
     });
     return running;
   }
@@ -312,6 +317,17 @@
     try { before?.(); } catch {} // saklı hesap kutudan önce silinir: öbür sekmeler yenilenince bu hesapla açılmasın
     try { localStorage.removeItem(key); localStorage.removeItem(LAST_KEY); localStorage.removeItem(SAME_KEY + uid); const tr = `ay_tarot_resume-${uid}`; Object.keys(localStorage).filter(k => k === tr || k.startsWith(tr + '\n') || k.startsWith(key + '\nbozuk\n')).forEach(k => localStorage.removeItem(k)); localStorage.removeItem(`ay_taslak-${uid}`); localStorage.removeItem(`ay-atlasi-cihaz-user-${uid}`); } catch {}
     window.ayDraftForget?.(uid); window.ayTarotForget?.(uid);
+    // Telefonda kutunun kalıcı kopyası (Preferences) da beklenerek silinir ve yeniden okunarak denetlenir; silinemezse açılışta
+    // geri yüklenip silinen hesabın kayıtları cihazda kalırdı (Codex 11 Ara tur 5; misafir silmesindeki yol, guest-claim.js wipe).
+    const cap = window.Capacitor;
+    if (cap?.isNativePlatform?.()) {
+      const Prefs = cap.registerPlugin('Preferences'), mine = k => k === key || k.startsWith(key + '\n') || k === `ay-atlasi-cihaz-user-${uid}`;
+      const left = async () => ((await Prefs.keys()).keys || []).filter(mine);
+      let rest = ['?'];
+      for (let i = 0; i < 3 && rest.length; i++) { try { await Promise.all((await left()).map(k => Prefs.remove({ key: k }))); rest = await left(); } catch (_) { rest = ['?']; } }
+      // Silinemediyse hesap "silinecek" diye işaretlenir; açılışta (storage.js) o kopya geri yüklenmez, yeniden silinir.
+      if (rest.length) { try { const G = 'ay-atlasi-silinen-hesaplar', L = JSON.parse(localStorage.getItem(G) || '[]'); if (!L.includes(uid)) L.push(uid); localStorage.setItem(G, JSON.stringify(L)); } catch {} }
+    }
     await signOut();
   }
 

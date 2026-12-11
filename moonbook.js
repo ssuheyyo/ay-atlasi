@@ -207,6 +207,8 @@ ${isPast || !window.Capacitor?.isNativePlatform?.() ? '' : '<label class="motion
     const on = event.target.checked, owner = window.ayStorageUser(), was = !!state.settings.moon_reminders;
     const ok = await scheduleMoon(on);
     if (window.ayStorageUser() !== owner) return; // beklerken hesap değişti: ayar yeni hesaba yazılmaz
+    // Kapatırken bildirimler kaldırılamadıysa tercih açık kalır: "kapalı" görünüp bildirim gelmesin (Codex 11 Ara tur 5)
+    if (!on && !ok) { event.target.checked = was; toast('Bildirimler kaldırılamadı; hatırlatma açık kaldı.'); return; }
     let settings;
     try { ({ settings } = await window.localApi('settings', { moon_reminders: on && ok })); }
     catch (error) { // ayar yazılamadıysa bildirim planı da kayıtlı tercihe döner; kutu eski hâline (Codex 11 Ara tur 3–4)

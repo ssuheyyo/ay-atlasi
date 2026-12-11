@@ -25,7 +25,7 @@
   const MUST = {
     daily_card: d => isDay(d.date) && isCard(d.card),
     tarot_reading: d => Array.isArray(d.cards) && d.cards.every(isCard) && (d.date === undefined || isDay(d.date)) && (d.positions === undefined || Array.isArray(d.positions)) && (d.reversed === undefined || (Array.isArray(d.reversed) && d.reversed.every(isCard))),
-    birth_profile: d => isBirth(d) && !!d.timezone && isZone(d.timezone) && (!!d.unknownTime || realTime(d.date, d.time, d.timezone)), person: d => isDay(d.date) && (!d.time || isTime(d.time)) && isPlace(d) && (!d.timezone || isZone(d.timezone)), mood: d => isDay(d.date),
+    birth_profile: d => isBirth(d) && !!d.timezone && isZone(d.timezone) && (d.unknownTime ? ['00:30', '06:00', '12:00', '18:00', '23:30'].some(t => realTime(d.date, t, d.timezone)) : realTime(d.date, d.time, d.timezone)) /* saatsizde gün o dilimde yaşanmış olmalı (Samoa 30.12.2011; Codex 11 Ara tur 5) */, person: d => isDay(d.date) && (!d.time || isTime(d.time)) && isPlace(d) && (!d.timezone || isZone(d.timezone)), mood: d => isDay(d.date),
     // Evre yazıları metin olmalı: sayı olan bozuk satır Ay Defteri arşivini çökertiyordu (GPT).
     moon_cycle: d => (d.cycle === undefined || isDay(d.cycle)) && ['new', 'first', 'full', 'last'].every(k => d[k] === undefined || (plain(d[k]) && Object.values(d[k]).every(v => typeof v === 'string'))),
     dream: d => typeof d.text === 'string' && (!d.date || isDay(d.date)) && (d.tags === undefined || Array.isArray(d.tags)),
@@ -235,8 +235,8 @@
   const cap = window.Capacitor;
   const Prefs = cap?.isNativePlatform?.() ? cap.registerPlugin('Preferences') : null;
   const MIRROR = /^(ay-atlasi|sb-)/;
+  const set = Storage.prototype.setItem, rem = Storage.prototype.removeItem; // asıl yazım (kalıcı depoya kopyalamadan)
   if (Prefs) {
-    const set = Storage.prototype.setItem, rem = Storage.prototype.removeItem;
     Storage.prototype.setItem = function (k, v) { set.call(this, k, v); if (this === localStorage && MIRROR.test(k)) Prefs.set({ key: k, value: String(v) }).catch(() => {}); };
     Storage.prototype.removeItem = function (k) { rem.call(this, k); if (this === localStorage && MIRROR.test(k)) Prefs.remove({ key: k }).catch(() => {}); };
   }
@@ -244,8 +244,17 @@
     if (!Prefs) return;
     try {
       const { keys } = await Prefs.keys();
+      // Silinmiş hesabın telefonda kalan kopyası geri yüklenmez, yeniden silinir (sync.js deleteAccount; Codex 11 Ara tur 5).
+      const G = 'ay-atlasi-silinen-hesaplar'; let gone = [];
+      try { gone = JSON.parse(localStorage.getItem(G) || (await Prefs.get({ key: G })).value || '[]'); if (!Array.isArray(gone)) gone = []; } catch (_) { gone = []; }
+      const dead = k => gone.some(u => k === `ay-atlasi-v1-user-${u}` || k.startsWith(`ay-atlasi-v1-user-${u}\n`) || k === `ay-atlasi-cihaz-user-${u}`);
+      if (gone.length) {
+        for (const k of keys.filter(dead)) { rem.call(localStorage, k); try { await Prefs.remove({ key: k }); } catch (_) {} }
+        let left = ['?']; try { left = (await Prefs.keys()).keys.filter(dead); } catch (_) {}
+        if (!left.length) localStorage.removeItem(G); else if (localStorage.getItem(G) === null) set.call(localStorage, G, JSON.stringify(gone));
+      }
       for (const k of keys) {
-        if (!MIRROR.test(k) || localStorage.getItem(k) !== null) continue;
+        if (!MIRROR.test(k) || dead(k) || localStorage.getItem(k) !== null) continue;
         const { value } = await Prefs.get({ key: k });
         if (value != null) localStorage.setItem(k, value);
       }

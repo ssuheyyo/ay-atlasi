@@ -574,3 +574,13 @@ Codex tur 3 düzeltmelerinden 6'sını kapalı, 4'ünü kısmen buldu (supabase-
 - Uyum haritası: geç dönen eski şehir araması yeni sonuçları ezmez. Sana özel: saatsiz doğumda kesin olmayan transit "etkin" yazılmaz.
 Yapılmadı: cihaz saatleri farklıysa son işlemin kaybolması. Kesin çözüm veritabanı tarafında sürüm ister (supabase/gecis-1-silme.sql taslağı); canlı veritabanı değişikliği senin onayını ister.
 Testler: 446/446. Telefonda ve gerçek hesapla doğrulanmadı.
+
+## 11–12 Aralık devri, tur 9–10 (Codex yeniden test → Claude düzeltme)
+Codex tur 4 düzeltmelerinden 5'ini kapalı, 4'ünü kısmen buldu ve 10 bulgu getirdi. Hepsi düzeltildi:
+- Eşitleme: tur sırasında öbür cihazda yapılan yeni silme, eski yerel hâlle geri alınmıyor (hesap Z-C3f). "Eşitle" deyip bekleyen işlem (ör. misafir aktarımı) tekrar turunun da bitmesini bekliyor (hesap Z-C3g).
+- Hesap silme (telefon): kalıcı depodaki kopya silinemezse bir sonraki açılışta geri yüklenmiyor, siliniyor (hesap S6b).
+- Yedek: saatsiz profilde o saat diliminde hiç yaşanmamış gün alınmıyor. Doğum saatindeki saniyeler artık hesaba katılıyor (yükselen dakikalar içinde burç değiştirebilir).
+- Ay Defteri: kapatırken bildirimler kaldırılamazsa hatırlatma açık kalıyor.
+- Akademi: misafirken başlayan testin skoru, arada giriş yapılan hesaba yazılmıyor.
+- Samoa'nın atlanan gününde Ay Takvimi günü iki kez göstermiyor, okuma tarihi kaymıyor. Aynı günün okumalarında not düzenlemek sırayı değiştirmiyor. Kart Atlası'nda Büyük Arkana numarasıyla arama çalışıyor.
+Testler: 454/454. Telefonda ve gerçek hesapla doğrulanmadı.
