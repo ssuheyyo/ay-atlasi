@@ -27,7 +27,7 @@
   const write = (k, all) => {
     if (gone[k]) return true;
     try { Object.keys(all).length ? localStorage.setItem(k, JSON.stringify(all)) : localStorage.removeItem(k); delete mem[k]; delete memAt[k]; delete memDel[k]; return true; }
-    catch (_) { if (mem[k]) { const del = memDel[k] ||= {}; for (const n of Object.keys(mem[k])) if (!(n in all)) del[n] = Date.now(); } else { memAt[k] = Date.now(); const del = memDel[k] = {}; for (const n of Object.keys(disk(k))) if (!(n in all)) del[n] = Date.now(); } mem[k] = JSON.parse(JSON.stringify(all)); if (!warned) { warned = true; toast('Taslak bu cihazda saklanamadı (yer dolu). Notunu kaydetmeden çıkma.'); } return false; }
+    catch (_) { if (mem[k]) { const del = memDel[k] ||= {}, seen = read(k); for (const n of Object.keys(seen)) if (!(n in all)) del[n] = Math.max(Date.now(), seen[n]?.at || 0); } /* read: bellek + diskten sonradan gelenler; bu sekmenin gördüğü her taslak (Codex 11 Ara tur 4) */ else { memAt[k] = Date.now(); const del = memDel[k] = {}, seen = disk(k); for (const n of Object.keys(seen)) if (!(n in all)) del[n] = Math.max(Date.now(), seen[n]?.at || 0); } mem[k] = JSON.parse(JSON.stringify(all)); if (!warned) { warned = true; toast('Taslak bu cihazda saklanamadı (yer dolu). Notunu kaydetmeden çıkma.'); } return false; }
   };
   let pinned = null; // "Notuma dön" ile açılan eski gün taslağı: { k: kutu, name: tam taslak anahtarı } — yalnız o kutuda geçerli (Codex 2. tur)
   // Seçim, o günün (kökün) hiç taslağı kalmayınca biter; başka sekmenin kopyası duruyorsa öne gelmeye devam eder (Codex 4. tur).

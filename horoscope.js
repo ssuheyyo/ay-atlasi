@@ -33,10 +33,11 @@
   const first = s => s.split(/(?<=[.:;])\s/)[0];
 
   function sky(si, now) {
-    const pts = skyAt(now), later = skyAt(new Date(now.getTime() + DAY));
+    const pts = skyAt(now);
     const get = k => pts.find(p => p.key === k);
     const h = {}; PL.forEach(([k]) => { h[k] = rel(get(k).lon, si); });
-    const sp = k => ((later.find(p => p.key === k).lon - get(k).lon + 540) % 360) - 180;
+    // Yön o anın hızından (±1 saat): sonraki 24 saatin toplamı, durağanlık gününde retroyu saatlerce erken gösteriyordu (Codex 11 Ara tur 4).
+    const sp = k => ((((astronomyPosition(k, new Date(+now + 36e5)) - astronomyPosition(k, new Date(+now - 36e5))) % 360) + 540) % 360) - 180;
     const retro = ['Mercury', 'Venus', 'Mars'].filter(k => sp(k) < 0);
     return { pts, get, h, retro };
   }

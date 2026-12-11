@@ -61,7 +61,10 @@
     // Saat bilinmiyorsa doğum noktası gün boyu kayar (np.samples): açı ancak olası bütün doğum saatlerinde 6° içindeyse yazılır (Codex: 5,15°–6,16°).
     NP.forEach(np => { const d = angleDiff(moon, np.lon); MAJ.forEach(([an, ex]) => { const o = np.samples ? orbSpan(moon, np, ex)[1] : Math.abs(d - ex); if (o <= 6) masp.push({ np, an, orb: o }); }); });
     masp.sort((a, b) => a.orb - b.orb);
-    let act = []; try { act = window.AyTimeAtlas.transits(c, now - 3 * DAY, 6).filter(x => x.start <= now && (!x.end || x.end >= now)); } catch (_) {}
+    // Saati bilinmeyen doğumda tarama doğum noktasının öğle konumuyla yapılır: "etkin" denmesi için açı, olası bütün doğum saatlerinde
+    // (gün içi konumlar ve durağanlık uçları) orb içinde olmalı (Codex 11 Ara tur 4: Uranüs–Merkür 0,37°–1,75°, sınır 1,5°).
+    const sure = x => !x.np.samples || orbSpan(astronomyPosition(x.tk, new Date(now)), x.np, MAJ.find(m => m[0] === x.an)[1])[1] <= window.AyTimeAtlas.orbOf(x.tk);
+    let act = []; try { act = window.AyTimeAtlas.transits(c, now - 3 * DAY, 6).filter(x => x.start <= now && (!x.end || x.end >= now) && sure(x)); } catch (_) {}
     const fast = act.filter(x => !x.slow), top = (fast.length ? fast : act).sort((a, b) => strength(b, now) - strength(a, now))[0];
     const items = [
       ...(hf.none ? [] : [`<p class="hs-line"><span class="hs-k">Ay ${mh}. ${hf.solar ? 'güneş evinde' : 'evinde'}</span>${e(tx('Moon', mh, 0))} ${e(tx('Moon', mh, 1))}</p>`]),

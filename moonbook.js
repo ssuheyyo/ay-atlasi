@@ -204,14 +204,14 @@ ${isPast || !window.Capacitor?.isNativePlatform?.() ? '' : '<label class="motion
   }
   document.addEventListener('change', async event => {
     if (event.target.id !== 'mbRemind') return;
-    const on = event.target.checked, owner = window.ayStorageUser();
+    const on = event.target.checked, owner = window.ayStorageUser(), was = !!state.settings.moon_reminders;
     const ok = await scheduleMoon(on);
     if (window.ayStorageUser() !== owner) return; // beklerken hesap değişti: ayar yeni hesaba yazılmaz
     let settings;
     try { ({ settings } = await window.localApi('settings', { moon_reminders: on && ok })); }
-    catch (error) { // ayar yazılamadıysa kurulan bildirimler de geri alınır; kutu eski hâline döner (Codex 11 Ara tur 3)
-      if (on && ok) await scheduleMoon(false).catch(() => {});
-      event.target.checked = !on; toast(error?.message || 'Ayar kaydedilemedi.'); return;
+    catch (error) { // ayar yazılamadıysa bildirim planı da kayıtlı tercihe döner; kutu eski hâline (Codex 11 Ara tur 3–4)
+      if (was !== (on && ok)) await scheduleMoon(was).catch(() => {});
+      event.target.checked = was; toast(error?.message || 'Ayar kaydedilemedi.'); return;
     }
     state.settings = settings; render();
     if (on && ok) toast('Yeni ay, dördünler ve dolunayda hatırlatacağım ☾');

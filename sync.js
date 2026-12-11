@@ -38,7 +38,7 @@
   let wanted = null;          // Bağlanması gereken hesap; oturum henüz okunamadıysa userId boş kalır.
   let running = null;
   const lanes = new Map(); // kayıt kimliği → o kayda giden son doğrudan yazım (aşağıda ay-data-change)
-  let again = false;
+  let again = false, lostRuns = 0; // lostRuns: üst üste yazılamayan turlar (sınırsız tekrar olmasın: Codex 11 Ara tur 4)
   let settingsRun = null;     // yalnız ayar birleştirmesi (ayar değişince); tam eşitleme önce onun bitmesini bekler
 
   function set(status, error = '') {
@@ -50,17 +50,21 @@
 
   const merge = (a, b) => window.AyMerge.of(a, b), noted = kind => window.AyMerge.kinds.includes(kind); // storage.js
 
-  /* Kayıtlar koşullu yazılır: bulutta olmayan satır eklenir, olan satır yalnız buluttaki bu yazımdan eskiyse güncellenir.
+  /* Kayıtlar koşullu yazılır: bulutta olmayan satır eklenir, olan satır yalnız bulut beklenen hâldeyse güncellenir.
    * Eskiden düz upsert'tü: ağda geciken eski istek, öbür cihazın sonradan yaptığı silmeyi bulutta ezip kaydı geri getiriyordu
-   * (Codex 11 Ara tur 3). Denetim ve yazım veritabanında tek adımdır. Döner: bulutta daha yeni olduğu için yazılmayan kimlikler;
-   * onlar bir sonraki turda buluttan iner. */
-  async function put(rows) {
+   * (Codex 11 Ara tur 3). Denetim ve yazım veritabanında tek adımdır. ver (tam tur): bu turda okunan sürüm; satır o sürümde
+   * durmuyorsa (arada öbür cihaz not yazdı) yazılmaz, yeniden okunup birleşir (Codex tur 4). ver yoksa (doğrudan yazım):
+   * buluttaki bu yazımdan eskiyse. Döner: yazılmayan kimlikler; onlar bir sonraki turda buluttan okunur. */
+  async function put(rows, ver) {
     const { data, error } = await sb.from('items').upsert(rows, { ignoreDuplicates: true }).select('id');
     if (error) throw error;
-    const added = new Set((data || []).map(r => r.id)), lost = [];
-    const rest = rows.filter(r => !added.has(r.id));
-    for (let i = 0; i < rest.length; i += 6) await Promise.all(rest.slice(i, i + 6).map(async r => { // altışar istek birlikte
-      const { data: u, error: e } = await sb.from('items').update(r).eq('user_id', r.user_id).eq('id', r.id).lt('updated', r.updated).select('id');
+    const added = new Set((data || []).map(r => r.id));
+    const rest = rows.filter(r => !added.has(r.id)), lost = [];
+    if (ver) rest.filter(r => !ver.has(r.id)).forEach(r => lost.push(r.id)); // okunduğunda yoktu, arada eklendi
+    const upd = ver ? rest.filter(r => ver.has(r.id)) : rest;
+    for (let i = 0; i < upd.length; i += 6) await Promise.all(upd.slice(i, i + 6).map(async r => { // altışar istek birlikte
+      const q = sb.from('items').update(r).eq('user_id', r.user_id).eq('id', r.id);
+      const { data: u, error: e } = await (ver ? q.eq('updated', ver.get(r.id)) : q.lt('updated', r.updated)).select('id');
       if (e) throw e;
       if (!u?.length) lost.push(r.id);
     }));
@@ -96,7 +100,8 @@
         const remote = await allRemoteVersions(uid);
         if (stop()) return;
         const localMap = new Map(local.items.map(i => [i.id, i]));
-        const remoteMap = new Map(remote.map(r => [r.id, r.updated || 0]));
+        const remoteMap = new Map(remote.map(r => [r.id, r.updated || 0])), ver = new Map(remote.map(r => [r.id, r.updated])); // ver: yazım koşulu için okunan sürüm
+        let lostAny = false;
         const remoteDel = new Set(remote.filter(r => r.deleted).map(r => r.id)), daily = kind => window.AyMerge.set.includes(kind);
         const upload = local.items.filter(i => !remoteMap.has(i.id) || (i.updated || 0) > remoteMap.get(i.id));
         const downloadIds = remote.filter(r => !localMap.has(r.id) || (r.updated || 0) > (localMap.get(r.id).updated || 0)).map(r => r.id);
@@ -114,7 +119,7 @@
           if (stop()) return;
           if (error) throw error;
           const cur = new Map((await box('export')).items.map(x => [x.id, x])); // beklerken yazılan not da sayılsın
-          for (const r of data) { const m = merge(cur.get(r.id), fromRow(r)); if (m) joined.set(m.id, m); }
+          for (const r of data) { ver.set(r.id, r.updated); const m = merge(cur.get(r.id), fromRow(r)); if (m) joined.set(m.id, m); }
         }
         equal.forEach(x => { const s = same(seen[x.id], x); seen[x.id] = [x.updated, s ? s[1] : Date.now(), s && Date.now() - s[1] > 6e5 ? 1 : 0]; if (joined.has(x.id)) upload.push(x); });
         upload.forEach((x, i) => { if (joined.has(x.id)) upload[i] = joined.get(x.id); });
@@ -122,24 +127,24 @@
         if (equal.length) try { localStorage.setItem(seenKey, JSON.stringify(seen)); } catch {}
 
         for (let i = 0; i < upload.length; i += CHUNK) {
-          const lost = await put(upload.slice(i, i + CHUNK).map(x => toRow(x, uid)));
+          const lost = await put(upload.slice(i, i + CHUNK).map(x => toRow(x, uid)), ver);
           if (stop()) return;
-          if (lost.length) again = true; // bulutta daha yenisi var: bir tur daha, iner
+          if (lost.length) lostAny = true; // bulut okunduktan sonra değişti: bir tur daha, okunup birleşir
         }
         const downloaded = [];
         for (let i = 0; i < downloadIds.length; i += CHUNK) {
           const { data, error } = await sb.from('items').select('id,kind,data,updated,deleted').eq('user_id', uid).in('id', downloadIds.slice(i, i + CHUNK));
           if (stop()) return;
           if (error) throw error;
-          downloaded.push(...data.map(fromRow));
+          data.forEach(r => ver.set(r.id, r.updated)); downloaded.push(...data.map(fromRow));
         }
         const now = new Map((await box('export')).items.map(x => [x.id, x])), back = [];
         downloaded.forEach((x, i) => { const m = merge(now.get(x.id), x); if (m) { downloaded[i] = m; back.push(m); } });
         if (downloaded.length) await box('import', { format: 'ay-atlasi-1', items: downloaded });
         if (back.length) {
-          const lost = await put(back.map(x => toRow(x, uid)));
+          const lost = await put(back.map(x => toRow(x, uid)), ver);
           if (stop()) return;
-          if (lost.length) again = true;
+          if (lost.length) lostAny = true;
         }
 
         // Ayarlar (tema, ad, okuma değerlendirmeleri, favoriler ...): tek satır, ama yol yol birleşir (storage.js mergeSettings).
@@ -148,6 +153,7 @@
 
         state.lastSync = Date.now();
         try { localStorage.setItem(LAST_KEY, String(state.lastSync)); } catch {}
+        if (lostAny) { if (++lostRuns <= 3) again = true; } else lostRuns = 0; // yazılamayan varsa en çok üç tur daha; sonra sıradaki eşitlemede
         set('ok');
         // Buluttan yeni bir şey geldiyse ekranı yeniden çiz (açık sayfa güncellensin).
         if (downloaded.length || joined.size || settingsChanged) window.refreshAyState?.();

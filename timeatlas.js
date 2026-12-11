@@ -216,7 +216,7 @@ ${travelHtml}
     const i = navItems.findIndex(x => x[0] === 'natal');
     navItems.splice(i + 1, 0, ['timeatlas', '⏳', 'Zaman Atlası']);
   }
-  window.AyTimeAtlas = { transits, natalPoints, clip };
+  window.AyTimeAtlas = { transits, natalPoints, clip, orbOf: k => TB.find(b => b[0] === k)?.[3] ?? 1.5 };
 })();
 
 /* Kişisel transit bildirimleri (ChatGPT listesi T12): uzun dönem transitlerin (Jüpiter–Plüton)

@@ -107,20 +107,20 @@ ${voc}
   function passes(key, natalLon, fromMs, toMs, step) {
     const out = []; const f = t => sdiff(pos(key, t), natalLon);
     const S = []; for (let t = fromMs; t <= toMs; t += step) S.push([t, f(t)]);
+    let top = -2; // tepe aranan son üçlünün ortası
     for (let i = 1; i < S.length; i++) {
       const [pt, pv] = S[i - 1], [t, v] = S[i];
       if (Math.sign(v) !== Math.sign(pv) && Math.abs(v - pv) < 90) { out.push(new Date(root(f, pt, t))); continue; }
       // Durağanlık: gezegen doğum derecesini bir adım içinde geçip geri dönebilir; örneklerde işaret değişmez, yalnız yön döner.
       // Üç örnekte de aynı işaret, yön değişmiş ve dereceye yakınsa tepe noktası aranır; öbür yana geçmişse iki kesinleşme vardır (Codex 11 Ara).
-      const nx = S[i + 1]; if (!nx) continue; const [nt, nv] = nx;
+      const nx = S[i + 1]; if (!nx || top === i - 1) continue; const [nt, nv] = nx; // eşit komşuda bir önceki üçlü aynı tepeyi zaten aradı (Codex 11 Ara tur 3–4)
       if (Math.abs(v) >= 2 || Math.sign(pv) !== Math.sign(v) || Math.sign(nv) !== Math.sign(v) || (v - pv) * (nv - v) > 0) continue; // eşit komşu (eğim 0) da tepe sayılır (Codex tur 2)
-      const g = x => f(x) * Math.sign(v), k = (Math.sqrt(5) - 1) / 2; let a = pt, b = nt, c = b - k * (b - a), d = a + k * (b - a), gc = g(c), gd = g(d);
+      top = i; const g = x => f(x) * Math.sign(v), k = (Math.sqrt(5) - 1) / 2; let a = pt, b = nt, c = b - k * (b - a), d = a + k * (b - a), gc = g(c), gd = g(d);
       for (let j = 0; j < 40; j++) { if (gc < gd) { b = d; d = c; gd = gc; c = b - k * (b - a); gc = g(c); } else { a = c; c = d; gc = gd; d = a + k * (b - a); gd = g(d); } }
       const tm = (a + b) / 2; if (g(tm) < 0) out.push(new Date(root(f, pt, tm)), new Date(root(f, tm, nt)));
     }
-    // Eşit komşu örnekte iki üçlü aynı tepeyi arar; aynı kesinleşme iki kez sayılmasın (Codex 11 Ara tur 3).
     out.sort((x, y) => x - y);
-    return out.filter((d, i) => !i || d - out[i - 1] > Math.min(step / 4, 36e5));
+    return out.filter((d, i) => !i || d - out[i - 1] > 1000); // yalnız aynı kök (kök arama payı içinde) ayıklanır; yakın iki ayrı kök kalır
   }
   function cyclesCard(c) {
     const A = window.Astronomy, now = new Date(), birth = c.date;

@@ -18,10 +18,14 @@
   const isPlace = d => [['latitude', 90], ['longitude', 180]].every(([k, max]) => d[k] === undefined || d[k] === null || (typeof d[k] !== 'object' && Number.isFinite(Number(d[k])) && Math.abs(Number(d[k])) <= max));
   const isBirth = d => isDay(d.date) && (!!d.unknownTime || isTime(d.time)) && isPlace(d);
   const isZone = z => { try { new Intl.DateTimeFormat('en', { timeZone: z }); return true; } catch (_) { return false; } };
+  // Saat o gün o saat diliminde gerçekten var mı? Yaz saatine geçişte atlanan saat (New York 9 Mart 2025 02.30) haritayı hesaplatmaz;
+  // yedekten gelen böyle bir profil sağlam profili ezmesin (Codex 11 Ara tur 4). İki kez yaşanan saat (geri alış) geçerlidir.
+  const offAt = (ms, z) => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: z, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }).formatToParts(new Date(ms)).map(x => [x.type, x.value])); return Date.UTC(+p.year, p.month - 1, +p.day, +p.hour % 24, +p.minute, +p.second) - Math.floor(ms / 1000) * 1000; };
+  const realTime = (day, time, z) => { try { const [y, m, d] = day.split('-').map(Number), [h, mi] = time.split(':').map(Number), want = Date.UTC(y, m - 1, d, h, mi); for (let k = -24; k <= 24; k += 6) { const o = offAt(want + k * 36e5, z); if (offAt(want - o, z) === o) return true; } return false; } catch (_) { return true; } };
   const MUST = {
     daily_card: d => isDay(d.date) && isCard(d.card),
     tarot_reading: d => Array.isArray(d.cards) && d.cards.every(isCard) && (d.date === undefined || isDay(d.date)) && (d.positions === undefined || Array.isArray(d.positions)) && (d.reversed === undefined || (Array.isArray(d.reversed) && d.reversed.every(isCard))),
-    birth_profile: d => isBirth(d) && !!d.timezone && isZone(d.timezone), person: d => isDay(d.date) && (!d.time || isTime(d.time)) && isPlace(d) && (!d.timezone || isZone(d.timezone)), mood: d => isDay(d.date),
+    birth_profile: d => isBirth(d) && !!d.timezone && isZone(d.timezone) && (!!d.unknownTime || realTime(d.date, d.time, d.timezone)), person: d => isDay(d.date) && (!d.time || isTime(d.time)) && isPlace(d) && (!d.timezone || isZone(d.timezone)), mood: d => isDay(d.date),
     // Evre yazıları metin olmalı: sayı olan bozuk satır Ay Defteri arşivini çökertiyordu (GPT).
     moon_cycle: d => (d.cycle === undefined || isDay(d.cycle)) && ['new', 'first', 'full', 'last'].every(k => d[k] === undefined || (plain(d[k]) && Object.values(d[k]).every(v => typeof v === 'string'))),
     dream: d => typeof d.text === 'string' && (!d.date || isDay(d.date)) && (d.tags === undefined || Array.isArray(d.tags)),

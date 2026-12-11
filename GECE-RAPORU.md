@@ -563,3 +563,14 @@ Codex tur 2 düzeltmelerinden 6'sını kapalı, 3'ünü kısmen buldu ve 10 bulg
 - Kişisel Döngüler aynı kesinleşmeyi iki kez sayabiliyordu (dogruluk C3). Transit ve Zaman Yolculuğu, saatsiz doğumda durağanlık ucunu hesaba katmıyordu (dogruluk C2b).
 - Kart görseli çıkış sırasında paylaşılabiliyordu (canli K26g). Arama: sonradan gelen tek sonuç Enter ile açılmıyordu.
 Testler: 438/438. Telefonda ve gerçek hesapla doğrulanmadı.
+
+## 11–12 Aralık devri, tur 7–8 (Codex yeniden test → Claude düzeltme)
+Codex tur 3 düzeltmelerinden 6'sını kapalı, 4'ünü kısmen buldu (supabase-js 2.120.0 ile koşullu yazımın doğru istekleri ürettiğini sahte ağla doğruladı) ve 10 bulgu getirdi. 9'u düzeltildi:
+- Eşitleme: bulut, turda okunduktan sonra değiştiyse (öbür cihaz not yazdı) yazım yapılmaz; yeniden okunup birleşir. Eskiden damgası büyük olan yazım öbür notu düşürüyordu (hesap Z-C3d). Yazılamayan tur en çok üç kez tekrarlanır (hesap Z-C3e).
+- Yedek: o gün o saat diliminde var olmayan saatli (yaz saati atlaması) doğum profili sağlam profili ezmiyor (yedek B3j).
+- Taslak: bellekteyken silinen, öbür sekmeden gelmiş taslak geri yazılmıyor (taslak T9p).
+- Ay Defteri: kapatırken ayar yazılamazsa bildirimler de geri kurulur (canli K27b).
+- Kişisel Döngüler: 30 dakika arayla iki ayrı kesinleşme ikisi de sayılır (dogruluk C3b). Burç yorumu: Merkür retrosu durağanlıktan önce gösterilmez.
+- Uyum haritası: geç dönen eski şehir araması yeni sonuçları ezmez. Sana özel: saatsiz doğumda kesin olmayan transit "etkin" yazılmaz.
+Yapılmadı: cihaz saatleri farklıysa son işlemin kaybolması. Kesin çözüm veritabanı tarafında sürüm ister (supabase/gecis-1-silme.sql taslağı); canlı veritabanı değişikliği senin onayını ister.
+Testler: 446/446. Telefonda ve gerçek hesapla doğrulanmadı.
