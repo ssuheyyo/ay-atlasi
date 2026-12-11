@@ -50,6 +50,23 @@
 
   const merge = (a, b) => window.AyMerge.of(a, b), noted = kind => window.AyMerge.kinds.includes(kind); // storage.js
 
+  /* Kayıtlar koşullu yazılır: bulutta olmayan satır eklenir, olan satır yalnız buluttaki bu yazımdan eskiyse güncellenir.
+   * Eskiden düz upsert'tü: ağda geciken eski istek, öbür cihazın sonradan yaptığı silmeyi bulutta ezip kaydı geri getiriyordu
+   * (Codex 11 Ara tur 3). Denetim ve yazım veritabanında tek adımdır. Döner: bulutta daha yeni olduğu için yazılmayan kimlikler;
+   * onlar bir sonraki turda buluttan iner. */
+  async function put(rows) {
+    const { data, error } = await sb.from('items').upsert(rows, { ignoreDuplicates: true }).select('id');
+    if (error) throw error;
+    const added = new Set((data || []).map(r => r.id)), lost = [];
+    const rest = rows.filter(r => !added.has(r.id));
+    for (let i = 0; i < rest.length; i += 6) await Promise.all(rest.slice(i, i + 6).map(async r => { // altışar istek birlikte
+      const { data: u, error: e } = await sb.from('items').update(r).eq('user_id', r.user_id).eq('id', r.id).lt('updated', r.updated).select('id');
+      if (e) throw e;
+      if (!u?.length) lost.push(r.id);
+    }));
+    return lost;
+  }
+
   async function allRemoteVersions(uid) {
     const out = [];
     for (let from = 0; ; from += PAGE) {
@@ -105,9 +122,9 @@
         if (equal.length) try { localStorage.setItem(seenKey, JSON.stringify(seen)); } catch {}
 
         for (let i = 0; i < upload.length; i += CHUNK) {
-          const { error } = await sb.from('items').upsert(upload.slice(i, i + CHUNK).map(x => toRow(x, uid)));
+          const lost = await put(upload.slice(i, i + CHUNK).map(x => toRow(x, uid)));
           if (stop()) return;
-          if (error) throw error;
+          if (lost.length) again = true; // bulutta daha yenisi var: bir tur daha, iner
         }
         const downloaded = [];
         for (let i = 0; i < downloadIds.length; i += CHUNK) {
@@ -120,9 +137,9 @@
         downloaded.forEach((x, i) => { const m = merge(now.get(x.id), x); if (m) { downloaded[i] = m; back.push(m); } });
         if (downloaded.length) await box('import', { format: 'ay-atlasi-1', items: downloaded });
         if (back.length) {
-          const { error } = await sb.from('items').upsert(back.map(x => toRow(x, uid)));
+          const lost = await put(back.map(x => toRow(x, uid)));
           if (stop()) return;
-          if (error) throw error;
+          if (lost.length) again = true;
         }
 
         // Ayarlar (tema, ad, okuma değerlendirmeleri, favoriler ...): tek satır, ama yol yol birleşir (storage.js mergeSettings).
@@ -194,7 +211,7 @@
         const job = prev.catch(() => {}).then(async () => {
           if (uid !== userId) return;
           const cur = (await window.ayStorageFor(uid, true)('backup').catch(() => null))?.items?.find(x => x.id === id) || d.item;
-          const { error } = await sb.from('items').upsert(toRow(cur, uid)); if (error) throw error;
+          if ((await put([toRow(cur, uid)])).length) syncNow(); // bulutta daha yenisi var (öbür cihaz sonradan sildi/düzenledi): inmesi için tam tur
         });
         lanes.set(id, job); job.finally(() => { if (lanes.get(id) === job) lanes.delete(id); }).catch(() => {});
         await job;

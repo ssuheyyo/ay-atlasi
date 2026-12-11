@@ -118,7 +118,9 @@ ${voc}
       for (let j = 0; j < 40; j++) { if (gc < gd) { b = d; d = c; gd = gc; c = b - k * (b - a); gc = g(c); } else { a = c; c = d; gc = gd; d = a + k * (b - a); gd = g(d); } }
       const tm = (a + b) / 2; if (g(tm) < 0) out.push(new Date(root(f, pt, tm)), new Date(root(f, tm, nt)));
     }
-    return out;
+    // Eşit komşu örnekte iki üçlü aynı tepeyi arar; aynı kesinleşme iki kez sayılmasın (Codex 11 Ara tur 3).
+    out.sort((x, y) => x - y);
+    return out.filter((d, i) => !i || d - out[i - 1] > Math.min(step / 4, 36e5));
   }
   function cyclesCard(c) {
     const A = window.Astronomy, now = new Date(), birth = c.date;

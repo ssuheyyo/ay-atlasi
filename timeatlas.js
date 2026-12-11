@@ -44,7 +44,7 @@
   }
 
   function natalPoints(c) {
-    const pts = c.points.map(p => ({ key: p.key, name: p.name, symbol: p.symbol, lon: p.lon, domain: p.domain, ...(p.samples ? { samples: p.samples } : {}) })); // samples: saatsiz haritada gün boyu konumlar (sapma aralığı için)
+    const pts = c.points.map(p => ({ key: p.key, name: p.name, symbol: p.symbol, lon: p.lon, domain: p.domain, ...(p.samples ? { samples: p.samples, path: p.path } : {}) })); // samples (path: + durağanlık uçları): saatsiz haritada gün boyu konumlar (sapma aralığı için)
     // Saat bilinmiyorsa Ay'ın yeri gün içinde 6-7° kayar; "kesinleşme" günü söylenemez.
     if (c.profile?.unknownTime) return pts.filter(p => p.key !== 'Moon');
     pts.push({ key: 'ASC', name: 'Yükselen', symbol: 'ASC', lon: c.asc, domain: 'kendini ifade ediş ve beden' }, { key: 'MC', name: 'MC', symbol: 'MC', lon: c.mc, domain: 'kariyer ve görünürlük' });

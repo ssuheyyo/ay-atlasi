@@ -59,7 +59,7 @@
 </div>
 <div class="today-actions">
   ${card ? `<button class="today-action" data-open-card="${e(card.id)}"><img src="${e(card.image)}" alt=""><b>Günün kartı</b><small>${e(card.name)}</small></button>`
-         : `<button class="today-action" data-daily-card="1"><span class="ta-glyph">✦</span><b>Günün kartı</b><small>Kartını çek</small></button>`}
+         : `<button class="today-action" data-daily-card="${today()}"><span class="ta-glyph">✦</span><b>Günün kartı</b><small>Kartını çek</small></button>`}
   <button class="today-action" data-nav="tarot"><span class="ta-glyph">◈</span><b>Okuma yap</b><small>11 açılım</small></button>
   <button class="today-action" data-nav="moonbook"><span class="ta-glyph">☾</span><b>Ay Defteri</b><small>${e(next || 'Niyetin')}</small></button>
   <button class="today-action" data-nav="calendar"><span class="ta-glyph">▦</span><b>Takvimim</b><small>Ruh hâli ve kartlar</small></button>

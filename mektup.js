@@ -100,7 +100,7 @@
 <p>${GREET[v % GREET.length] === 'Günaydın,' ? 'Günaydın. ' : ''}${e(P[0])} ${e(P[1])}</p>
 <p>Ay bugün ${LOC[L.moonSign]}. ${e(MOON_SIGN[L.moonSign])}</p>
 ${s3 ? `<p>${e(s3)}${L.personal ? '' : L.chart === 'yok' ? ' <span class="hint">(Doğum haritanı eklersen bu satır sana özel olur.)</span>' : L.chart === 'var' ? ' <span class="hint">(Bugün haritana yakın belirgin bir açı yok; bu satır herkesin göğünden.)</span>' : ''}</p>` : ''}
-${card ? `<p>${e(s4)}</p>` : `<p class="letter-wait">Günün kartını henüz çekmedin; mektubunun son satırı onu bekliyor. <button class="link-btn" data-daily-card="1">✦ Kartımı çek</button></p>`}
+${card ? `<p>${e(s4)}</p>` : `<p class="letter-wait">Günün kartını henüz çekmedin; mektubunun son satırı onu bekliyor. <button class="link-btn" data-daily-card="${today()}">✦ Kartımı çek</button></p>`}
 <p class="letter-question">${e(q)}</p>
 <p class="letter-sign">Gökyüzünden sevgiyle,<br>Ay Atlası ☾</p>
 </div>

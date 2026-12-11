@@ -552,3 +552,14 @@ Codex 7 düzeltmeyi yeniden test etti (5'i kapandı, 4'ü kısmen) ve 6 yeni bul
 - Takvimim: Samoa'nın atlanan günü ertesi günü iki kez gösteriyordu (puruz N5). Kutupta gezegen saatleri uyarısı yanlış sebebi söylüyordu (puruz N6).
 - Kişisel döngüler: eşit komşu örnekte de tepe aranır.
 Testler: 428/428. Telefonda ve gerçek hesapla doğrulanmadı.
+
+## 11–12 Aralık devri, tur 5–6 (Codex yeniden test → Claude düzeltme)
+Codex tur 2 düzeltmelerinden 6'sını kapalı, 3'ünü kısmen buldu ve 10 bulgu getirdi. Hepsi düzeltildi:
+- Eşitleme: ağda geciken eski yazım, öbür cihazın sonradan yaptığı silmeyi bulutta ezip rüyayı geri getiriyordu → kayıtlar koşullu yazılır, bulutta daha yenisi varsa üstüne yazılmaz (hesap Z-C3c). Gerçek Supabase'te doğrulanmadı.
+- Misafir kayıtlarının aktarımı iki sekmede aynı anda yapılırsa aynı kayıt iki hesaba gidebiliyordu → sekmeler arası kilit (hesap M1b).
+- Taslaklar: bellekteki kopya, öbür sekmenin sildiği taslağı geri getiriyordu (taslak T9o).
+- Gece yarısından önce açılan Bugün panelinin "Kartını çek" düğmesi yeni güne kart çekiyordu.
+- Ay Defteri: ayar kaydedilemezse kurulan bildirimler kalıyordu (canli K27b). İlk açılış: kaldırılan hatırlatma işareti Geri/İleri ile geri geliyordu (canli K30b).
+- Kişisel Döngüler aynı kesinleşmeyi iki kez sayabiliyordu (dogruluk C3). Transit ve Zaman Yolculuğu, saatsiz doğumda durağanlık ucunu hesaba katmıyordu (dogruluk C2b).
+- Kart görseli çıkış sırasında paylaşılabiliyordu (canli K26g). Arama: sonradan gelen tek sonuç Enter ile açılmıyordu.
+Testler: 438/438. Telefonda ve gerçek hesapla doğrulanmadı.

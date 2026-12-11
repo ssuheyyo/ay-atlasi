@@ -133,7 +133,7 @@ const SIGN_IF=["Koç'taysa","Boğa'daysa","İkizler'deyse","Yengeç'teyse","Asla
 const loose=p=>p.key==='Moon'&&!!p.span;
 // Açı, olası bütün saatlerde geçerliyse gösterilir.
 // Saat bilinmiyorsa doğum noktası gün boyu kayar (p.samples): sabit bir konuma (transit) sapma tek sayı değil, aralıktır.
-function orbSpan(a,b,exact){const A=typeof a==='number'?[a]:a.samples||[a.lon],B=b.samples||[b.lon],o=[];for(const x of A)for(const y of B)o.push(aspDev(x,y,exact));const m=o.map(Math.abs);return [o.some(x=>x<0)&&o.some(x=>x>0)?0:Math.min(...m),Math.max(...m)]}
+function orbSpan(a,b,exact){const A=typeof a==='number'?[a]:a.path||a.samples||[a.lon],B=b.path||b.samples||[b.lon],o=[];/* path: saatlik örnekler + gün içi durağanlık uçları (Codex 11 Ara tur 3: uç 2° sınırını aşarken transit gösteriliyordu) */for(const x of A)for(const y of B)o.push(aspDev(x,y,exact));const m=o.map(Math.abs);return [o.some(x=>x<0)&&o.some(x=>x>0)?0:Math.min(...m),Math.max(...m)]}
 function orbLabel(a,b,exact){const [x,y]=orbSpan(a,b,exact);return y-x<0.05?`${x.toFixed(1)}°`:`${x.toFixed(1)}–${y.toFixed(1)}°`}
 // Gün içinde duran gezegenin en uç konumu (turns) günün iki ucunun dışında kalabilir: o da sınanır (Codex 11 Ara: Merkür 7,003° ile 7° sınırını aşıyordu).
 const extremes=p=>p.span?[...p.span,...(p.turns||[]).map(t=>t.lon)]:[p.lon];

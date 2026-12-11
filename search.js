@@ -66,7 +66,7 @@
   }
   function paint(q) {
     const box = document.querySelector('#searchModal .sr-list'); if (!box) return;
-    const list = results(q); sel = Math.min(sel, Math.max(0, list.length - 1));
+    const list = results(q); sel = Math.max(0, Math.min(sel, list.length - 1)); // boş listede Aşağı Ok seçimi -1'e düşürmesin (Codex 11 Ara tur 3)
     const html = list.length ? list.map((x, i) => `<button class="sr-item ${i === sel ? 'sel' : ''}" data-sr="${i}"><span class="sr-icon">${x.icon}</span><span><b>${e(x.label)}</b><small>${e(x.t)}${x.sub ? ' · ' + e(x.sub) : ''}</small></span></button>`).join('') : (q.trim() ? '<p class="hint">Sonuç yok. Başka bir kelime dene.</p>' : '<p class="hint">Kart, burç, gezegen, ev, sayfa ya da kendi notlarında ara.</p>');
     box._list = list;
     const name = x => x && `${x.t}|${x.id || x.label}`, sig = list.map(name).join('\n') + html;
@@ -104,7 +104,7 @@
     inp.addEventListener('input', () => { sel = 0; paint(inp.value); });
     inp.addEventListener('keydown', ev => {
       const list = m.querySelector('.sr-list')._list || [];
-      if (ev.key === 'ArrowDown') { sel = Math.min(sel + 1, list.length - 1); paint(inp.value); ev.preventDefault(); }
+      if (ev.key === 'ArrowDown') { sel = Math.max(0, Math.min(sel + 1, list.length - 1)); paint(inp.value); ev.preventDefault(); }
       else if (ev.key === 'ArrowUp') { sel = Math.max(sel - 1, 0); paint(inp.value); ev.preventDefault(); }
       else if (ev.key === 'Enter' && list[sel]) go(list[sel]);
       else if (ev.key === 'Escape') { ev.stopPropagation(); close(); } // yalnız arama kapanır; alttaki pencere (ör. Google girişi) açık kalır

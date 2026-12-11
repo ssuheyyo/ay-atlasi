@@ -207,7 +207,12 @@ ${isPast || !window.Capacitor?.isNativePlatform?.() ? '' : '<label class="motion
     const on = event.target.checked, owner = window.ayStorageUser();
     const ok = await scheduleMoon(on);
     if (window.ayStorageUser() !== owner) return; // beklerken hesap değişti: ayar yeni hesaba yazılmaz
-    const { settings } = await window.localApi('settings', { moon_reminders: on && ok });
+    let settings;
+    try { ({ settings } = await window.localApi('settings', { moon_reminders: on && ok })); }
+    catch (error) { // ayar yazılamadıysa kurulan bildirimler de geri alınır; kutu eski hâline döner (Codex 11 Ara tur 3)
+      if (on && ok) await scheduleMoon(false).catch(() => {});
+      event.target.checked = !on; toast(error?.message || 'Ayar kaydedilemedi.'); return;
+    }
     state.settings = settings; render();
     if (on && ok) toast('Yeni ay, dördünler ve dolunayda hatırlatacağım ☾');
     if (on && !ok && Notes) toast('Bildirim izni verilmedi.');

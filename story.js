@@ -180,9 +180,10 @@
   const dateLine = () => new Date().toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
 
   async function shareCard(id) {
+    const owner = who(); // okuma görseli gibi: hazırlanırken hesap değişir ya da çıkış başlarsa paylaşılmaz (Codex 11 Ara tur 3)
     const card = deck.find(x => x.id === id), m = window.AY_MEANINGS?.[id];
     const blob = await draw({ cards: [id], title: card.name, subtitle: `${dateLine()} · ${moonLine()}`, body: m?.oz || card.meaning, question: m ? `Kendine sor: ${m.soru}` : '' });
-    await deliver(blob, `ay-atlasi-${id}.jpg`);
+    await deliver(blob, `ay-atlasi-${id}.jpg`, owner);
   }
   async function shareReading() {
     const owner = who(), ids = mystic.selected;

@@ -51,7 +51,10 @@
   function claimable() { const own = owners(); return guest().filter(x => !own[x.id]); }
 
   // Önce bulut okunur; hesapta ne olduğu bilinmeden hiçbir şey eklenmez.
-  async function claim(uid) {
+  // Aynı tarayıcının iki sekmesi aynı anda aktarırsa ikisi de sahipliği boş görebilir (Codex 11 Ara tur 3): sekmeler arası
+  // kilit (Web Locks) varsa aktarımlar sırayla yapılır; ikinci sekme ilkinin yazdığı sahipliği görür. Kilit yoksa eski yol.
+  function claim(uid) { const L = navigator.locks; return L?.request ? L.request('ay-guest-claim', () => claimNow(uid)) : claimNow(uid); }
+  async function claimNow(uid) {
     const Sync = window.AySync;
     if (!uid || Sync.userId !== uid) throw Error('Hesap değişti.');
     await Sync.syncNow();

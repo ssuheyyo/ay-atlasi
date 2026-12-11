@@ -9,7 +9,7 @@
 (() => {
   const e = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const isNative = !!window.Capacitor?.isNativePlatform?.();
-  let step = 0;
+  let step = 0, remindOn = true; // remindOn: son adımdaki hatırlatma seçimi, Geri/İleri arasında korunur (Codex 11 Ara tur 3)
   const draft = { name: '' };
 
   function stepHtml() {
@@ -28,7 +28,7 @@
 <div class="ob-choice"><button class="primary-btn" data-ob="natal">✷ Şimdi ekle</button><button class="soft-btn" data-ob="next">Daha sonra</button></div>${nav('İleri')}`;
     return `<div class="eyebrow">GÜNLÜK RİTÜEL</div><h2 class="ob-title">Her gün bir kart, bir soru, bir not.</h2>
 <p>Ana sayfada her gün bir kart çekebilir, ruh hâlini işaretleyebilir ve kısa bir not bırakabilirsin. Ay Defteri'nde de ayın evreleriyle birlikte niyet tutarsın; anlamlı her an takımyıldızına bir yıldız ekler.</p>
-${isNative ? `<label class="motion-setting"><input id="obRemind" type="checkbox" checked> Her sabah 09:00'da günün kartını hatırlat</label>` : ''}
+${isNative ? `<label class="motion-setting"><input id="obRemind" type="checkbox" ${remindOn ? 'checked' : ''}> Her sabah 09:00'da günün kartını hatırlat</label>` : ''}
 <div class="ob-nav"><button class="soft-btn" data-ob="back">← Geri</button><div><button class="primary-btn" data-ob="finish">✦ Başlayalım</button></div></div>`;
   }
 
@@ -73,6 +73,7 @@ ${isNative ? `<label class="motion-setting"><input id="obRemind" type="checkbox"
     toApp();
   }
 
+  document.addEventListener('change', ev => { if (ev.target.id === 'obRemind') remindOn = ev.target.checked; });
   document.addEventListener('click', async ev => {
     const ob = ev.target.closest('#onboard');
     if (!ob) return;
