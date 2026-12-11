@@ -541,3 +541,14 @@ Codex a4a9a57'yi bağımsız doğruladı ve 6 yeni bulgu getirdi; hepsi düzelti
 5. Ruh hâli, kart çekme, doğum saati seçimi, silmeler, ev sistemi: depolama hatası sessizdi → yerel kayıt hataları uyarı olarak görünür (puruz "Codex 11 Ara b5").
 6. Samoa'nın atlanan gününde 12 aylık liste bir ay erken bitiyordu (dogruluk E9).
 Testler: 419/419. Telefonda, gerçek hesapla ve gerçek depolama dolmasıyla doğrulanmadı.
+
+## 11–12 Aralık devri, tur 3–4 (Codex yeniden test → Claude düzeltme)
+Codex 7 düzeltmeyi yeniden test etti (5'i kapandı, 4'ü kısmen) ve 6 yeni bulgu getirdi. Hepsi düzeltildi:
+- İki sekme: yer yokken bellekte tutulan taslak, yer açılınca öbür sekmenin diskteki taslağını siliyordu → birleşir (taslak T9n).
+- Telefonda paylaşım sürerken ikinci yedek/görsel ilk dosyayı siliyordu → yalnız sonuçlanan paylaşımın dosyası silinir (canli K26e).
+- Telefon paylaşımı hata verip arada hesap değiştiyse tarayıcı paylaşımına düşülüyordu; çıkış sırasında görsel paylaşılabiliyordu (canli K26f).
+- İlişki raporu: saati bilinmeyen doğumda gün içinde duran Merkür 7° sınırını aşarken kavuşum kesin gösteriliyordu (dogruluk C2).
+- Efemeris: ilk satırda retro işareti yoktu (puruz N4). Çark: Balık–Koç sınırındaki yakın gezegenler üst üsteydi (neden N3).
+- Takvimim: Samoa'nın atlanan günü ertesi günü iki kez gösteriyordu (puruz N5). Kutupta gezegen saatleri uyarısı yanlış sebebi söylüyordu (puruz N6).
+- Kişisel döngüler: eşit komşu örnekte de tepe aranır.
+Testler: 428/428. Telefonda ve gerçek hesapla doğrulanmadı.

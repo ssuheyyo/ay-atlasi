@@ -55,11 +55,11 @@
   function ephemeris() {
     const rows = [], start = new Date(); start.setUTCHours(0, 0, 0, 0);
     const P = typeof planets !== 'undefined' ? planets : [];
-    let prev = null;
+    // Retro o anın kendi hızından (±1 saat): önceki güne göre farkla ilk satır hep "ileri" görünüyordu (Codex 11 Ara: Uranüs, Neptün).
+    const H = 36e5, back = (k, t) => ((((astronomyPosition(k, new Date(t + H)) - astronomyPosition(k, new Date(t - H))) % 360) + 540) % 360) - 180 < 0;
     for (let d = 0; d < 30; d++) {
       const date = new Date(start.getTime() + d * DAY), lons = P.map(p => astronomyPosition(p[0], date));
-      rows.push({ date, lons, retro: prev ? lons.map((l, k) => (((l - prev[k] + 540) % 360) - 180) < 0) : lons.map(() => false) });
-      prev = lons;
+      rows.push({ date, lons, retro: P.map(p => back(p[0], date.getTime())) });
     }
     return { P, rows };
   }
@@ -95,7 +95,7 @@
     const eph = showEph ? ephemeris() : null;
     return `<div class="card pad sky-pro"><div class="eyebrow">GÜNÜN SAATLERİ · ${e(h.pl.name.toLocaleUpperCase('tr-TR'))}</div>
 <div class="mt-stats"><div><b>${t(h.sunRise)} / ${t(h.sunSet)}</b><small>Güneş doğuş / batış</small></div><div><b>${t(h.moonRise)} / ${t(h.moonSet)}</b><small>Ay doğuş / batış</small></div>${h.dayRuler ? `<div><b>${h.dayRuler[2]} ${e(h.dayRuler[1])}</b><small>Günün gezegeni</small></div>` : ''}${cur ? `<div><b>${cur.r[2]} ${e(cur.r[1])} saati</b><small>Şu an · ${t(cur.s)}–${t(cur.en)}</small></div>` : ''}</div>
-${h.polar ? '<p class="ae-warn">Bu konumda bugün Güneş doğmuyor ya da batmıyor (kutup günü/gecesi); gezegen saatleri hesaplanamaz.</p>' : `<details class="sp-hours"><summary>24 gezegen saati</summary><div class="sp-grid">${h.list.map(x => `<div class="${x === cur ? 'now' : ''} ${x.day ? 'day' : 'night'}"><b>${x.r[2]} ${e(x.r[1])}</b><small>${t(x.s)}–${t(x.en)}</small><span>${e(HOUR_TXT[x.r[0]])}</span></div>`).join('')}</div><p class="hint">Gezegen saatleri eşit saat değildir: gündüz ve gece ayrı ayrı 12'ye bölünür. Sıra geleneksel Kaldani düzenidir.</p></details>`}
+${h.polar ? `<p class="ae-warn">${h.sunRise && h.sunSet ? 'Bu konum kutba yakın: Güneş bugün doğup batıyor ama gezegen saatleri için gereken doğuş–batış–doğuş sırası kurulamıyor; gezegen saatleri hesaplanamaz.' : 'Bu konumda bugün Güneş doğmuyor ya da batmıyor (kutup günü/gecesi); gezegen saatleri hesaplanamaz.'}</p>` : `<details class="sp-hours"><summary>24 gezegen saati</summary><div class="sp-grid">${h.list.map(x => `<div class="${x === cur ? 'now' : ''} ${x.day ? 'day' : 'night'}"><b>${x.r[2]} ${e(x.r[1])}</b><small>${t(x.s)}–${t(x.en)}</small><span>${e(HOUR_TXT[x.r[0]])}</span></div>`).join('')}</div><p class="hint">Gezegen saatleri eşit saat değildir: gündüz ve gece ayrı ayrı 12'ye bölünür. Sıra geleneksel Kaldani düzenidir.</p></details>`}
 <p class="hint">Saatler bu cihazın saat dilimine göredir (${e(zone())}).${h.pl.sample ? ' Kendi yerin için <button class="link-btn" data-nav="natal">doğum haritanı ekle ↗</button>' : ''}</p>
 <div class="ob-choice"><button class="soft-btn" data-sp-eph>${showEph ? 'Efemerisi gizle' : '▤ 30 günlük efemeris'}</button><button class="soft-btn" data-sp-ics>⇩ Gök olaylarını takvime ekle</button></div>
 ${eph ? `<div class="ag-wrap"><table class="sp-eph"><thead><tr><th>Tarih (UT)</th>${eph.P.map(p => `<th title="${e(p[1])}">${p[2]}</th>`).join('')}</tr></thead><tbody>${eph.rows.map(r => `<tr><td>${r.date.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', timeZone: 'UTC' })}</td>${r.lons.map((l, k) => `<td class="${r.retro[k] ? 'rx' : ''}">${signs[signIndex(l)][1]}︎${Math.floor(l % 30)}°${String(Math.floor((l % 1) * 60)).padStart(2, '0')}${r.retro[k] ? 'ℛ' : ''}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : ''}

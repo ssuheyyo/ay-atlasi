@@ -367,7 +367,7 @@
    * önce buraya gelir. Böylece sitenin kodunu değiştirmeden uygulamaya özel davranış
    * ekleyebiliyoruz.
    */
-  let lastBackupDir = null; // telefonda bir önceki yedeğin geçici klasörü (aşağıda, yedek paylaşımı)
+  const settledBackups = []; // telefonda paylaşımı sonuçlanmış eski yedeklerin geçici klasörleri (süren paylaşımın dosyası silinmez)
   document.addEventListener('click', async event => {
     if (event.target.closest('[data-native-action="claim-guest"]')) { claimGuest(cloud.user?.sbId); return; }
     const del = event.target.closest('[data-native-action="delete-account"]');
@@ -399,14 +399,15 @@
         // Her yedek kendi alt klasörüne yazılır: aynı gün iki hesabın yedeği aynı dosyaya (aynı paylaşım adresine) düşüp
         // öncekinin alıcısına sonrakini göstermesin; kişinin gördüğü dosya adı aynı kalır (Codex 11 Ara). Bir önceki geçici kopya silinir.
         const dir = `yedek-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
-        if (lastBackupDir) { const old = lastBackupDir; lastBackupDir = null; try { await Filesystem.rmdir({ path: old, directory: 'CACHE', recursive: true }); } catch {} }
+        for (const old of settledBackups.splice(0)) try { await Filesystem.rmdir({ path: old, directory: 'CACHE', recursive: true }); } catch {}
         const { uri } = await Filesystem.writeFile({ path: `${dir}/${name}`, data: JSON.stringify(data, null, 2), directory: 'CACHE', encoding: 'utf8', recursive: true });
-        lastBackupDir = dir;
-        if ((window.AyBackupKey && window.AyBackupKey() !== box) || (cloud.user?.uid || '') !== who || document.body.inert) return; // arada hesap/kutu değiştiyse öbür kutunun yedeği paylaşılmaz (Codex 3. tur)
-        const r = await Share.share({ title: 'Ay Atlası yedeği', files: [uri], dialogTitle: 'Yedeği kaydet' });
-        // Android, uygulama arka plana alındıktan sonra kapatılan menüyü başarı diye, hedefi boş döndürebiliyor: hedef yoksa tarih yazılmaz (Codex 3. tur şüphesi; cihazda doğrulanmadı)
-        if (platform === 'android' && !r?.activityType) return;
-        window.AyBackupMark?.(box); // paylaş menüsü iptal edilmediyse (iptal hata olarak gelir) son yedek tarihi yazılır
+        try {
+          if ((window.AyBackupKey && window.AyBackupKey() !== box) || (cloud.user?.uid || '') !== who || document.body.inert) return; // arada hesap/kutu değiştiyse öbür kutunun yedeği paylaşılmaz (Codex 3. tur)
+          const r = await Share.share({ title: 'Ay Atlası yedeği', files: [uri], dialogTitle: 'Yedeği kaydet' });
+          // Android, uygulama arka plana alındıktan sonra kapatılan menüyü başarı diye, hedefi boş döndürebiliyor: hedef yoksa tarih yazılmaz (Codex 3. tur şüphesi; cihazda doğrulanmadı)
+          if (platform === 'android' && !r?.activityType) return;
+          window.AyBackupMark?.(box); // paylaş menüsü iptal edilmediyse (iptal hata olarak gelir) son yedek tarihi yazılır
+        } finally { settledBackups.push(dir); } // paylaşım sonuçlandı (ya da hiç açılmadı): bu dosya bir sonraki yedekte silinebilir
       } catch (error) { if (!String(error?.message || '').toLowerCase().includes('cancel')) toast('Yedek oluşturulamadı.'); }
     }
   }, true);

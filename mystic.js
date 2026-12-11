@@ -135,7 +135,9 @@ const loose=p=>p.key==='Moon'&&!!p.span;
 // Saat bilinmiyorsa doğum noktası gün boyu kayar (p.samples): sabit bir konuma (transit) sapma tek sayı değil, aralıktır.
 function orbSpan(a,b,exact){const A=typeof a==='number'?[a]:a.samples||[a.lon],B=b.samples||[b.lon],o=[];for(const x of A)for(const y of B)o.push(aspDev(x,y,exact));const m=o.map(Math.abs);return [o.some(x=>x<0)&&o.some(x=>x>0)?0:Math.min(...m),Math.max(...m)]}
 function orbLabel(a,b,exact){const [x,y]=orbSpan(a,b,exact);return y-x<0.05?`${x.toFixed(1)}°`:`${x.toFixed(1)}–${y.toFixed(1)}°`}
-function holds(a,b,exact,orb){return (a.span||[a.lon]).every(x=>(b.span||[b.lon]).every(y=>Math.abs(angleDiff(x,y)-exact)<=orb))}
+// Gün içinde duran gezegenin en uç konumu (turns) günün iki ucunun dışında kalabilir: o da sınanır (Codex 11 Ara: Merkür 7,003° ile 7° sınırını aşıyordu).
+const extremes=p=>p.span?[...p.span,...(p.turns||[]).map(t=>t.lon)]:[p.lon];
+function holds(a,b,exact,orb){return extremes(a).every(x=>extremes(b).every(y=>Math.abs(angleDiff(x,y)-exact)<=orb))}
 // Aynı haritanın iki noktası (saat bilinmiyor): gün boyu AYNI anlarda karşılaştırılır; birinin sabahı öbürünün akşamıyla eşleşmez (dot).
 // holds() iki ayrı haritada (ilişki, transit) doğru kalır: orada iki saat birbirinden bağımsızdır.
 // dev: tam açıdan işaretli sapma; işaret değişirse açı o gün tam olmuştur (yön saate bağlı).

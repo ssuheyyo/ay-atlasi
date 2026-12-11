@@ -9,14 +9,22 @@
 (() => {
   if (typeof render !== 'function' || typeof state === 'undefined') return;
   const box = (uid = window.ayStorageUser?.()) => 'ay_taslak-' + (uid || 'misafir');
-  const mem = {}; // cihazda yer yoksa taslak, uygulama açık kaldıkça burada durur
-  const read = k => { if (mem[k]) return JSON.parse(JSON.stringify(mem[k])); try { const v = JSON.parse(localStorage.getItem(k) || '{}'); return v && typeof v === 'object' ? v : {}; } catch (_) { return {}; } };
+  const mem = {}, memAt = {}; // cihazda yer yoksa taslak, uygulama açık kaldıkça burada durur (memAt: belleğe alındığı an)
+  const disk = k => { try { const v = JSON.parse(localStorage.getItem(k) || '{}'); return v && typeof v === 'object' ? v : {}; } catch (_) { return {}; } };
+  /* Bellekteki kopya, ondan sonra diskte yazılan taslaklarla (yer açılınca öbür sekmenin yazdıkları) birleşir;
+   * yoksa yer açıldığında bu sekme bütün kutuyu yeniden yazıp öbür sekmenin taslağını siliyordu (Codex 11 Ara). */
+  const read = k => {
+    if (!mem[k]) return disk(k);
+    const m = JSON.parse(JSON.stringify(mem[k]));
+    for (const [n, x] of Object.entries(disk(k))) if (x && x.at > memAt[k] && !(m[n] && m[n].at >= x.at)) m[n] = x;
+    return m;
+  };
   let warned = false;
   const gone = {}; // silinen hesabın kutusu: yenilenene dek taslak yazılmaz
   const write = (k, all) => {
     if (gone[k]) return true;
-    try { Object.keys(all).length ? localStorage.setItem(k, JSON.stringify(all)) : localStorage.removeItem(k); delete mem[k]; return true; }
-    catch (_) { mem[k] = JSON.parse(JSON.stringify(all)); if (!warned) { warned = true; toast('Taslak bu cihazda saklanamadı (yer dolu). Notunu kaydetmeden çıkma.'); } return false; }
+    try { Object.keys(all).length ? localStorage.setItem(k, JSON.stringify(all)) : localStorage.removeItem(k); delete mem[k]; delete memAt[k]; return true; }
+    catch (_) { mem[k] = JSON.parse(JSON.stringify(all)); memAt[k] = Date.now(); if (!warned) { warned = true; toast('Taslak bu cihazda saklanamadı (yer dolu). Notunu kaydetmeden çıkma.'); } return false; }
   };
   let pinned = null; // "Notuma dön" ile açılan eski gün taslağı: { k: kutu, name: tam taslak anahtarı } — yalnız o kutuda geçerli (Codex 2. tur)
   // Seçim, o günün (kökün) hiç taslağı kalmayınca biter; başka sekmenin kopyası duruyorsa öne gelmeye devam eder (Codex 4. tur).
@@ -133,7 +141,7 @@
   }
   window.AyRescue = rescue;
   // Hesap bu cihazdan silinince bellekteki taslağı da unut.
-  window.ayDraftForget = uid => { const k = box(uid); gone[k] = 1; delete mem[k]; try { localStorage.removeItem(k); } catch (_) {} KINDS.forEach(x => { const f = x.find(); if (f?.taslak?.box === k) f.taslak.done = true; }); Object.keys(failed).filter(x => x.startsWith(k + '|')).forEach(x => delete failed[x]); };
+  window.ayDraftForget = uid => { const k = box(uid); gone[k] = 1; delete mem[k]; delete memAt[k]; try { localStorage.removeItem(k); } catch (_) {} KINDS.forEach(x => { const f = x.find(); if (f?.taslak?.box === k) f.taslak.done = true; }); Object.keys(failed).filter(x => x.startsWith(k + '|')).forEach(x => delete failed[x]); };
 
   /* "Notuma dön" hangi günün taslağını açtıysa, ardından gelen bir yeniden çizim (ör. yeni günün mektubu kaydedilince) onu listedeki ilk
    * eski taslakla değiştirmez; o taslak eklenip silinene dek öne gelir (gece yarısı yarışı, 8 Ara 2026 gece turu). */

@@ -56,6 +56,8 @@
     const cells = [];
     for (let i = 0; i < lead; i++) cells.push('<div class="cal-cell empty"></div>');
     for (let d = 1; d <= days; d++) {
+      // Takvimden atlanan gün (Samoa, 30 Aralık 2011): JavaScript ertesi güne kaydırır; o gün boş kalır, sütunlar kaymaz (Codex 11 Ara).
+      if (new Date(y, m, d, 12).getDate() !== d) { cells.push('<div class="cal-cell empty"></div>'); continue; }
       const key = iso(new Date(y, m, d));
       const mood = MOODS.find(x => x[0] === moodBy[key]);
       const daily = dailyBy[key];

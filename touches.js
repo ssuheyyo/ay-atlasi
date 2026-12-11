@@ -65,7 +65,8 @@
     m.querySelector('textarea').select();
   }
   async function share(title, text) {
-    const owner = window.ayStorageUser?.() || ''; // menü beklerken hesap değiştiyse eski hesabın metni (ör. soru) yeni ekranda açılmaz (Codex)
+    // Menü beklerken hesap değiştiyse ya da çıkış başladıysa (ekran kilitli) eski hesabın metni (ör. soru) yeni bir paylaşıma ya da pencereye gitmez (Codex)
+    const owner = window.ayStorageUser?.() || '', stale = () => (window.ayStorageUser?.() || '') !== owner || document.body.inert;
     const url = 'https://ssuheyyo.github.io/ay-atlasi/';
     const full = `${text}\n\n${url}`;
     const cancelled = err => /cancel|abort/i.test(String(err?.name || '') + String(err?.message || err || ''));
@@ -73,11 +74,12 @@
       try { await Share.share({ title, text: full, dialogTitle: 'Paylaş' }); return; }
       catch (err) { if (cancelled(err)) return; }
     }
+    if (stale()) return;
     if (navigator.share && (!navigator.canShare || navigator.canShare({ title, text, url }))) {
       try { await navigator.share({ title, text, url }); return; }
       catch (err) { if (cancelled(err)) return; }
     }
-    if ((window.ayStorageUser?.() || '') !== owner) return;
+    if (stale()) return;
     shareModal(title, full);
   }
   const M = () => window.AY_MEANINGS || {};

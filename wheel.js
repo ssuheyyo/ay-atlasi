@@ -21,10 +21,12 @@
 
   // Yakın gezegenleri arala: en az `gap` derece aralık
   function spread(lons, gap) {
-    const idx = lons.map((l, i) => ({ l, i })).sort((a, b) => a.l - b.l);
-    const out = idx.map(x => x.l);
+    const idx = lons.map((l, i) => ({ l: n360(l), i })).sort((a, b) => a.l - b.l), n = idx.length;
+    // Çember: sıra en geniş boş yayın arkasından başlar; 359° ile 1° de komşu sayılıp aralanır (Codex 11 Ara: Balık–Koç sınırında Güneş ve Neptün üst üsteydi).
+    let s = 0, w = -1; for (let k = 0; k < n; k++) { const g = k ? idx[k].l - idx[k - 1].l : idx[0].l + 360 - idx[n - 1].l; if (g > w) { w = g; s = k; } }
+    const ord = [...idx.slice(s), ...idx.slice(0, s)], out = ord.map((x, k) => k >= n - s ? x.l + 360 : x.l);
     for (let pass = 0; pass < 6; pass++) for (let k = 1; k < out.length; k++) if (out[k] - out[k - 1] < gap) { const mid = (out[k] + out[k - 1]) / 2; out[k - 1] = mid - gap / 2; out[k] = mid + gap / 2; }
-    const res = []; idx.forEach((x, k) => { res[x.i] = out[k]; }); return res;
+    const res = []; ord.forEach((x, k) => { res[x.i] = n360(out[k]); }); return res;
   }
 
   function wheel(c, outer = null, outerLabel = '') {
