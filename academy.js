@@ -124,7 +124,8 @@ ${tab === 'atlas' ? `<div class="atlas-filters ac-sec">${S.map(([k, l]) => `<but
       quiz.i++; quiz.answered = null;
       // Test başka kutuda (misafir ya da başka hesap) başladıysa skor bu hesaba yazılmaz (Codex 11 Ara tur 5)
       if (quiz.i >= quiz.qs.length && quiz.owner !== (window.ayStorageUser?.() || '')) { quiz = null; window.toast?.('Hesap değişti; bu testin sonucu kaydedilmedi.'); render(); return; }
-      if (quiz.i >= quiz.qs.length) { const { settings } = await window.localApi('setting_at', { path: 'academy_best/' + quiz.topic, value: quiz.score }); state.settings = settings; } // büyük olan kalır; tek adımda, başka konunun skoru silinmez (GPT)
+      // büyük olan kalır; tek adımda, başka konunun skoru silinmez (GPT). Yazılamazsa sonuç yine gösterilir, skorun kaydedilmediği söylenir (Codex 12 Ara tur 9)
+      if (quiz.i >= quiz.qs.length) { try { const { settings } = await window.localApi('setting_at', { path: 'academy_best/' + quiz.topic, value: quiz.score }); state.settings = settings; } catch (err) { window.toast?.('Sonucun bu cihaza kaydedilemedi' + (err?.ayLocal && err.message ? ': ' + err.message : '.')); } }
       render();
     }
   });

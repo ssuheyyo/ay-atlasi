@@ -157,6 +157,8 @@
     each((x, k) => { if (!start.has(k)) start.set(k, val(x)); });
   };
   new MutationObserver(snap).observe(document.getElementById('content') || document.body, { childList: true, subtree: true });
+  // Form kaydedilince (aynı kayıt kimliğiyle yeniden çizilse de) kaydedilen değerler yeni başlangıçtır: Geri artık uyarmaz (Codex 12 Ara tur 9)
+  window.addEventListener('ay-data-change', ev => { const id = ev.detail?.type === 'item' && ev.detail.item?.id; if (!id) return; setTimeout(() => each((x, k) => { if (x.form?.dataset.for === id) start.set(k, val(x)); }), 0); });
   function dirty() {
     let d = false;
     each((x, k) => {

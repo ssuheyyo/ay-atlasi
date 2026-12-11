@@ -376,7 +376,7 @@
       // Yalnız son yazım okumanın kendi gününe düşüyorsa: başka günde düzenlenmiş kaydın zamanı onu başka Ay döngüsüne taşırdı (Codex 12 Ara tur 8)
       if (item.kind === 'tarot_reading' && old && !old.deleted && old.kind === item.kind && !Number.isFinite(item.data.at) && Number.isFinite(old.updated)) {
         const was = Math.round(old.updated * 1000), d = new Date(was), day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-        const at = Number.isFinite(old.data?.at) ? old.data.at : !item.data.date || item.data.date === day ? was : null;
+        const at = Number.isFinite(old.data?.at) ? old.data.at : item.data.date === day ? was : null; // günü bilinmeyen (tarihsiz) okumaya da yazılmaz (Codex 12 Ara tur 9)
         if (at !== null) item.data = { ...item.data, at };
       }
       /* Daha yeni silme kazanır: ekrandaki kopya (was / seen: onun zamanı) silinmeden önceki hâlse kayıt aynı kimlikle geri getirilmez.

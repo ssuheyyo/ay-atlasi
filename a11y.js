@@ -16,10 +16,12 @@
     const d = [...t.attributes].find(x => x.name.startsWith('data-')), sel = t.id ? '#' + CSS.escape(t.id) : d ? `${t.tagName.toLowerCase()}[${d.name}="${CSS.escape(d.value)}"]` : null;
     lastHit = sel ? [sel, [...document.querySelectorAll(sel)].indexOf(t), performance.now()] : null;
     // Basınca kendini kilitleyen düğme (görsel hazırlanıyor, Google girişi) penceresini sonra açar: araya başka tıklama girse de dönüş hedefi odur (Codex 12 Ara tur 8)
-    const hit = lastHit; if (hit) setTimeout(() => { if (t.disabled || t.getAttribute('aria-busy') === 'true') pinned = hit; }, 0);
+    // Kilit kalkınca (iş pencere açmadan bittiyse) en çok 1 sn daha geçerli; sonra unutulur (Codex 12 Ara tur 9: bayat hedef)
+    const hit = lastHit, busy = () => t.disabled || t.getAttribute('aria-busy') === 'true';
+    if (hit) setTimeout(() => { if (!busy()) return; const pin = pinned = [...hit]; const w = setInterval(() => { if (pinned !== pin) return clearInterval(w); if (!busy() || !t.isConnected) { clearInterval(w); setTimeout(() => { if (pinned === pin) pinned = null; }, 1000); } }, 150); }, 0);
   }, true);
   let pinned = null;
-  document.addEventListener('keydown', ev => { if (ev.key !== 'Enter' && ev.key !== ' ') lastHit = null; }, true); // kısayolla açılan pencere (ör. '/') son tıklanan düğmeye dönmez
+  document.addEventListener('keydown', ev => { if (ev.key !== 'Enter' && ev.key !== ' ') { lastHit = null; pinned = null; } }, true); // kısayolla açılan pencere (ör. '/') son tıklanan düğmeye dönmez
   const obs = new MutationObserver(muts => {
     for (const m of muts) for (const n of m.addedNodes) {
       if (!(n instanceof HTMLElement)) continue;

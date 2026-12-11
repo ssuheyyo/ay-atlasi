@@ -28,14 +28,15 @@
       move(k, n.slice(k.length)); mine[k] = raw(n); return fresh(mine[k]);
     } catch (_) { return null; }
   }
+  // Yazım başarılıysa true: depo doluyken yazılamayan durum "kaydedildi" sayılmaz, sonraki çizimde yeniden denenir (Codex 12 Ara tur 9)
   function put(v, k = key()) {
-    if (gone[k]) return;
+    if (gone[k]) return true;
     try {
       const raw = localStorage.getItem(at(k)), other = raw !== null && raw !== mine[k] && fresh(raw);
-      if (!v) { if (!other) localStorage.removeItem(at(k)); return; }
+      if (!v) { if (!other) localStorage.removeItem(at(k)); return true; }
       if (other) move(k, '\n' + Math.random().toString(36).slice(2, 10));
-      mine[k] = JSON.stringify(v); localStorage.setItem(at(k), mine[k]);
-    } catch (_) {}
+      const text = JSON.stringify(v); localStorage.setItem(at(k), text); mine[k] = text; return true;
+    } catch (_) { return false; }
   }
   // Hesap silinince bütün yarım açılımları gider; sırada bekleyen kayıt da geri yazamaz.
   window.ayTarotForget = uid => { const k = 'ay_tarot_resume-' + uid; gone[k] = 1; try { Object.keys(localStorage).filter(n => n === k || n.startsWith(k + '\n')).forEach(n => localStorage.removeItem(n)); } catch (_) {} };
@@ -72,9 +73,8 @@
     const busy = mystic.stage && mystic.stage !== 'ready';
     const { m, str } = sig();
     if (str === last) return; last = str;
-    if (str === savedSig) { put(null); return; } // kaydedilmiş okuma yeniden saklanmaz
-    if (!busy && !typed(mystic)) { put(null); return; }
-    put({ at: Date.now(), m });
+    const ok = str === savedSig ? put(null) /* kaydedilmiş okuma yeniden saklanmaz */ : !busy && !typed(mystic) ? put(null) : put({ at: Date.now(), m });
+    if (!ok) last = null;
   }
   // Okuma kaydedilince ya da baştan başlanınca temizle
   document.addEventListener('click', ev => {

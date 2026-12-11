@@ -93,10 +93,11 @@
     return list.filter(x => x.date.getTime() >= begin && x.date.getTime() < end && !(x.type === 'ingress' && x.body === 'Moon')).map(x => ({ x, h: (x.sign - si + 12) % 12 }));
   }
   function signWeek(si) {
+    // "Gün gün" bölümüyle aynı yedi yerel takvim günü: bugünün başından 7. günün sonuna dek (Codex 12 Ara tur 9: kayan saat penceresi 8. günü de alıyordu)
+    const d = new Date(), begin = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(), end = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7).getTime();
     let list = [];
-    try { list = window.AyEvents.compute(); } catch (_) {}
-    const now = Date.now();
-    return list.filter(x => x.date.getTime() >= now - DAY / 2 && x.date.getTime() <= now + 7 * DAY)
+    try { list = window.AyEvents.compute(begin); } catch (_) {}
+    return list.filter(x => x.date.getTime() >= begin && x.date.getTime() < end)
       .sort((a, b) => a.date - b.date).map(x => ({ x, h: (x.sign - si + 12) % 12 }));
   }
   const L = (k, t) => ({ k, t });
@@ -254,9 +255,10 @@ ${body}
   const YEAR = { 1: 'yeni başlangıçlar, tohum ekme', 2: 'sabır, ilişkiler, işbirliği', 3: 'yaratıcılık, sosyal genişleme', 4: 'emek, düzen, temel atma', 5: 'değişim, hareket, özgürlük', 6: 'aile, sorumluluk, sevgi', 7: 'içe dönüş, öğrenme, ruhsal derinlik', 8: 'başarı, güç, maddi hedefler', 9: 'tamamlama, bırakma, hazırlık', 11: 'ilham ve farkındalık', 22: 'büyük bir yapıyı kurma', 33: 'şefkat ve hizmet' };
   const tarotNum = n => { while (n > 22) n = digits(n); return n === 22 ? 0 : n; };
 
-  let numDate = '';
+  let numDate = '', numOwner = null; // elle girilen tarih yalnız o hesabın ekranında kalır (Codex 12 Ara tur 9)
   function renderNumbers() {
     const prof = typeof profileItem === 'function' ? profileItem() : null;
+    const who = window.ayStorageUser?.() ?? null; if (numOwner !== who) { numOwner = who; numDate = ''; }
     const date = numDate || prof?.data?.date || '';
     let body = '<p class="hint">Doğum tarihini gir ya da Atlasım sekmesinden doğum haritanı ekle.</p>';
     if (/^\d{4}-\d{2}-\d{2}$/.test(date)) {

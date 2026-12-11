@@ -43,6 +43,7 @@
         await Notes.schedule({ notifications: list.map(({ x, at }, i) => ({ id: 4000 + i, title: '✉ Geçmişten bir mektup', body: `${nice(x.data.written)} tarihinde kendine yazdığın mektup bugün açılabilir.`, schedule: { at, allowWhileIdle: true } })) }); fine = true;
       });
     } catch (_) {}
+    if (!fine && planned !== null) planned = ''; // hangi yoldan çağrılmış olursa olsun (mühürleme, eşitleme), başarısız kurulum sonraki dönüşte yeniden denenir (Codex 12 Ara tur 9)
     return fine;
   }
   window.AyLetters = { reconcile };

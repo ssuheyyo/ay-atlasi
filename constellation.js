@@ -93,12 +93,13 @@
     if (!offset) window.AyLive?.(+cyc.end); // açıkken yeni ay gelirse yeni döngüye geçer (9 Ara yeni ay eskime sondası)
     const all = allStars();
     // Kart, not ve okuma Ay Defteri'yle aynı kurala göre döngüye girer.
-    const stars = all.filter(s => ['daily', 'note', 'reading'].includes(s.kind) ? window.AyMoonbook.belongs(s.item, cyc) : s.date >= cyc.start && s.date < cyc.end);
+    const inCyc = s => ['daily', 'note', 'reading'].includes(s.kind) ? window.AyMoonbook.belongs(s.item, cyc) : s.date >= cyc.start && s.date < cyc.end;
+    const stars = all.filter(inCyc);
     const lines = links(stars);
     const sel = stars.find(s => s.id === picked);
     const counts = Object.keys(KINDS).map(k => [k, stars.filter(s => s.kind === k).length]).filter(([, n]) => n);
-    const earliest = all.reduce((m, s) => Math.min(m, s.date.getTime()), now.getTime());
-    const hasOlder = cyc.start.getTime() > earliest;
+    // Önceki döngülerde gerçekten yıldız var mı: bu döngüye sayılan kayıt öğle saati yüzünden "daha eski" sayılmaz (Codex 12 Ara tur 9)
+    const hasOlder = all.some(s => !inCyc(s) && s.date.getTime() < cyc.end.getTime() && (s.date < cyc.start || (s.item?.data?.date && s.item.data.date < iso(cyc.start))));
 
     const detail = sel ? (() => {
       const it = sel.item, k = KINDS[sel.kind];

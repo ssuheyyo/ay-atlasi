@@ -617,3 +617,14 @@ Codex tur 7 düzeltmelerinden 8'ini kapalı, 2'sini kısmen buldu ve 9 bulgu get
 - Erişilebilirlik: görsel hazırlanırken araya başka tıklama girse de pencere kapanınca odak açan düğmeye dönüyor; çarkta klavyeyle gezegen açınca odak gezegende kalıyor.
 - Samoa'da 30 Aralık 2011 notu kendi tarihiyle gösteriliyor. Yıldız yoğunluğu kaydedilemezse ekran kayıtlı değere dönüyor. Düş etiketleri ekrandaki gibi #'li aranabiliyor.
 Testler: 484/484. Telefonda ve gerçek hesapla doğrulanmadı.
+
+## 12 Aralık, tur 17–18 (Codex yeniden test → Claude düzeltme)
+Codex tur 8 düzeltmelerinden 4'ünü kapalı, 5'ini kısmen buldu ve 5 yeni bulgu getirdi. Hepsi düzeltildi:
+- Hesap silme (telefon): "silinecek" listesi kalıcı depodan okunamazsa üzerine yazılmıyor, kullanıcı uyarılıyor.
+- Okumalar: tarihsiz eski okumaya düzenlemede kayıt anı yazılmıyor; Takımyıldızım'da "Önceki" yalnız gerçekten önceki döngüde kayıt varsa açık.
+- Geleceğe mektup: mühürleme sırasında kurulamayan alarm da sonra yeniden kuruluyor.
+- Tarot: depo doluyken yazılamayan yarım okuma, depo düzelince kaydediliyor.
+- Sayılar: önceki hesapta elle girilen tarih yeni hesapta görünmüyor. Akademi: skor kaydedilemese de sonuç gösteriliyor.
+- Burç "Bu hafta": gök olayları "Gün gün" ile aynı yedi günü kapsıyor.
+- Doğum haritası kaydedildikten sonra Geri tuşu taslak uyarısı vermiyor. Pencere kapanınca odak, iş bitmiş eski bir düğmeye dönmüyor.
+Testler: 494/494. Telefonda ve gerçek hesapla doğrulanmadı.
