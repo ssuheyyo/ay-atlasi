@@ -82,12 +82,13 @@
   }
 
   // auto: bir önceki turun istediği tekrar. Dışarıdan istenen eşitleme yeni tekrar hakkıyla başlar (Codex 11 Ara tur 5).
-  async function syncNow(auto) {
+  async function syncNow(auto, depth = 0) {
     if (auto !== true) lostRuns = 0;
     if (!sb) return;
     if (!userId && !(wanted && await reattach())) return;
     while (settingsRun && !running) await settingsRun.catch(() => {}); // aktarım gibi "bulut okundu" bekleyenler yarım turla yetinmesin
     if (running) { again = true; return running; }
+    const startUid = userId;
     running = (async () => {
       // Bu tur baştan sona tek hesaba aittir: kutu, satırlar ve sorgular uid'ye sabitlenir.
       // Arada hesap değişirse tur durur; yeni hesap kendi turunu başlatır.
@@ -168,7 +169,8 @@
     })().finally(() => {
       running = null;
       // Tekrar turu bu sözün içinde: "await syncNow()" bekleyen (ör. misafir aktarımı) yarım turda "syncing" görmesin (Codex 11 Ara tur 5).
-      if (again) { again = false; return syncNow(true); }
+      // En çok üç tekrar beklenir ve hesap değişmediyse; sonrası bekleyeni bağlamadan ayrıca yürür (Codex tur 6: zincir uzuyor, A'nın sözüne B turu bağlanıyordu).
+      if (again) { again = false; if (userId === startUid && depth < 3) return syncNow(true, depth + 1); syncNow(true); }
     });
     return running;
   }
@@ -326,7 +328,13 @@
       let rest = ['?'];
       for (let i = 0; i < 3 && rest.length; i++) { try { await Promise.all((await left()).map(k => Prefs.remove({ key: k }))); rest = await left(); } catch (_) { rest = ['?']; } }
       // Silinemediyse hesap "silinecek" diye işaretlenir; açılışta (storage.js) o kopya geri yüklenmez, yeniden silinir.
-      if (rest.length) { try { const G = 'ay-atlasi-silinen-hesaplar', L = JSON.parse(localStorage.getItem(G) || '[]'); if (!L.includes(uid)) L.push(uid); localStorage.setItem(G, JSON.stringify(L)); } catch {} }
+      if (rest.length) {
+        const G = 'ay-atlasi-silinen-hesaplar'; let L = [];
+        try { L = JSON.parse(localStorage.getItem(G) || '[]'); if (!Array.isArray(L)) L = []; if (!L.includes(uid)) L.push(uid); localStorage.setItem(G, JSON.stringify(L)); } catch {}
+        // İşaretin kendisi de kalıcı depoda olmalı (WebView boşalırsa oradan okunur); beklenerek yazılır ve denetlenir (Codex 11 Ara tur 6)
+        let kept = false; try { await Prefs.set({ key: G, value: JSON.stringify(L) }); kept = JSON.parse((await Prefs.get({ key: G })).value || '[]').includes(uid); } catch {}
+        if (!kept) setTimeout(() => window.toast?.('Hesap silindi ama kayıtların bir kopyası telefonda kaldı. Uygulamayı silip yeniden yüklemek o kopyayı da kaldırır.'), 400);
+      }
     }
     await signOut();
   }

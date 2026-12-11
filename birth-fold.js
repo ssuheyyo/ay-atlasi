@@ -20,7 +20,8 @@
       const modal = document.createElement('div'), L = labels(out);
       modal.className = 'atlas-overlay';
       modal.innerHTML = `<div class="card pad gis-card" role="dialog" aria-modal="true" aria-labelledby="foldTitle"><div class="eyebrow">DOĞUM SAATİ</div><h2 class="card-title" id="foldTitle">Hangi ${esc(out.time)}?</h2><p>${WHY}</p><button class="primary-btn" data-fold-pick="0">${L[0]}</button><button class="soft-btn" data-fold-pick="1">${L[1]}</button><button class="link-btn" data-fold-pick="">Vazgeç</button></div>`;
-      const done = v => { modal.remove(); document.removeEventListener('keydown', esckey); resolve(v === '' ? null : { ...out, fold: +v }); };
+      const back = document.activeElement; // kapanınca klavye odağı pencereyi açan düğmeye döner (Codex 11 Ara tur 6)
+      const done = v => { modal.remove(); document.removeEventListener('keydown', esckey); resolve(v === '' ? null : { ...out, fold: +v }); setTimeout(() => { const f = document.activeElement; if (back?.isConnected && (!f || f === document.body)) back.focus({ preventScroll: true }); }, 0); };
       const esckey = ev => { if (ev.key === 'Escape') done(''); };
       modal.addEventListener('click', ev => { const b = ev.target.closest('[data-fold-pick]'); if (b) done(b.dataset.foldPick); });
       document.addEventListener('keydown', esckey);

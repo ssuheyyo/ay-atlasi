@@ -91,10 +91,10 @@
   }
 
   let editSeen = 0; // düzenlenen kişinin form açıldığındaki zamanı
-  let picked = null, adding = false, editing = null, pairA = 0, pairB = 6, cityResults = [], cityPick = null, draft = null;
+  let picked = null, adding = false, editing = null, pairA = 0, pairB = 6, cityResults = [], cityPick = null, draft = null, citySeq = 0;
   // Eskiden şehir seçilmeyince sessizce yazılan İstanbul; Open-Meteo'nun İstanbul'u başka koordinat taşır, karışmaz.
   const guessed = d => d.latitude === 41.0082 && d.longitude === 28.9784 && d.city === 'İstanbul' && !d.placeOk;
-  const close = () => { adding = false; editing = null; cityResults = []; cityPick = null; draft = null; };
+  const close = () => { adding = false; editing = null; cityResults = []; cityPick = null; draft = null; citySeq++; }; // kapanınca bekleyen şehir yanıtı da düşer
   function form() {
     const place = cityPick ? `<p class="hint">Seçildi: ${e(cityPick.name)} · ${cityPick.latitude.toFixed(2)}, ${cityPick.longitude.toFixed(2)} · ${e(cityPick.timezone || 'UTC')}</p>` : '';
     return `<div class="card pad rl-form"><h2 class="card-title">✧ ${editing ? 'Kişiyi düzenle' : 'Kişi ekle'}</h2><form id="personForm" data-for="${e(editing || 'yeni')}">
@@ -109,7 +109,8 @@
 
   function report(me, p) {
     const A = chartOf(me.data), B = chartOf(p.data);
-    if (!A || !B) return `<div class="card pad"><p class="hint">Harita hesaplanamadı.</p></div>`;
+    // Kişinin haritası hesaplanamazsa (ör. yedekten gelen, o yerde yaşanmamış gün) düzeltmek ya da silmek yine mümkün olmalı (Codex 11 Ara tur 6)
+    if (!A || !B) return `<div class="card pad"><p class="hint">Harita hesaplanamadı.</p>${!B ? `<p><button class="link-btn" data-rl-edit="${e(p.id)}">Düzenle</button> <button class="link-btn" data-rl-delete="${e(p.id)}">Bu kişiyi sil</button></p>` : ''}</div>`;
     const rel = TYPES[p.data.rel] || TYPES.arkadas, name = p.data.name;
     const syn = synastry(A, B);
     const romantic = p.data.rel === 'romantik';
@@ -198,14 +199,15 @@ ${signPair(pairA, pairB)}`;
     if (del) { if (confirm('Bu kişi ve doğum bilgileri silinsin mi?')) { await remove(del.dataset.rlDelete); picked = null; } return; }
     if (ev.target.closest('[data-rl-city]')) {
       const q = document.getElementById('rlCity')?.value.trim(); if (!q || q.length < 2) { toast('En az iki harf yaz'); return; }
-      try { const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=6&language=tr&format=json`); cityResults = (await r.json()).results || []; if (!cityResults.length) toast('Şehir bulunamadı'); } catch { toast('Şehir araması şu an yapılamıyor'); }
+      const seq = ++citySeq; // yalnız son arama yazar: geç dönen eski yanıt yeni sonucu ezmesin (Codex 11 Ara tur 6)
+      try { const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=6&language=tr&format=json`); const found = (await r.json()).results || []; if (seq !== citySeq) return; cityResults = found; if (!cityResults.length) toast('Şehir bulunamadı'); } catch { if (seq !== citySeq) return; toast('Şehir araması şu an yapılamıyor'); }
       keepForm(); render(); restoreForm(); return;
     }
     const pk = ev.target.closest('[data-rl-pick]'); if (pk) { cityPick = cityResults[+pk.dataset.rlPick]; cityResults = []; keepForm(); if (draft) { draft.cityText = cityPick.name; delete draft.unknownPlace; } render(); restoreForm(); }
   });
   // Şehir ararken formdaki diğer alanlar kaybolmasın
   const keepForm = () => { const f = document.getElementById('personForm'); if (f) draft = Object.fromEntries(new FormData(f)); };
-  const restoreForm = () => { const f = document.getElementById('personForm'); if (!f || !draft) return; for (const [k, v] of Object.entries(draft)) { const el = f.elements[k]; if (!el) continue; if (el.type === 'checkbox') el.checked = !!v; else el.value = v; } };
+  const restoreForm = () => { const f = document.getElementById('personForm'); if (!f || !draft) return; for (const [k, v] of Object.entries(draft)) { const el = f.elements[k]; if (!el) continue; if (el.type === 'checkbox') el.checked = !!v; else { if (el.type === 'time' && /^\d\d:\d\d:\d\d/.test(v)) el.step = 1; el.value = v; } } }; // saniyeli kayıtlı saat (yedekten) düzenlenirken form geçersiz sayılmasın (Codex 11 Ara tur 6)
   document.addEventListener('submit', async ev => {
     if (ev.target.id !== 'personForm') return;
     ev.preventDefault();

@@ -584,3 +584,15 @@ Codex tur 4 düzeltmelerinden 5'ini kapalı, 4'ünü kısmen buldu ve 10 bulgu g
 - Akademi: misafirken başlayan testin skoru, arada giriş yapılan hesaba yazılmıyor.
 - Samoa'nın atlanan gününde Ay Takvimi günü iki kez göstermiyor, okuma tarihi kaymıyor. Aynı günün okumalarında not düzenlemek sırayı değiştirmiyor. Kart Atlası'nda Büyük Arkana numarasıyla arama çalışıyor.
 Testler: 454/454. Telefonda ve gerçek hesapla doğrulanmadı.
+
+## 12 Aralık, tur 11–12 (Codex yeniden test → Claude düzeltme)
+Codex tur 5 düzeltmelerinden 6'sını kapalı, 4'ünü kısmen buldu ve 10 bulgu getirdi. Hepsi düzeltildi:
+- Hesap silme (telefon): aynı hesapla yeniden girilirse "silinecek" işareti kalkıyor, yeni kayıtlar silinmiyor. İşaret kalıcı depoya beklenerek yazılıyor. Açılışta WebView'da kalan kopya da siliniyor.
+- Eşitleme: "Eşitle" deyip bekleyen işlem en çok üç tekrar bekliyor; hesap değişince eski hesabın beklemesine yeni hesabın turu bağlanmıyor.
+- Saniyeli doğum saati: kesirli saniyede iki kez yaşanan saat doğru bulunuyor; yerel ortalama saatli eski yedekler (ör. Colombo 1906) reddedilmiyor; saniyeli saat formda saniyesiyle gösteriliyor.
+- İlişkilerim: haritası hesaplanamayan kişi düzenlenip silinebiliyor; geç dönen eski şehir araması yeni sonucu ezmiyor.
+- Takvim dosyası (ICS): uzun satırlar standarda göre katlanıyor, dosya satır sonuyla bitiyor.
+- Erişilebilirlik: çift doğum saati penceresi kapanınca odak Kaydet düğmesine dönüyor; adsız ikinci pencere duyurulmuyor.
+- Saatsiz doğumda gün içinde sınıf değiştiren Cazimi/Yanık kesin yazılmıyor. Gece yarısı çizilen mektubun kart düğmesi mektubun gününü taşıyor.
+Kalan: kayıt anı (at) olmayan eski yedek okumalarında not düzenlemek aynı gündeki sırayı değiştirebilir (güvenilir yaratılış anı yok).
+Testler: 465/465. Telefonda ve gerçek hesapla doğrulanmadı.

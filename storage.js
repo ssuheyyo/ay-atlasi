@@ -21,7 +21,7 @@
   // Saat o gün o saat diliminde gerçekten var mı? Yaz saatine geçişte atlanan saat (New York 9 Mart 2025 02.30) haritayı hesaplatmaz;
   // yedekten gelen böyle bir profil sağlam profili ezmesin (Codex 11 Ara tur 4). İki kez yaşanan saat (geri alış) geçerlidir.
   const offAt = (ms, z) => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: z, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }).formatToParts(new Date(ms)).map(x => [x.type, x.value])); return Date.UTC(+p.year, p.month - 1, +p.day, +p.hour % 24, +p.minute, +p.second) - Math.floor(ms / 1000) * 1000; };
-  const realTime = (day, time, z) => { try { const [y, m, d] = day.split('-').map(Number), [h, mi] = time.split(':').map(Number), want = Date.UTC(y, m - 1, d, h, mi); for (let k = -24; k <= 24; k += 6) { const o = offAt(want + k * 36e5, z); if (offAt(want - o, z) === o) return true; } return false; } catch (_) { return true; } };
+  const realTime = (day, time, z) => { try { const [y, m, d] = day.split('-').map(Number), [h, mi, se = 0] = time.split(':').map(Number), want = Date.UTC(y, m - 1, d, h, mi, Math.floor(se || 0)); for (let k = -24; k <= 24; k += 6) { const o = offAt(want + k * 36e5, z); if (offAt(want - o, z) === o) return true; } return false; } catch (_) { return true; } };
   const MUST = {
     daily_card: d => isDay(d.date) && isCard(d.card),
     tarot_reading: d => Array.isArray(d.cards) && d.cards.every(isCard) && (d.date === undefined || isDay(d.date)) && (d.positions === undefined || Array.isArray(d.positions)) && (d.reversed === undefined || (Array.isArray(d.reversed) && d.reversed.every(isCard))),
@@ -249,9 +249,13 @@
       try { gone = JSON.parse(localStorage.getItem(G) || (await Prefs.get({ key: G })).value || '[]'); if (!Array.isArray(gone)) gone = []; } catch (_) { gone = []; }
       const dead = k => gone.some(u => k === `ay-atlasi-v1-user-${u}` || k.startsWith(`ay-atlasi-v1-user-${u}\n`) || k === `ay-atlasi-cihaz-user-${u}`);
       if (gone.length) {
-        for (const k of keys.filter(dead)) { rem.call(localStorage, k); try { await Prefs.remove({ key: k }); } catch (_) {} }
-        let left = ['?']; try { left = (await Prefs.keys()).keys.filter(dead); } catch (_) {}
-        if (!left.length) localStorage.removeItem(G); else if (localStorage.getItem(G) === null) set.call(localStorage, G, JSON.stringify(gone));
+        const localKeys = []; for (let i = 0; i < localStorage.length; i++) localKeys.push(localStorage.key(i));
+        localKeys.filter(k => k && dead(k)).forEach(k => rem.call(localStorage, k)); // WebView'da kalan kopya da (Codex tur 6: kalıcı depoya geri kopyalanıyordu)
+        for (const k of keys.filter(dead)) { try { await Prefs.remove({ key: k }); } catch (_) {} }
+        let left = null; try { left = (await Prefs.keys()).keys.filter(dead); } catch (_) {}
+        // Yalnız kalıntısı süren hesap listede kalır (Codex tur 6: temizlenen hesap da kalıyordu)
+        const still = left ? gone.filter(u => left.some(k => k === `ay-atlasi-v1-user-${u}` || k.startsWith(`ay-atlasi-v1-user-${u}\n`) || k === `ay-atlasi-cihaz-user-${u}`)) : gone;
+        if (!still.length) localStorage.removeItem(G); else localStorage.setItem(G, JSON.stringify(still));
       }
       for (const k of keys) {
         if (!MIRROR.test(k) || dead(k) || localStorage.getItem(k) !== null) continue;
@@ -266,7 +270,9 @@
     } catch (_) {}
   })();
   window.ayStorageReady = restored;
-  window.setAyStorageUser = uid => { const next = keyOf(uid); if (next === activeKey) return; activeKey = next; window.dispatchEvent(new CustomEvent('ay-account-change')); };
+  // Bu hesapla oturum açıldıysa hesap yaşıyor: "silinecek" işareti kalkar, yeni kayıtları açılışta silinmez (Codex 11 Ara tur 6).
+  const revive = uid => { try { const G = 'ay-atlasi-silinen-hesaplar', L = JSON.parse(localStorage.getItem(G) || '[]'); if (Array.isArray(L) && L.includes(uid)) { const r = L.filter(u => u !== uid); r.length ? localStorage.setItem(G, JSON.stringify(r)) : localStorage.removeItem(G); } } catch (_) {} };
+  window.setAyStorageUser = uid => { if (uid) revive(uid); const next = keyOf(uid); if (next === activeKey) return; activeKey = next; window.dispatchEvent(new CustomEvent('ay-account-change')); };
   /* Bildirim planları tek sırada yürür. Beklerken (ör. izin sorusu) hesap değişirse ok() yanlış olur:
    * önceki hesabın planı kurulmaz, sıradaki iş etkin kutuya göre yeniden kurar. */
   let notes = Promise.resolve(), closed = false;

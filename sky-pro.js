@@ -71,7 +71,9 @@
     const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Ay Atlasi//Gok olaylari//TR', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Ay Atlası · Gök olayları'];
     list.forEach(x => { lines.push('BEGIN:VEVENT', `UID:ay-atlasi-${x.type}-${x.body || 'ay'}-${x.type === 'ingress' ? x.sign : 'x'}-${new Date(Math.round((x.ref || x.date) / 6e4) * 6e4).toISOString().slice(0, 10)}@ay-atlasi`, `DTSTAMP:${z(new Date())}`, `DTSTART:${z(x.date)}`, `DTEND:${z(new Date(x.date.getTime() + 3600e3))}`, `SUMMARY:${esc(x.title)}`, `DESCRIPTION:${esc(x.text)}`, 'END:VEVENT'); });
     lines.push('END:VCALENDAR');
-    return lines.join('\r\n');
+    // RFC 5545: 75 bayttan uzun satır katlanır (devamı boşlukla başlar; çok baytlı harf bölünmez), her satır CRLF ile biter (Codex 11 Ara tur 6).
+    const enc = new TextEncoder(), fold = l => { if (enc.encode(l).length <= 75) return l; const out = []; let cur = '', n = 0, lim = 75; for (const ch of l) { const b = enc.encode(ch).length; if (n + b > lim) { out.push(cur); cur = ''; n = 0; lim = 74; } cur += ch; n += b; } out.push(cur); return out.join('\r\n '); };
+    return lines.map(fold).join('\r\n') + '\r\n';
   }
   async function downloadIcs() {
     const text = ics(), name = 'ay-atlasi-gok-olaylari.ics', cap = window.Capacitor;

@@ -39,7 +39,9 @@
     const house = lon => cs ? window.AyAstroEngine.houseIn(lon, cs) : (signIndex(lon) - c.first + 12) % 12 + 1;
     const day = n360(sun.lon - c.asc) > 180;
     const phs = [...new Set((moon.span ? [0, 1] : [-1]).map(i => Math.floor(n360((i < 0 ? moon.lon - sun.lon : moon.span[i] - sun.span[i]) + 22.5) / 45) % 8))];
-    const combust = c.points.slice(2, 7).map(p => { const at = d => d <= 17 / 60 ? 0 : d <= 8.5 ? 1 : d <= 17 ? 2 : 3; if (p.span && at(angleDiff(p.span[0], sun.span[0])) !== at(angleDiff(p.span[1], sun.span[1]))) return null; const d = angleDiff(p.lon, sun.lon); return d <= 17 / 60 ? [p, 'Cazimi', 'Güneş\'in kalbinde: güçlenmiş, kutsanmış sayılır.'] : d <= 8.5 ? [p, 'Yanık (combust)', 'Güneş\'in ışığında görünmez: ifadesi Güneş\'in kimliğiyle karışır.'] : d <= 17 ? [p, 'Işık altında', 'Güneş\'e yakın: biraz gölgede ama yine de etkili.'] : null; }).filter(Boolean);
+    const combust = c.points.slice(2, 7).map(p => { const at = d => d <= 17 / 60 ? 0 : d <= 8.5 ? 1 : d <= 17 ? 2 : 3; if (p.span && at(angleDiff(p.span[0], sun.span[0])) !== at(angleDiff(p.span[1], sun.span[1]))) return null;
+      // Saat bilinmiyorsa yalnız iki uç değil gün boyu (saatlik örnekler) aynı sınıfta kalmalı; arada kavuşum olduysa Cazimi de olasıdır (Codex 11 Ara tur 6: 28.02.2024 Merkür)
+      if (p.samples && sun.samples) { const ds = p.samples.map((x, i) => ((x - sun.samples[i]) % 360 + 540) % 360 - 180), k = new Set(ds.map(v => at(Math.abs(v)))); for (let i = 1; i < ds.length; i++) if (Math.sign(ds[i]) !== Math.sign(ds[i - 1]) && Math.abs(ds[i] - ds[i - 1]) < 90) k.add(0); if (k.size > 1) return null; } const d = angleDiff(p.lon, sun.lon); return d <= 17 / 60 ? [p, 'Cazimi', 'Güneş\'in kalbinde: güçlenmiş, kutsanmış sayılır.'] : d <= 8.5 ? [p, 'Yanık (combust)', 'Güneş\'in ışığında görünmez: ifadesi Güneş\'in kimliğiyle karışır.'] : d <= 17 ? [p, 'Işık altında', 'Güneş\'e yakın: biraz gölgede ama yine de etkili.'] : null; }).filter(Boolean);
     const recept = [];
     const P7 = c.points.slice(0, 10);
     for (let i = 0; i < P7.length; i++) for (let j = i + 1; j < P7.length; j++) {
