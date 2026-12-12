@@ -62,11 +62,12 @@
     // Geniş aralık UTC gününe ve zodyağa göre önbelleklenir; gösterilecek kısım her çağrıda süzülür.
     // since: listenin başı (verilmezse bugün). Burç yorumlarının "Bu ay"ı ay başından ister; hesap bu yüzden 32 gün geriden başlar (Codex tur 4).
     const now = Date.now(), base = Math.floor(now / DAY) * DAY, key = `${base}:${!!window.AyZodiac?.sidereal()}`;
-    // Liste yerel takvim gününe bağlı: bugünün 00.00'ından gelecek yıl aynı tarihin sonuna dek (29 Şubat → 28 Şubat).
-    // Eskiden son "şu an + 365 gün"dü; aynı gün 00.05'te ve 23.59'da son günün olayları farklı çıkıyordu (Codex takvim testi).
+    // "Önümüzdeki 12 ay" = bugünün yerel 00.00'ı (dahil) → gelecek yıl aynı takvim gününün yerel 00.00'ı (hariç); yıldönümü günü listede yok.
+    // Eskiden son "şu an + 365 gün"dü (aynı gün 00.05 ve 23.59 farklı liste), sonra yıldönümü günü dahildi; tek kural budur (GPT takvim testi, 12 Ara).
+    // 29 Şubat → gelecek yıl 1 Mart 00.00 (28 Şubat dahil, 12 ay eksiksiz). Var olmayan gün ya da gece yarısı (Samoa 30 Ara 2011, gece yarısı
+    // yaz saati geçişi) Date ile ilk var olan ana kayar: Samoa'da 31 Ara 00.00, Santiago'da 01.00.
     const d0 = new Date(now); d0.setHours(0, 0, 0, 0);
-    const last = new Date(d0.getFullYear() + 1, d0.getMonth(), d0.getDate()); if (last.getMonth() !== d0.getMonth()) last.setDate(0); // yalnız 29 Şubat taşması; Samoa'nın atlanan günü (30 Ara 2011) 31'ine kalır (Codex)
-    const from = Number.isFinite(since) ? since : d0.getTime(), to = new Date(last.getFullYear(), last.getMonth(), last.getDate() + 1).getTime();
+    const from = Number.isFinite(since) ? since : d0.getTime(), to = new Date(d0.getFullYear() + 1, d0.getMonth(), d0.getDate()).getTime();
     const visible = all => all.filter(x => x.date >= from && x.date < to);
     if (cache?.key === key) return visible(cache.list);
     const A = window.Astronomy, start = new Date(base - 32 * DAY), end = new Date(base + 369 * DAY), list = [];

@@ -792,3 +792,8 @@ Codex, 20. tur düzeltmelerinin çoğunu kapalı buldu; 4 kısmen kalan bulgu ge
 - Klavye odağı: yeniden çizimde odak yalnız aynı metinli düğmeye geri veriliyor; aynı sıradaki başka şehir sonucuna kaymıyor.
 - Takımyıldızım: dar ekranda büyütülen dokunma alanı artık CSS'ten değil koddan geliyor; komşu yıldızın ortasını örtmüyor.
 Testler: 608/608. Telefonda (özellikle iOS 15 cihazında) ve gerçek hesapla doğrulanmadı.
+
+## 12 Aralık öğleden sonra — Gök Olayları 12 ay sınırı
+- Tek kural: bugün yerel 00.00 dahil, gelecek yıl aynı günün yerel 00.00'ı hariç (yıldönümü günü artık listede değil). 29 Şubat → 1 Mart 00.00 (28 Şubat dahil). Samoa'nın atlanan günü 31 Aralık 00.00'a, gece yarısı atlanan yaz saati günü ilk var olan ana kayar.
+- Testler: dogruluk E8 yeni kurala göre (4 Şubat 2025 Venüs geçişi örneği dahil), yeni E8b (29 Şubat, Santiago, Samoa); puruz son-gün testi uyarlandı. Eski kodda E8/E8b kırmızı.
+- İlgili dosyalar: dogruluk 33, saatsiz 46, hesap 132, kapanis 29, puruz 166 — 406/406. Tam takım çalıştırılmadı. Telefonda ve gerçek hesapla doğrulanmadı.
