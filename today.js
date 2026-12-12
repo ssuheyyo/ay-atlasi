@@ -86,13 +86,15 @@
     // Panel eski günü gösterirken (gece yarısı geçti, kaydedilmemiş not çizimi bekletiyor) dokunulursa yeni güne kayıt yazılmaz; panel yerinde yenilenir (Codex).
     const day = b.closest('.mood-row')?.dataset.day;
     if (day && day !== today()) { const old = b.closest('.today-panel'), d = document.createElement('div'); d.innerHTML = panelHtml = panel(); const had = b === document.activeElement; if (old && d.firstElementChild) old.replaceWith(d.firstElementChild); if (had) document.querySelector(`#content .mood-row [data-mood="${CSS.escape(b.dataset.mood)}"]`)?.focus({ preventScroll: true }); toast('Gün değişti; bugünün ruh hâlini seç.'); return; }
-    const k = b.dataset.mood, id = `mood-${today()}`;
+    const k = b.dataset.mood, day0 = today(), id = `mood-${day0}`;
     // Ekrandaki seçim bayat olabilir (başka sekmede değişti, yenileme açık not yüzünden bekliyor): karar depodaki güncel hâle göre verilir.
     // Gösterilen ile depodaki ayrışıyorsa hiçbir şey silinmez/yazılmaz, panel güncellenir (Codex 12 Ara tur 10).
     let cur = moodToday();
     try { const got = (await window.localApi('items')).items.find(x => x.id === id && !x.deleted) || null; if ((got?.data.mood || null) !== (cur?.data.mood || null)) { state.items = state.items.filter(x => x.id !== id).concat(got ? [got] : []); const old = b.closest('.today-panel'), d = document.createElement('div'); d.innerHTML = panelHtml = panel(); if (old && d.firstElementChild) old.replaceWith(d.firstElementChild); toast('Bugünün ruh hâli başka bir yerde değişmiş; güncel hâli gösteriliyor.'); return; } cur = got; } catch (_) {}
+    // Depo okunurken gece yarısı geçtiyse seçim yeni güne yazılmaz; panel yeni günle yenilenir (Codex 12 Ara tur 11)
+    if (today() !== day0) { const old = b.closest('.today-panel'), d = document.createElement('div'); d.innerHTML = panelHtml = panel(); if (old?.isConnected && d.firstElementChild) old.replaceWith(d.firstElementChild); toast('Gün değişti; bugünün ruh hâlini seç.'); return; }
     if (cur?.data.mood === k) { await remove(cur.id); return; }
-    await save('mood', { date: today(), mood: k }, `mood-${today()}`);
+    await save('mood', { date: day0, mood: k }, id);
     const m = MOODS.find(x => x[0] === k);
     toast(`${m[1]} ${m[2]} olarak not ettim.`);
   });

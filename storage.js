@@ -395,6 +395,7 @@
     }
     if (path === 'delete') {
       const item = db.items.find(x => x.id === body?.id);
+      if (item?.deleted) return { ok: true }; // zaten silinmiş (ör. iki sekmede birden "Sil"): silme izi boşaltılmaz, eski not dirilmez (Codex 12 Ara tur 11)
       if (item) { const vec = NOTED.includes(item.kind) && !item.deleted ? recVec(item) : null; item.deleted = true; item.data = vec ? { iz: { '~': union(vec, [[deviceOf(activeKey), Math.max(Date.now(), last(vec) + 1)]]) } } : {}; /* silinen metin ne burada ne bulutta kalsın; yalnız silme izi (kim neyi görüp sildi) */ item.updated = Math.max(Date.now() / 1000, (item.updated || 0) + 0.001); /* saati ileri cihazın kaydı da silinsin, geri gelmesin */ write(db); changed({ type: 'item', item }); }
       return { ok: true };
     }

@@ -9,7 +9,7 @@
   const e = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const DAY = 864e5;
   const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  const nice = s => new Date(s + 'T12:00:00').toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
+  const nice = s => new Date(s + 'T12:00:00Z').toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }); // yerel öğlen bazı saat dilimlerinde yoktur (Samoa 30.12.2011): tarih kaymasın
   const letters = () => (typeof state !== 'undefined' ? state.items.filter(x => x.kind === 'future_letter' && !x.deleted && /^\d{4}-\d{2}-\d{2}$/.test(x.data?.openOn)) : []).sort((a, b) => a.data.openOn.localeCompare(b.data.openOn));
   // Sayılar takvim ayı: 31 Ocak'tan "1 ay" 28 Şubat'tır (eskiden 30 gün eklenip 2 Mart çıkıyordu; dot). Ayın son günü yoksa son günü alınır.
   const PRESETS = [['1 ay', 1], ['3 ay', 3], ['6 ay', 6], ['1 yıl', 12], ['Doğum günüm', 'bday'], ['Yeni yılda', 'ny']];

@@ -94,7 +94,7 @@
     const s4 = card ? `Günün kartı ${card.name}${m ? `: ${m.oz.charAt(0).toLocaleLowerCase('tr-TR') + m.oz.slice(1)}` : '.'}` : '';
     const q = m ? m.soru : P[2];
     return `<div class="card pad letter-card">
-<div class="letter-head"><span class="ay-seal"></span><div><div class="eyebrow">GÖKYÜZÜNÜN MEKTUBU</div><small class="hint">${new Date(L.day + 'T12:00:00').toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' })}</small></div></div>
+<div class="letter-head"><span class="ay-seal"></span><div><div class="eyebrow">GÖKYÜZÜNÜN MEKTUBU</div><small class="hint">${new Date(L.day + 'T12:00:00Z').toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })}</small></div></div>
 <div class="letter-body">
 <p class="letter-salute">Sevgili ${e(name || 'yıldız yolcusu')},</p>
 <p>${GREET[v % GREET.length] === 'Günaydın,' ? 'Günaydın. ' : ''}${e(P[0])} ${e(P[1])}</p>

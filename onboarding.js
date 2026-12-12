@@ -101,7 +101,8 @@ ${isNative ? `<label class="motion-setting"><input id="obRemind" type="checkbox"
         step = 3; remindOn = state.settings.onboard_remind !== false; open(); return;
       }
       // Daha önce kayıt tutmuş biriyse (eski kullanıcı) turu gösterme, sadece işaretle.
-      if (state.items.some(x => !x.deleted && ['daily_card', 'tarot_reading', 'birth_profile'].includes(x.kind))) { window.localApi('settings', { onboarded: true }).then(r => { state.settings = r.settings; }); return; }
+      // Uygulamanın kendi ürettiği Gökyüzünün Mektubu dışındaki her kayıt sayılır (yalnız rüya ya da Ay Defteri tutan da eski kullanıcıdır, Codex 12 Ara tur 11).
+      if (state.items.some(x => !x.deleted && x.kind && x.kind !== 'sky_letter')) { window.localApi('settings', { onboarded: true }).then(r => { state.settings = r.settings; }); return; }
       open();
     } catch (_) {}
   }

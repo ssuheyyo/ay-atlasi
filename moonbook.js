@@ -92,13 +92,14 @@
     if (seenCycle !== cur.id) { if (seenCycle && !viewCycle) openPhase = null; seenCycle = cur.id; }
     const seen = viewCycle ? cycleOf(viewCycle) : null;
     if (!seen) viewCycle = null;
-    const cycle = !seen ? cur : Math.abs(seen.start - cur.start) < DAY ? cur : Object.assign(seen, { current: 3, progress: 1 });
-    const isPast = cycle !== cur, inArchive = !!viewCycle;
+    // Arşivdeki döngü henüz başlamamışsa (cihaz saati geri alındı) tamamlanmış sayılmaz: evreleri kilitli kalır (Codex 12 Ara tur 11)
+    const cycle = !seen ? cur : Math.abs(seen.start - cur.start) < DAY ? cur : Object.assign(seen, seen.start > now ? { current: -1, progress: 0 } : { current: 3, progress: 1 });
+    const ahead = cycle !== cur && cycle.current < 0, isPast = cycle !== cur && !ahead, inArchive = !!viewCycle;
     const curEntry = entryOf(cur), curId = curEntry?.id || cur.id;
     const entry = inArchive ? entryFor(viewCycle) : curEntry;
     const entryId = inArchive ? viewCycle : curId;
     const data = entry?.data || {};
-    const active = openPhase !== null && openPhase <= cycle.current ? openPhase : cycle.current;
+    const active = openPhase !== null && openPhase <= cycle.current ? openPhase : Math.max(0, cycle.current);
     { const t = [...cur.times, cur.end].map(Number).find(x => x > now); if (t) window.AyLive?.(t); } // sıradaki evre başlayınca sayfa açılır (canlı ekran)
 
     const markers = PHASES.map((p, i) => {
@@ -113,10 +114,10 @@
 <div class="eyebrow">${p.name.toLocaleUpperCase('tr-TR')} · ${p.title.toLocaleUpperCase('tr-TR')}</div>
 <h2 class="card-title">${p.glyph} ${p.title}</h2>
 <p class="mb-lead"><em>${p.lead}</em> <span class="hint">${niceTime(cycle.times[active])}</span></p>
-<form id="mbForm" data-mb-key="${p.key}" data-mb-id="${e(entryId)}">
+${ahead ? '<p class="hint">Bu döngü henüz başlamadı; sayfalarını evre zamanı gelince yazabilirsin.</p>' : `<form id="mbForm" data-mb-key="${p.key}" data-mb-id="${e(entryId)}">
 ${p.qs.map(([k, q]) => `<div class="form-field"><label for="mb-${k}">${e(q)}</label><textarea id="mb-${k}" name="${k}" rows="3" maxlength="1500">${e(answers[k] || '')}</textarea></div>`).join('')}
 <button class="primary-btn" type="submit">▣ ${p.name} sayfasını kaydet</button>
-</form></div>`;
+</form>`}</div>`;
 
     // Döngü içindeki günün kartları ve okumalar
     const inCycle = x => belongs(x, cycle);
@@ -128,7 +129,7 @@ ${p.qs.map(([k, q]) => `<div class="form-field"><label for="mb-${k}">${e(q)}</la
 
     const summary = `<div class="card pad mb-summary">
 <div class="eyebrow">AYIN HASADI</div>${filled === 4 ? '<div class="mb-crest"><span class="ay-seal big"></span><b>Ay Mührü</b><small>Dört evrenin hepsini yazdın.</small></div>' : ''}
-<h2 class="card-title">${isPast ? 'Tamamlanan döngü' : cycle.current === 3 ? 'Döngü kapanıyor' : 'Bu döngü şimdiye kadar'}</h2>
+<h2 class="card-title">${isPast ? 'Tamamlanan döngü' : ahead ? 'Henüz başlamamış döngü' : cycle.current === 3 ? 'Döngü kapanıyor' : 'Bu döngü şimdiye kadar'}</h2>
 ${intention ? `<p class="mb-intention">“${e(intention)}”</p>` : '<p class="hint">Henüz bir niyet yazılmadı. Yeni Ay sayfasından başlayabilirsin.</p>'}
 <div class="mb-stats"><span><b>${filled}</b>/4 evre</span><span><b>${dailies.length}</b> günün kartı</span><span><b>${notes}</b> not</span><span><b>${readings.length}</b> okuma</span></div>
 ${dailies.length ? `<div class="mb-cards">${dailies.map(x => { const c = deck.find(y => y.id === x.data.card); return c ? `<button class="mb-card" data-open-card="${e(c.id)}" title="${e(nice(new Date(x.data.date + 'T12:00:00')))} · ${e(c.name)}"><img src="${e(c.image)}" alt="${e(c.name)}" loading="lazy"></button>` : ''; }).join('')}</div>` : ''}
@@ -143,11 +144,11 @@ ${['full', 'last'].map(k => { const ph = PHASES.find(x => x.key === k); const v 
     const days = Math.max(0, Math.round((new Date(cycle.end).setHours(0, 0, 0, 0) - new Date(now).setHours(0, 0, 0, 0)) / DAY));
     return `${header('29,5 GÜNLÜK YOLCULUK', 'Ay Defteri ☾', 'Ay değişirken, senin hikâyen de şekillenir. Evre zamanları gerçek gökyüzüne göre hesaplanır; kaçırdığın evreyi sonradan da yazabilirsin.')}
 <div class="card pad mb-cycle">
-<div class="mb-head"><div><div class="eyebrow">${isPast ? 'GEÇMİŞ DÖNGÜ' : 'ŞU ANKİ DÖNGÜ'}</div><h2>${nice(cycle.start)} – ${nice(cycle.end)}</h2>${isPast ? '' : `<p class="hint">Bir sonraki yeni aya ${days} gün</p>`}</div>
+<div class="mb-head"><div><div class="eyebrow">${isPast ? 'GEÇMİŞ DÖNGÜ' : ahead ? 'GELECEK DÖNGÜ' : 'ŞU ANKİ DÖNGÜ'}</div><h2>${nice(cycle.start)} – ${nice(cycle.end)}</h2>${isPast || ahead ? '' : `<p class="hint">Bir sonraki yeni aya ${days} gün</p>`}</div>
 <div class="mb-moon" style="--p:${cycle.progress}"><span></span></div></div>
 <div class="mb-track"><div class="mb-progress" style="width:${Math.round(cycle.progress * 100)}%"></div></div>
 <div class="mb-markers">${markers}</div>
-${isPast || !window.Capacitor?.isNativePlatform?.() ? '' : '<label class="motion-setting mb-remind"><input id="mbRemind" type="checkbox" ' + (state.settings.moon_reminders ? 'checked' : '') + '> Ay evrelerinde bana hatırlat</label>'}
+${isPast || ahead || !window.Capacitor?.isNativePlatform?.() ? '' : '<label class="motion-setting mb-remind"><input id="mbRemind" type="checkbox" ' + (state.settings.moon_reminders ? 'checked' : '') + '> Ay evrelerinde bana hatırlat</label>'}
 </div>
 <div class="mb-grid">${phaseCard}${summary}</div>${archive}`;
   }

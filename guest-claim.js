@@ -80,6 +80,12 @@
         for (let i = 0; i < 3 && !ok; i++) { try { await Prefs.set({ key: CLAIMS, value: JSON.stringify(map) }); const v = JSON.parse((await Prefs.get({ key: CLAIMS })).value || '{}'); ok = add.every(x => v[x.id] === uid); } catch (_) {} }
         if (!ok) { undo(); try { await Prefs.set({ key: CLAIMS, value: localStorage.getItem(CLAIMS) || '{}' }); } catch (_) {} throw Error('Aktarım bilgisi telefonun deposuna yazılamadı; aktarım yapılmadı. Biraz sonra yeniden dene.'); }
       }
+      // Beklerken (ör. telefon deposu yavaşken) misafir verileri Ayarlar'dan silindiyse aktarım yapılmaz (Codex 12 Ara tur 11)
+      const live = new Set(guest().map(x => x.id));
+      if (!add.every(x => live.has(x.id))) {
+        undo(); if (cap?.isNativePlatform?.()) { try { await cap.registerPlugin('Preferences').remove({ key: CLAIMS }); } catch (_) {} }
+        throw Error('Misafir kayıtları bu arada bu cihazdan silindi; aktarım yapılmadı.');
+      }
       try { await box('import', { format: 'ay-atlasi-1', items: add }); }
       catch (error) { undo(); throw error; }
       unpend();
@@ -132,7 +138,9 @@
     if (window.ayStorageUser?.()) return; // hesap açık: ekranda misafir yok, yenilemeye gerek yok (kalıntı yine de temizlendi)
     leave();
   }
-  async function wipe() {
+  // Silme, süren bir aktarımın bitmesini bekler (aynı kilit): yarım aktarımın sahipliği silmeden sonra yazılmaz (Codex 12 Ara tur 11)
+  function wipe() { const L = globalThis.navigator?.locks; return L?.request ? L.request('ay-guest-claim', wipeNow) : wipeNow(); }
+  async function wipeNow() {
     await window.ayStorageReady; // telefonun kalıcı deposundan geri yükleme bitmiş olsun
     const here = !window.ayStorageUser?.(); // ekranda misafir kutusu açık mı
     if (here) await window.AyNotes?.clear(); // misafirin planlanmış ve gelmiş kişisel bildirimleri de gitsin

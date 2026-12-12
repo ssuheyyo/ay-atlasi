@@ -227,10 +227,16 @@ ${signPair(pairA, pairB)}`;
       // Form açıkken kişi başka cihazda/sekmede değiştiyse: kullanıcının bu formda değiştirmediği alan grupları son kayıttan alınır,
       // eşitlemeyle gelen düzeltme (ör. doğum tarihi) eski form değeriyle geri alınmaz (Codex 12 Ara tur 10).
       const now = was && people().find(x => x.id === was);
-      if (now && editBase && (now.updated || 0) !== editSeen) {
+      if (now && editBase) {
+        const moved = (now.updated || 0) !== editSeen;
         const G = [['name'], ['rel'], ['date'], ['time', 'unknownTime', 'fold'], ['city', 'latitude', 'longitude', 'timezone', 'unknownPlace', 'placeOk']], same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
         let took = false;
-        for (const g of G) if (g.every(k => same(picked2[k], editBase[k])) && !g.every(k => same(now.data[k], editBase[k]))) { g.forEach(k => { if (now.data[k] === undefined) delete picked2[k]; else picked2[k] = now.data[k]; }); took = true; }
+        // Formun üretmediği alanlar (ör. "doğum yeri doğru" onayı) kullanıcı değiştirmiş sayılmaz; değişmeyen grupta korunur (Codex 12 Ara tur 11)
+        for (const g of G) {
+          if (!g.filter(k => k in picked2).every(k => same(picked2[k], editBase[k]))) continue;
+          if (moved && !g.every(k => same(now.data[k], editBase[k]))) { g.forEach(k => { if (now.data[k] === undefined) delete picked2[k]; else picked2[k] = now.data[k]; }); took = true; }
+          else g.forEach(k => { if (!(k in picked2) && editBase[k] !== undefined) picked2[k] = editBase[k]; });
+        }
         if (took) { try { buildChart(picked2); } catch (err) { toast('Doğum bilgileri hesaplanamadı: ' + err.message); return; } }
       }
       try { item = await save('person', picked2, was || undefined, undefined, was ? editSeen : undefined); }

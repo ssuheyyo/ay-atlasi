@@ -130,6 +130,15 @@
   // görseli (ör. sorulu okuma) yeni hesabın ekranında paylaşılmaz, indirilmez (Codex).
   const who = () => window.ayStorageUser?.() || '';
   const settled = []; // telefonda paylaşımı sonuçlanmış eski görsellerin geçici klasörleri (süren paylaşımın dosyası silinmez)
+  // Uygulama kapanıp açılınca bellekteki liste kaybolur: önbellekteki eski "gorsel-" klasörleri de diskten bulunup silinir
+  // (sorulu okumanın görseli telefonda kalmasın, Codex 12 Ara tur 11). Diski okuyamazsa bu oturumun listesiyle yetinilir.
+  const live = new Set();
+  async function sweep(Filesystem) {
+    let old = settled.splice(0);
+    try { const { files } = await Filesystem.readdir({ path: '', directory: 'CACHE' }); if (Array.isArray(files)) old = [...new Set([...old, ...files.map(f => typeof f === 'string' ? f : f?.name).filter(n => /^gorsel-/.test(n || ''))])]; } catch {}
+    for (const dir of old) if (!live.has(dir)) try { await Filesystem.rmdir({ path: dir, directory: 'CACHE', recursive: true }); } catch {}
+  }
+  if (isNative) setTimeout(() => { try { sweep(cap.registerPlugin('Filesystem')).catch(() => {}); } catch {} }, 8000);
   async function deliver(blob, name, owner) {
     const stale = () => owner !== undefined && (who() !== owner || document.body.inert); // hesap değişti ya da çıkış başladı
     if (stale()) return;
@@ -139,9 +148,9 @@
       const b64 = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(String(fr.result).split(',')[1]); fr.readAsDataURL(blob); });
       // Her görsel kendi geçici klasörüne: aynı adlı önceki görselin (başka hesabın sorulu okuması olabilir) paylaşım adresine yazılmaz; öncekisi silinir (yedekteki gibi, Codex 11 Ara).
       const dir = `gorsel-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
-      for (const old of settled.splice(0)) try { await Filesystem.rmdir({ path: old, directory: 'CACHE', recursive: true }); } catch {}
+      live.add(dir); await sweep(Filesystem);
       const { uri } = await Filesystem.writeFile({ path: `${dir}/${name}`, data: b64, directory: 'CACHE', recursive: true });
-      try { if (!stale()) await Share.share({ files: [uri], dialogTitle: 'Görseli paylaş' }); } finally { settled.push(dir); }
+      try { if (!stale()) await Share.share({ files: [uri], dialogTitle: 'Görseli paylaş' }); } finally { live.delete(dir); settled.push(dir); }
       return;
     }
     if (navigator.canShare?.({ files: [file] })) {

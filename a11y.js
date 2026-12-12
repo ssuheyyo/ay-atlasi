@@ -67,7 +67,7 @@
   function label() {
     document.querySelectorAll('.mood-btn:not([aria-label])').forEach(b => b.setAttribute('aria-label', 'Ruh hâli: ' + (b.querySelector('small')?.textContent || '')));
     document.querySelectorAll('.hs-sign:not([aria-label])').forEach(b => b.setAttribute('aria-label', (b.querySelector('small')?.textContent || '') + ' burcu'));
-    document.querySelectorAll('.cal-cell[data-cal-day]:not([aria-label])').forEach(b => b.setAttribute('aria-label', new Date(b.dataset.calDay + 'T12:00:00').toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })));
+    document.querySelectorAll('.cal-cell[data-cal-day]:not([aria-label])').forEach(b => b.setAttribute('aria-label', new Date(b.dataset.calDay + 'T12:00:00Z').toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', timeZone: 'UTC' })));
   }
   if (typeof render === 'function') { const base = render; render = function () { const out = base.apply(this, arguments); label(); return out; }; }
 })();

@@ -639,3 +639,16 @@ Codex tur 9 düzeltmelerinden 7'sini kapalı, 3'ünü kısmen buldu ve 7 yeni bu
 - Geleceğe mektup: bildirim izni sonradan verilince alarm kuruluyor.
 - Takvimim: saat önceki aya dönünce başka aya ait gün ayrıntısı açık kalmıyor. Burç "Bu hafta" Samoa'da aynı günü iki kez göstermiyor. Kilitli düğmeye odak, kilit kalkınca dönüyor.
 Testler: 505/505. Telefonda ve gerçek hesapla doğrulanmadı.
+
+## 12 Aralık, tur 21–22 (Codex yeniden test → Claude düzeltme)
+Codex tur 10 düzeltmelerinden 6'sını kapalı, 4'ünü kısmen buldu ve 6 yeni bulgu getirdi. Hepsi düzeltildi:
+- Misafir aktarımı: aktarım sürerken misafir verileri silinirse kayıt hesaba aktarılmıyor.
+- İlişkilerim: "doğum yeri doğru" onayı ve başka cihazda değişen doğum yeri, yalnız adı değiştirip kaydedince geri alınmıyor.
+- Çıkış: Google ve oturum kapatma istekleri ikisi birden takılsa da çıkış en çok ~6 saniye.
+- Ruh hâli: seçim sırasında gece yarısı geçerse yeni güne kayıt yazılmıyor.
+- Silme: aynı okuma iki sekmede silinince silme izi boşalmıyor, eski not dirilmiyor.
+- Paylaşım görselleri: uygulama kapanıp açılınca eski geçici görseller de telefondan siliniyor.
+- Düş Defteri: tarih bazı saat dilimlerinde bir gün kaymıyor (mektup ve takvim etiketlerinde de); uzun rüya listesinde semboller her çizimde yeniden taranmıyor.
+- Ay Defteri: henüz başlamamış döngü "tamamlandı" görünmüyor, evre formu açılmıyor.
+- Karşılama turu: yalnız rüya kaydı olan eski kullanıcıya açılmıyor.
+Testler: 514/514. Telefonda ve gerçek hesapla doğrulanmadı.
