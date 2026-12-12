@@ -740,3 +740,16 @@ Codex, 16. tur düzeltmelerinden 4'ünü kapalı, 5'ini kısmen buldu ve 5 yeni 
 - Burç yorumları: "Sana özel" sekmesindeyken başka burç seçilince o burcun genel yorumu açılıyor.
 - Akademi: rehber açılınca klavye odağı başlığa, geri dönünce açan düğmeye gidiyor.
 Testler: 577/577. Telefonda ve gerçek hesapla doğrulanmadı.
+
+## 12 Aralık, tur 35–36 (Codex yeniden test → Claude düzeltme)
+Codex, 17. tur düzeltmelerinden 6'sını kapalı, 4'ünü kısmen buldu; toplam 10 bulgu. 9'u düzeltildi:
+- Gizlilik: hesap değişince misafirin açık karşılama turu (yazılan ad dahil) ve açık kart detayı kapanıyor; misafirin adı yeni hesaba yazılmıyor.
+- Hesap silme: telefondaki kopya silinemez ve liste de kalıcı yazılamazsa hesaba özel silme işareti korunuyor; sonraki açılış silinen hesabın kopyasını yüklemiyor.
+- Yedek: eski yedekteki başka türden bir silme izi, aynı kimlikli canlı kaydı silmiyor (çakışma sayılıyor).
+- Ruh hâli: iki sekmede, kaldırma sürerken diğer sekmede yapılan yeni seçim silinmiyor.
+- İlişkilerim: düzenleme sırasında eşitlemeyle birleşen tarih ve saat, iki kez yaşanan bir saate düşerse "Hangi saat?" yeniden soruluyor.
+- Gelecek Mektubu: bir kez açılmış mektup, saat dilimi değişip yerel gün geriye düşse de okunuyor.
+- Kurtarılan not: Ay Defteri döngüsü, Ay Defteri'ndeki gibi yerel başlangıç gününe göre gösteriliyor.
+- Düş Defteri: görünüşü aynı, Unicode biçimi farklı Türkçe etiketler tek filtre oluyor. "Topu bana at!" At sembolü sayılmıyor, "atın üzerinde" sayılıyor.
+Bilinçli olarak bırakılan: Zaman Atlası, orb sınırını yaklaşık 0,00001° aşan birkaç saatlik çıkışları tek aralık gösteriyor (günlük tarama). Görünür bir fark yaratmıyor; düzeltmek tarama motorunu değiştirmeyi gerektirir.
+Testler: 586/586. Telefonda ve gerçek hesapla doğrulanmadı.

@@ -1,7 +1,7 @@
 /* Ay Atlası: keşif, kişiselleştirme ve ek astroloji araçları. */
 const featureState={libraryGroup:'Tümü',libraryQuery:'',libraryCard:null,compare:null,compareCityResults:[],authMode:'login'};
 /* Uyum Haritası'ndaki ikinci kişi yalnız bu oturumun ve bu kutunun: hesap değişince (misafir → hesap, hesap → hesap) unutulur (Codex 12 Ara tur 15) */
-window.addEventListener?.('ay-account-change',()=>{featureState.compare=null;featureState.compareCityResults=[]});
+window.addEventListener?.('ay-account-change',()=>{featureState.compare=null;featureState.compareCityResults=[];featureState.libraryCard=null/* açık kart detayı (önceki hesabın okuma sayısıyla) kapanır (Codex 12 Ara tur 18) */});
 const namesOfGroups=['Tümü','Büyük Arkana',...suitData.map(x=>x[0])];
 function renderLibrary(){
  const pool=deck.filter(c=>featureState.libraryGroup==='Tümü'||c.group===featureState.libraryGroup),cards=window.AySearch?AySearch.cards(featureState.libraryQuery,pool):pool;

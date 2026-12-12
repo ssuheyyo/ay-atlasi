@@ -93,7 +93,12 @@
     try { const got = (await window.localApi('items')).items.find(x => x.id === id && !x.deleted) || null; if ((got?.data.mood || null) !== (cur?.data.mood || null)) { state.items = state.items.filter(x => x.id !== id).concat(got ? [got] : []); const old = b.closest('.today-panel'), d = document.createElement('div'); d.innerHTML = panelHtml = panel(); if (old && d.firstElementChild) old.replaceWith(d.firstElementChild); toast('Bugünün ruh hâli başka bir yerde değişmiş; güncel hâli gösteriliyor.'); return; } cur = got; } catch (_) {}
     // Depo okunurken gece yarısı geçtiyse seçim yeni güne yazılmaz; panel yeni günle yenilenir (Codex 12 Ara tur 11)
     if (today() !== day0) { const old = b.closest('.today-panel'), d = document.createElement('div'); d.innerHTML = panelHtml = panel(); if (old?.isConnected && d.firstElementChild) old.replaceWith(d.firstElementChild); toast('Gün değişti; bugünün ruh hâlini seç.'); return; }
-    if (cur?.data.mood === k) { await remove(cur.id); return; }
+    if (cur?.data.mood === k) {
+      // Okuma ile silme arasında başka sekmede yeni seçim yazıldıysa o silinmez; panel güncel hâli gösterir (Codex 12 Ara tur 18)
+      const r = await window.localApi('delete', { id: cur.id, was: cur.updated || 0 });
+      if (r?.stale) { const got = (await window.localApi('items')).items.find(x => x.id === id && !x.deleted) || null; state.items = state.items.filter(x => x.id !== id).concat(got ? [got] : []); render(); toast('Bugünün ruh hâli başka bir yerde değişmiş; güncel hâli gösteriliyor.'); return; }
+      state.items = state.items.filter(x => x.id !== cur.id); render(); return;
+    }
     await save('mood', { date: day0, mood: k }, id);
     const m = MOODS.find(x => x[0] === k);
     toast(`${m[1]} ${m[2]} olarak not ettim.`);

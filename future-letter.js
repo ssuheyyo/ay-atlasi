@@ -58,7 +58,8 @@
 
   function renderFutureLetter() {
     const list = letters(), td = today();
-    const ready = list.filter(x => x.data.openOn <= td), sealed = list.filter(x => x.data.openOn > td);
+    // Bir kez açılmış mektup (opened) saat dilimi değişince yeniden mühürlenmez (Codex 12 Ara tur 18)
+    const isReady = x => !!x.data.opened || x.data.openOn <= td, ready = list.filter(isReady), sealed = list.filter(x => !isReady(x));
     const r = reading && ready.find(x => x.id === reading); // mühürlü mektup hiçbir yoldan açılmaz
     return `${header('ZAMANDA BİR MEKTUP', 'Kendime Mektup ✉', 'Bugünkü sana, gelecekteki sana bir mektup yaz. Seçtiğin gün gelene kadar mühürlü kalır.')}
 ${r ? `<div class="card pad letter-card fl-read"><div class="eyebrow">${e(nice(r.data.written))} TARİHİNDEN · ${e(r.data.stamp || '')}</div><h2 class="card-title">${e(r.data.title || 'Kendime')}</h2><div class="fl-body">${e(r.data.body).replace(/\n/g, '<br>')}</div><p class="letter-sign">Geçmişteki sen ☾</p><div class="ob-choice"><button class="soft-btn" data-fl-close>Kapat</button><button class="link-btn" data-fl-del="${e(r.id)}">Mektubu sil</button></div></div>` : ''}
@@ -77,7 +78,7 @@ ${ready.length ? `<div class="card pad"><h2 class="card-title">✉ Açılmaya ha
   async function opened(id) {
     let it = letters().find(x => x.id === id);
     try { const got = (await window.localApi('items')).items.find(x => x.id === id && !x.deleted) || null; const i = state.items.findIndex(x => x.id === id); if (got) { if (i < 0) state.items.push(got); else state.items[i] = got; } else if (i >= 0) state.items.splice(i, 1); it = got; } catch (_) {}
-    if (!it || it.data.openOn > today()) return false;
+    if (!it || (!it.data.opened && it.data.openOn > today())) return false;
     // Açılış işareti ancak kayıt okunduğu hâldeyse yazılır (was): okuma ile yazma arasında başka sekme/eşitleme mektubu
     // değiştirdiyse eski metin geri yazılmaz, zarf güncel hâliyle yeniden değerlendirilir (Codex 12 Ara tur 15)
     if (!it.data.opened) try {

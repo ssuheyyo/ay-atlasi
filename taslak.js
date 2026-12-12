@@ -199,7 +199,10 @@
     // Birden çok saklanan not varsa "Sonraki" ile sırayla gezilir: ilkini silmeden ikinciye ulaşılabilsin (Codex 12 Ara tur 14)
     const n = kept.list.length, at = n ? ((kept.at || 0) % n + n) % n : 0, r = kept.list[at], card = state.view === 'home' && document.querySelector('.daily-card');
     if (!r || !card || !Array.isArray(r.fields)) return;
-    const k = kept.box, tarot = r.kind === 'tarot_reading', day = /^\d{4}-\d{2}-\d{2}$/.test(r.date) ? niceDate(r.date) : '';
+    // Ay Defteri döngüsünün kimliğindeki gün UTC'dir; gösterilen gün Ay Defteri'ndeki gibi döngünün yerel başlangıcıdır (Codex 12 Ara tur 18)
+    const loc = t => `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
+    let d0 = r.date; if (r.kind === 'moon_cycle' && /^\d{4}-\d{2}-\d{2}$/.test(d0)) try { const st = window.AyMoonbook?.cycleOf('moon-' + d0)?.start; if (st) d0 = loc(st); } catch (_) {}
+    const k = kept.box, tarot = r.kind === 'tarot_reading', day = /^\d{4}-\d{2}-\d{2}$/.test(d0) ? niceDate(d0) : '';
     const text = r.fields.map(f => (r.kind === 'moon_cycle' && PHASE[String(f.p).split('.')[0]] ? PHASE[String(f.p).split('.')[0]] + ': ' : '') + f.t).join('\n\n');
     const what = tarot ? (day ? `${day} tarihli bir okuma` : 'Bir okuma') : r.kind === 'daily_card' ? (day ? `${day} gününün kartı` : 'Bir günün kartı') : (day ? `Ay Defteri'nde ${day} günü başlayan döngü` : 'Bir Ay Defteri döngüsü');
     const el = document.createElement('div'); el.className = 'card pad taslak-bar taslak-saklanan'; el.dataset.id = r.id;

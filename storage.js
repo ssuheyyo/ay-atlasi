@@ -282,7 +282,7 @@
         // Yalnız kalıntısı süren hesap listede kalır (Codex tur 6: temizlenen hesap da kalıyordu)
         const still = left ? gone.filter(u => left.some(k => k === `ay-atlasi-v1-user-${u}` || k.startsWith(`ay-atlasi-v1-user-${u}\n`) || k === `ay-atlasi-cihaz-user-${u}`)) : gone;
         if (!still.length) localStorage.removeItem(G); else localStorage.setItem(G, JSON.stringify(still));
-        for (const k of marks) { const u = k.slice(one.length); if (!still.includes(u) || localStorage.getItem(G)?.includes(JSON.stringify(u))) { rem.call(localStorage, k); try { await Prefs.remove({ key: k }); } catch (_) {} } } // listeye geçen ya da temizlenen hesabın işareti kalkar
+        for (const k of marks) { const u = k.slice(one.length); if (!still.includes(u)) { rem.call(localStorage, k); try { await Prefs.remove({ key: k }); } catch (_) {} } } // işaret yalnız kopya gerçekten silinince kalkar: ortak listenin kalıcı yazımı da başarısız olabilir (Codex 12 Ara tur 18)
       }
       for (const k of keys) {
         if (!MIRROR.test(k) || dead(k) || localStorage.getItem(k) !== null) continue;
@@ -422,6 +422,8 @@
     }
     if (path === 'delete') {
       const item = db.items.find(x => x.id === body?.id);
+      // was: silmeye karar verilirken okunan zaman; kayıt o arada (başka sekmede) yeniden yazıldıysa silinmez (Codex 12 Ara tur 18)
+      if (body?.was !== undefined && item && !item.deleted && (item.updated || 0) > body.was) return { ok: false, stale: true };
       if (item?.deleted) return { ok: true }; // zaten silinmiş (ör. iki sekmede birden "Sil"): silme izi boşaltılmaz, eski not dirilmez (Codex 12 Ara tur 11)
       if (item) { const vec = NOTED.includes(item.kind) && !item.deleted ? recVec(item) : null; item.deleted = true; item.data = vec ? { iz: { '~': union(vec, [[deviceOf(activeKey), Math.max(Date.now(), last(vec) + 1)]]) } } : {}; /* silinen metin ne burada ne bulutta kalsın; yalnız silme izi (kim neyi görüp sildi) */ item.updated = Math.max(Date.now() / 1000, (item.updated || 0) + 0.001); /* saati ileri cihazın kaydı da silinsin, geri gelmesin */ write(db); changed({ type: 'item', item }); }
       return { ok: true };
@@ -458,7 +460,7 @@
         // Geri yükleme kişinin bilerek yaptığıdır: silme ile kayıt karşılaşınca eskisi gibi yeni olan kalır. Yedekteki kayıt buradaki
         // silmenin yerine geçerse silmeyi görmüş sayılır; eşitlemede buluttaki aynı silme onu yeniden silmez.
         // Aynı kimlik başka türde canlı bir kayda aitse (eski biçimli iki yedek) üstüne yazılmaz, çakışma bildirilir (Codex 12 Ara tur 17)
-        if (strict && !item.deleted) { const twin = db.items.find(x => x.id === item.id); if (twin && !twin.deleted && twin.kind !== item.kind) { clash++; continue; } }
+        if (strict) { const twin = db.items.find(x => x.id === item.id); if (twin && !twin.deleted && twin.kind !== item.kind) { clash++; continue; } } // başka türün silme izi de canlı kaydı silmez (tur 18)
         const index = db.items.findIndex(x => x.id === item.id), prev = index >= 0 ? db.items[index] : null, mix = prev && !(strict && !!prev.deleted !== !!item.deleted) && merge(prev, item);
         const over = x => strict && prev?.deleted && !x.deleted && NOTED.includes(x.kind) && plain(x.data) && seenOf(prev) ? { ...x, data: { ...x.data, iz: { ...(plain(x.data.iz) ? x.data.iz : {}), '~': union(seenOf(x) || [], seenOf(prev)) } } } : x;
         if (mix) { db.items[index] = mix; merged++; }

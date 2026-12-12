@@ -231,14 +231,18 @@ ${signPair(pairA, pairB)}`;
       if (now && editBase) {
         const moved = (now.updated || 0) !== editSeen;
         const G = [['name'], ['rel'], ['date'], ['time', 'unknownTime', 'fold'], ['city', 'latitude', 'longitude', 'timezone', 'unknownPlace', 'placeOk']], NUM = ['latitude', 'longitude'], same = (a, b, k) => { const n = v => NUM.includes(k) && typeof v === 'string' && v.trim() !== '' && Number.isFinite(+v) ? +v : v ?? null; return JSON.stringify(n(a)) === JSON.stringify(n(b)); }; // yedekten metin olarak gelen koordinat ("41.0082") sayıyla aynı sayılır (Codex 12 Ara tur 12)
-        let took = false;
+        let took = false; const pre = { date: picked2.date, time: picked2.time, timezone: picked2.timezone };
         // Formun üretmediği alanlar (ör. "doğum yeri doğru" onayı) kullanıcı değiştirmiş sayılmaz; değişmeyen grupta korunur (Codex 12 Ara tur 11)
         for (const g of G) {
           if (!g.filter(k => k in picked2).every(k => same(picked2[k], editBase[k], k))) continue;
           if (moved && !g.every(k => same(now.data[k], editBase[k], k))) { g.forEach(k => { if (now.data[k] === undefined) delete picked2[k]; else picked2[k] = now.data[k]; }); took = true; }
           else g.forEach(k => { if (!(k in picked2) && editBase[k] !== undefined) picked2[k] = editBase[k]; });
         }
-        if (took) { try { buildChart(picked2); } catch (err) { toast('Doğum bilgileri hesaplanamadı: ' + err.message); return; } }
+        if (took) {
+          try { buildChart(picked2); } catch (err) { toast('Doğum bilgileri hesaplanamadı: ' + err.message); return; }
+          // Birleşen tarih/saat/dilim, sorulan hâlden farklıysa ve iki kez yaşanan bir saate düşüyorsa yeniden sorulur (Codex 12 Ara tur 18)
+          if (window.AyFold && ['date', 'time', 'timezone'].some(k => picked2[k] !== pre[k])) { const again = await AyFold.ask(picked2, now.data); if (!again) return; delete picked2.fold; Object.assign(picked2, again); }
+        }
       }
       try { item = await save('person', picked2, was || undefined, undefined, was ? editSeen : undefined); }
       catch (error) {
