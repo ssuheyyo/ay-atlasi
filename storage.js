@@ -405,8 +405,10 @@
     // Saklanan notlar (kurtar) bu cihazın geçici kutusudur: Ana sayfada kişinin kararını bekler, yedeğe yazılmaz (geri yüklemede de alınmaz).
     if (path === 'backup') { const { kurtar, ...rest } = db; return { format: 'ay-atlasi-1', exported: new Date().toISOString(), ...rest, items: db.items.filter(x => x.kind !== 'sky_letter') }; }
     // 'restore': kullanıcının seçtiği yedek dosyası; satırlar denetlenir. 'import': uygulamanın kendi aktarımı (eşitleme, misafir).
-    if (path === 'import' || path === 'restore') {
-      const strict = path === 'restore'; let skipped = 0, kept = 0;
+    // 'restore-check': geri yüklemenin aynısı yazmadan çalışır; burada duran kaç kaydın silineceğini söyler (onay sorusu sonuçla aynı sayıyı versin, Codex 12 Ara tur 13).
+    if (path === 'import' || path === 'restore' || path === 'restore-check') {
+      const strict = path !== 'import', check = path === 'restore-check'; let skipped = 0, kept = 0;
+      const alive0 = check ? db.items.filter(x => x && !x.deleted && x.kind !== 'sky_letter').map(x => x.id) : null;
       if (!['ay-atlasi-1', 'lunara-defter-1', 'piksel-defter-1'].includes(body?.format) || !Array.isArray(body.items)) throw Error('Desteklenmeyen yedek dosyası');
       // Kullanıcının seçtiği dosyada yalnız Ay Atlası'nın kayıt türleri alınır (dot: başka uygulamanın yapılacak işi yedek diye yüklenebiliyordu).
       const ours = x => !!x && KINDS.includes(x.kind);
@@ -449,6 +451,7 @@
           if (!sameSettings(m.settings, db.settings)) { db.settings = m.settings; db.settingsUpdated = Math.ceil(Math.max(m.updated, db.settingsUpdated || 0)) || Date.now(); }
         }
       }
+      if (check) { const after = new Map(db.items.map(x => [x.id, x])); return { gone: alive0.filter(id => after.get(id)?.deleted).length }; }
       write(db); changed({ type: 'import' });
       if (kept) window.dispatchEvent(new CustomEvent('ay-rescued', { detail: { count: kept, user: activeKey === KEY ? null : activeKey.slice(KEY.length + 6) } })); // eşitleme sessizdir; bu haber yine gider
       return { merged, skipped, foreign };

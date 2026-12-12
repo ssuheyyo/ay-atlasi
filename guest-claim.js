@@ -49,6 +49,15 @@
     if (map?.[d.item.id]) { delete map[d.item.id]; try { localStorage.setItem(CLAIMS, JSON.stringify(map)); } catch (_) {} }
   });
   function claimable() { const own = owners(); return guest().filter(x => !own[x.id]); }
+  // Hesabın kutusundakiyle çakışmayan (gerçekten eklenebilecek) misafir kayıtları: aktarım ve öneri aynı süzgeci kullanır.
+  function pickAdd(all, mine) {
+    const ids = new Set(mine.map(x => x.id)), alive = mine.filter(x => !x.deleted);
+    const hasProfile = alive.some(x => x.kind === 'birth_profile');
+    const days = new Set(alive.filter(x => x.kind === 'daily_card').map(x => x.data?.date));
+    return all.filter(x => !ids.has(x.id) && !(x.kind === 'birth_profile' && hasProfile) && !(x.kind === 'daily_card' && days.has(x.data?.date)));
+  }
+  // Öneri yalnız eklenebilecek kayıt varsa gösterilir: hepsi hesaptakiyle çakışıyorsa her açılışta "1 kayıt" diye sorulmaz (Codex 12 Ara tur 13).
+  async function addable(uid) { try { return pickAdd(claimable(), (await window.ayStorageFor(uid)('export')).items).length; } catch (_) { return claimable().length; } }
 
   // Önce bulut okunur; hesapta ne olduğu bilinmeden hiçbir şey eklenmez.
   // Aynı tarayıcının iki sekmesi aynı anda aktarırsa ikisi de sahipliği boş görebilir (Codex 11 Ara tur 3): sekmeler arası
@@ -60,11 +69,7 @@
     await Sync.syncNow();
     if (Sync.userId !== uid || Sync.state.status !== 'ok') throw Error('Aktarım için internet bağlantısı gerekiyor.');
     const box = window.ayStorageFor(uid), mine = (await box('export')).items;
-    const ids = new Set(mine.map(x => x.id)), alive = mine.filter(x => !x.deleted);
-    const hasProfile = alive.some(x => x.kind === 'birth_profile');
-    const days = new Set(alive.filter(x => x.kind === 'daily_card').map(x => x.data?.date));
-    const all = claimable();
-    const add = all.filter(x => !ids.has(x.id) && !(x.kind === 'birth_profile' && hasProfile) && !(x.kind === 'daily_card' && days.has(x.data?.date)));
+    const all = claimable(), add = pickAdd(all, mine);
     if (add.length) {
       // Önce sahiplik yazılır, sonra kopya: depo doluysa sahiplik yazılamaz ve hiçbir şey kopyalanmaz. Eskiden kopya
       // yazılıp sahiplik yazılamayınca aynı kayıt başka hesaba da öneriliyordu (GPT). Kopya yazılamazsa sahiplik geri alınır.
@@ -178,5 +183,5 @@
       window.refreshAyState?.(); toast('Bu cihazdaki misafir verileri silindi.');
     } catch (error) { b.disabled = false; toast(error.message || 'Silinemedi.'); }
   });
-  window.AyGuest = { claimable, settle, claim, hasData, wipe, declined: uid => localStorage.getItem(NO + uid) === '1', decline: uid => localStorage.setItem(NO + uid, '1') };
+  window.AyGuest = { claimable, addable, settle, claim, hasData, wipe, declined: uid => localStorage.getItem(NO + uid) === '1', decline: uid => localStorage.setItem(NO + uid, '1') };
 })();

@@ -39,7 +39,13 @@
   document.addEventListener('click', async ev => {
     const b = ev.target.closest('[data-fold-set]'); if (!b) return;
     const item = state.items.find(x => x.id === b.dataset.foldItem && !x.deleted);
-    if (item) { await save(item.kind, { ...item.data, fold: +b.dataset.foldSet }, item.id); toast('Doğum saati seçimin kaydedildi ✷'); }
+    if (!item) return;
+    // Seçim, ekranda görülen profile göre yapılır: profil bu arada başka sekmede/cihazda değiştiyse (tarih, saat, ad) eski hâli geri yazılmaz (Codex 12 Ara tur 13).
+    let saved;
+    try { ({ item: saved } = await api('item', { kind: item.kind, data: { ...item.data, fold: +b.dataset.foldSet }, id: item.id, was: item.updated || 0 })); }
+    catch (error) { if (error.stale || error.gone) { await init(); toast('Doğum bilgilerin başka bir yerde değişmiş; güncel hâli gösteriliyor. Seçimi yeniden yapabilirsin.'); } else toast(error.message); return; }
+    const i = state.items.findIndex(x => x.id === saved.id); if (i < 0) state.items.push(saved); else state.items[i] = saved; render();
+    toast('Doğum saati seçimin kaydedildi ✷');
   });
   const base = renderNatal;
   renderNatal = function () {

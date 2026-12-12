@@ -200,9 +200,13 @@ ${isNative ? `<label class="motion-setting"><input id="reminderToggle" type="che
   document.addEventListener('ay-reminder-request', ev => saveReminder(!!ev.detail?.on, ev.detail?.time || '09:00'));
   // Uygulama açılınca, ayar açıksa hatırlatmayı yeniden kur (telefon yeniden başlatıldıysa vb.).
   // Hesap değişince de: kuyruk etkin kutunun ayarlarıyla uzlaşır (kapalıysa önceki hesabın planı silinir).
+  // Eski plan silinemediyse (iptal hatası) uygulamaya her dönüşte yeniden denenir; ilk başarılı uzlaşmada biter (Codex 12 Ara tur 13).
+  let retry = false;
   async function reconcile() {
-    try { await window.ayNoteQueue(async ok => { const { settings } = await window.localApi('settings'); if (ok()) await planReminder(!!settings.reminder_on, settings.reminder_time, ok); }); } catch {}
+    try { await window.ayNoteQueue(async ok => { const { settings } = await window.localApi('settings'); if (ok()) retry = (await planReminder(!!settings.reminder_on, settings.reminder_time, ok)) === 'stuck'; }); } catch {}
   }
+  const again = () => { if (retry && !document.hidden) reconcile(); };
+  window.addEventListener('focus', again); document.addEventListener('visibilitychange', again);
   if (Notes) {
     setTimeout(reconcile, 2500);
     // Yedek yüklenince ayarlardaki bütün bildirim tercihleri yeniden kurulur (Codex tur 4: yedekten gelen gök olayı hatırlatması işaretli görünüp kurulmuyordu).

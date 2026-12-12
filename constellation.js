@@ -43,7 +43,8 @@
     for (const x of items) {
       if (x.kind === 'daily_card') {
         out.push({ id: x.id, kind: 'daily', date: dateOf(x), item: x });
-        if (x.data.note) out.push({ id: x.id + ':note', kind: 'note', date: new Date(dateOf(x).getTime() + 3600e3), item: x });
+        // Not yıldızı kartın bir saat yanına çizilir; etiketi kartın gününü söyler (gece 23.45 notu ertesi gün görünmesin, Codex 12 Ara tur 13)
+        if (x.data.note) out.push({ id: x.id + ':note', kind: 'note', date: new Date(dateOf(x).getTime() + 3600e3), shown: dateOf(x), item: x });
       } else if (x.kind === 'tarot_reading') {
         out.push({ id: x.id, kind: 'reading', date: dateOf(x), item: x });
       } else if (x.kind === 'moon_cycle' && window.AyMoonbook) {
@@ -115,7 +116,7 @@
       } else if (sel.kind === 'cycle') {
         body = `<span class="ay-seal big"></span><b>Ay Mührü</b>${it.data.new?.niyet ? `<p>Niyetin: “${e(it.data.new.niyet)}”</p>` : ''}`;
       }
-      return `<div class="const-detail"><div class="eyebrow" style="color:${k.color}">${k.label.toLocaleUpperCase('tr-TR')} · ${e(nice(sel.date))}</div>${body}</div>`;
+      return `<div class="const-detail"><div class="eyebrow" style="color:${k.color}">${k.label.toLocaleUpperCase('tr-TR')} · ${e(nice(sel.shown || sel.date))}</div>${body}</div>`;
     })() : `<p class="hint const-hint">${stars.length ? 'Bir yıldıza dokun; o anın kartı ve notu açılsın.' : 'Bu döngüde henüz yıldız yok. Günün kartını çek, bir okuma kaydet ya da Ay Defteri\'ne yaz; gökyüzün dolmaya başlasın.'}</p>`;
 
     return `${header('KİŞİSEL GÖKYÜZÜ', 'Takımyıldızım ✧', 'Her anlamlı an gökyüzünde bir yıldız olur. Her ay döngüsü ayrı bir takımyıldız; hiçbir yıldız kaybolmaz.')}
@@ -127,7 +128,7 @@
 <rect width="1000" height="600" fill="url(#constBg)"/>
 ${Array.from({ length: 70 }, (_, i) => { const p = pos(`bg:${cyc.start.getTime()}:${i}`); return `<circle cx="${p.x.toFixed(0)}" cy="${p.y.toFixed(0)}" r="${(hash32('r' + i) % 3) * .4 + .5}" fill="#fff" opacity=".25"/>`; }).join('')}
 ${lines.map(([a, b]) => `<line x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" stroke="#e5c486" stroke-width="1.2" opacity=".3"/>`).join('')}
-${stars.map(s => `<g class="const-star ${s.id === picked ? 'picked' : ''}" data-const-star="${e(s.id)}" tabindex="0" role="button" aria-label="${e(KINDS[s.kind].label)} · ${e(nice(s.date))}">${shape(s)}<circle class="const-hit" cx="${s.x}" cy="${s.y}" r="22" fill="transparent"/></g>`).join('')}
+${stars.map(s => `<g class="const-star ${s.id === picked ? 'picked' : ''}" data-const-star="${e(s.id)}" tabindex="0" role="button" aria-label="${e(KINDS[s.kind].label)} · ${e(nice(s.shown || s.date))}">${shape(s)}<circle class="const-hit" cx="${s.x}" cy="${s.y}" r="22" fill="transparent"/></g>`).join('')}
 </svg>
 <div class="const-legend">${counts.length ? counts.map(([k, n]) => `<span><i style="background:${KINDS[k].color}"></i>${KINDS[k].label} · ${n}</span>`).join('') : ''}<span class="const-total">${stars.length} anlamlı an</span></div>
 ${detail}

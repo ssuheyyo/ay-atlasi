@@ -228,13 +228,15 @@ ${travelHtml}
   // Bildirimler hangi doğum bilgisine göre kuruldu? Bilgi, hesap ya da ayar değişince kuyruk yenilenir;
   // izin yalnızca kullanıcı kutuya dokununca istenir.
   const sig = () => { const d = profileItem()?.data; return d ? [d.date, d.time, d.fold, !!d.unknownTime, d.latitude, d.longitude, d.timezone, window.AyZodiac?.sidereal?.(), (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return ''; } })()].join('|') : ''; }; // cihazın saat dilimi de: alarmlar yerel 09.00'a kurulur, dilim değişince yeniden kurulur (Codex 12 Ara tur 7)
-  let done, planned = '', ready = false, busy = false, gen = 0, queue = Promise.resolve();
+  let done, planned = '', ready = false, busy = false, gen = 0, queue = Promise.resolve(), firstAt = 0; // firstAt: kurulan ilk bildirimin anı; geçince liste yenilenir
   const schedule = (on, ask = false) => { const g = ++gen; return queue = queue.then(() => plan(on, ask, g)); };
   function check() {
     if (busy) return;
     const on = !!state.settings.transit_reminders, want = on ? sig() : 'off';
-    if (want === done || (on && !ready)) return;
-    done = want; schedule(on).then(ok => { if (on && !ok && done === want && sig()) done = null; });
+    // İlk bildirim geçtiyse (teslim edildi) sıradaki kesinleşmeler de kurulsun: liste uygulama yeniden başlamadan tükenmesin (Codex 12 Ara tur 13)
+    const due = on && firstAt && Date.now() >= firstAt;
+    if ((want === done && !due) || (on && !ready)) return;
+    firstAt = 0; done = want; schedule(on).then(ok => { if (on && !ok && done === want && sig()) done = null; });
   }
   async function plan(on, ask, g) {
     try {
@@ -246,7 +248,9 @@ ${travelHtml}
       const c = buildChart(p.data), now = Date.now();
       const list = window.AyTimeAtlas.transits(c, now, 365, true).filter(x => x.slow).flatMap(x => x.exacts.filter(t => t > now).map(t => ({ x, t }))).sort((a, b) => a.t - b.t).slice(0, 10);
       if (g !== gen) return false;
-      await Notes.schedule({ notifications: list.map(({ x, t }, i) => { const at = new Date(t); at.setHours(9, 0, 0, 0); if (at.getTime() < now) at.setTime(now + 60000); return { id: IDS[i], title: `${x.ts} ${x.tn} ${x.ag} natal ${x.np.name}`, body: `${c.profile?.unknownTime ? 'Bu sıralar' : 'Bugün'} ${x.tn} doğum haritandaki ${x.np.name} ile ${c.profile?.unknownTime ? '' : 'tam '}${x.an.toLocaleLowerCase('tr-TR')} yapıyor. Zaman Atlası'nda ayrıntıya bak.`, schedule: { at, allowWhileIdle: true } }; }) });
+      const ats = list.map(({ t }) => { const at = new Date(t); at.setHours(9, 0, 0, 0); if (at.getTime() < now) at.setTime(now + 60000); return at; });
+      firstAt = ats.length ? Math.min(...ats.map(Number)) : 0;
+      await Notes.schedule({ notifications: list.map(({ x, t }, i) => { const at = ats[i], sameDay = at.toDateString() === new Date(t).toDateString(); return { id: IDS[i], title: `${x.ts} ${x.tn} ${x.ag} natal ${x.np.name}`, body: `${c.profile?.unknownTime ? 'Bu sıralar' : sameDay ? 'Bugün' : 'Şu sıralar'} ${x.tn} doğum haritandaki ${x.np.name} ile ${c.profile?.unknownTime ? '' : 'tam '}${x.an.toLocaleLowerCase('tr-TR')} yapıyor. Zaman Atlası'nda ayrıntıya bak.`, schedule: { at, allowWhileIdle: true } }; }) });
       return true;
     } catch { return false; }
   }

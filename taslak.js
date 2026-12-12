@@ -9,7 +9,7 @@
 (() => {
   if (typeof render !== 'function' || typeof state === 'undefined') return;
   const box = (uid = window.ayStorageUser?.()) => 'ay_taslak-' + (uid || 'misafir');
-  const mem = {}, memAt = {}, memDel = {}; // cihazda yer yoksa taslak burada durur (memAt: belleğe ilk alındığı an; memDel: bellekteyken bu sekmenin sildikleri → zamanı)
+  const mem = {}, memAt = {}, memDel = {}, memHad = {}; // cihazda yer yoksa taslak burada durur (memAt: belleğe ilk alındığı an; memDel: bellekteyken bu sekmenin sildikleri → zamanı)
   const disk = k => { try { const v = JSON.parse(localStorage.getItem(k) || '{}'); return v && typeof v === 'object' ? v : {}; } catch (_) { return {}; } };
   /* Bellekteki kopya, ondan sonra diskte yazılan taslaklarla (yer açılınca öbür sekmenin yazdıkları) birleşir;
    * yoksa yer açıldığında bu sekme bütün kutuyu yeniden yazıp öbür sekmenin taslağını siliyordu (Codex 11 Ara). */
@@ -17,7 +17,8 @@
     if (!mem[k]) return disk(k);
     const m = JSON.parse(JSON.stringify(mem[k])), d = disk(k), t0 = memAt[k], del = memDel[k] || {};
     // Belleğe alınmadan önce de var olan ve bu sekmede değişmemiş taslak diskte artık yoksa öbür sekme silmiştir: geri getirilmez (Codex tur 3).
-    for (const n of Object.keys(m)) if (!(n in d) && !(m[n]?.at > t0)) delete m[n];
+    // Yalnız belleğe alınırken diskte de olanlar: ilk yazımı zaten başarısız olan (diskte hiç olmamış) yeni taslak silinmiş sayılmaz (Codex 12 Ara tur 13).
+    for (const n of Object.keys(m)) if (!(n in d) && !(m[n]?.at > t0) && (!memHad[k] || memHad[k].has(n))) delete m[n];
     // Öbür sekmenin sonradan yazdıkları eklenir; bu sekmenin bellekteyken sildiği taslak, sonra yeniden yazılmadıysa dönmez.
     for (const [n, x] of Object.entries(d)) if (x && x.at > t0 && !(m[n] && m[n].at >= x.at) && !(del[n] >= x.at)) m[n] = x;
     return m;
@@ -26,8 +27,8 @@
   const gone = {}; // silinen hesabın kutusu: yenilenene dek taslak yazılmaz
   const write = (k, all) => {
     if (gone[k]) return true;
-    try { Object.keys(all).length ? localStorage.setItem(k, JSON.stringify(all)) : localStorage.removeItem(k); delete mem[k]; delete memAt[k]; delete memDel[k]; return true; }
-    catch (_) { if (mem[k]) { const del = memDel[k] ||= {}, seen = read(k); for (const n of Object.keys(seen)) if (!(n in all)) del[n] = Math.max(Date.now(), seen[n]?.at || 0); } /* read: bellek + diskten sonradan gelenler; bu sekmenin gördüğü her taslak (Codex 11 Ara tur 4) */ else { memAt[k] = Date.now(); const del = memDel[k] = {}, seen = disk(k); for (const n of Object.keys(seen)) if (!(n in all)) del[n] = Math.max(Date.now(), seen[n]?.at || 0); } mem[k] = JSON.parse(JSON.stringify(all)); if (!warned) { warned = true; toast('Taslak bu cihazda saklanamadı (yer dolu). Notunu kaydetmeden çıkma.'); } return false; }
+    try { Object.keys(all).length ? localStorage.setItem(k, JSON.stringify(all)) : localStorage.removeItem(k); delete mem[k]; delete memAt[k]; delete memDel[k]; delete memHad[k]; return true; }
+    catch (_) { if (mem[k]) { const del = memDel[k] ||= {}, seen = read(k); for (const n of Object.keys(seen)) if (!(n in all)) del[n] = Math.max(Date.now(), seen[n]?.at || 0); } /* read: bellek + diskten sonradan gelenler; bu sekmenin gördüğü her taslak (Codex 11 Ara tur 4) */ else { memAt[k] = Date.now(); const del = memDel[k] = {}, seen = disk(k); memHad[k] = new Set(Object.keys(seen)); for (const n of Object.keys(seen)) if (!(n in all)) del[n] = Math.max(Date.now(), seen[n]?.at || 0); } mem[k] = JSON.parse(JSON.stringify(all)); if (!warned) { warned = true; toast('Taslak bu cihazda saklanamadı (yer dolu). Notunu kaydetmeden çıkma.'); } return false; }
   };
   let pinned = null; // "Notuma dön" ile açılan eski gün taslağı: { k: kutu, name: tam taslak anahtarı } — yalnız o kutuda geçerli (Codex 2. tur)
   // Seçim, o günün (kökün) hiç taslağı kalmayınca biter; başka sekmenin kopyası duruyorsa öne gelmeye devam eder (Codex 4. tur).

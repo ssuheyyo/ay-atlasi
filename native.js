@@ -205,8 +205,9 @@
     } catch (error) { toast(error.message || 'Kayıtlar şu an eklenemedi. Misafir kayıtların bu cihazda duruyor.'); }
   }
   // İlk girişte bir kez sorulur; "cihazda kalsın" denirse Hesabım sayfasından sonra da eklenebilir.
-  function offerGuest(uid) {
-    const count = window.AyGuest?.claimable().length;
+  async function offerGuest(uid) {
+    if (!window.AyGuest?.claimable().length) return;
+    const count = await (window.AyGuest.addable ? window.AyGuest.addable(uid) : window.AyGuest.claimable().length);
     if (!count || cloud.user?.sbId !== uid || window.AyGuest.declined(uid) || window.AySync?.state.status !== 'ok' || document.getElementById('guestModal')) return;
     const modal = document.createElement('div');
     modal.id = 'guestModal';

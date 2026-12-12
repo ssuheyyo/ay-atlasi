@@ -229,12 +229,12 @@ ${signPair(pairA, pairB)}`;
       const now = was && people().find(x => x.id === was);
       if (now && editBase) {
         const moved = (now.updated || 0) !== editSeen;
-        const G = [['name'], ['rel'], ['date'], ['time', 'unknownTime', 'fold'], ['city', 'latitude', 'longitude', 'timezone', 'unknownPlace', 'placeOk']], same = (a, b) => { const n = v => typeof v === 'string' && v.trim() !== '' && Number.isFinite(+v) ? +v : v ?? null; return JSON.stringify(n(a)) === JSON.stringify(n(b)); }; // yedekten metin olarak gelen koordinat ("41.0082") sayıyla aynı sayılır (Codex 12 Ara tur 12)
+        const G = [['name'], ['rel'], ['date'], ['time', 'unknownTime', 'fold'], ['city', 'latitude', 'longitude', 'timezone', 'unknownPlace', 'placeOk']], NUM = ['latitude', 'longitude'], same = (a, b, k) => { const n = v => NUM.includes(k) && typeof v === 'string' && v.trim() !== '' && Number.isFinite(+v) ? +v : v ?? null; return JSON.stringify(n(a)) === JSON.stringify(n(b)); }; // yedekten metin olarak gelen koordinat ("41.0082") sayıyla aynı sayılır (Codex 12 Ara tur 12)
         let took = false;
         // Formun üretmediği alanlar (ör. "doğum yeri doğru" onayı) kullanıcı değiştirmiş sayılmaz; değişmeyen grupta korunur (Codex 12 Ara tur 11)
         for (const g of G) {
-          if (!g.filter(k => k in picked2).every(k => same(picked2[k], editBase[k]))) continue;
-          if (moved && !g.every(k => same(now.data[k], editBase[k]))) { g.forEach(k => { if (now.data[k] === undefined) delete picked2[k]; else picked2[k] = now.data[k]; }); took = true; }
+          if (!g.filter(k => k in picked2).every(k => same(picked2[k], editBase[k], k))) continue;
+          if (moved && !g.every(k => same(now.data[k], editBase[k], k))) { g.forEach(k => { if (now.data[k] === undefined) delete picked2[k]; else picked2[k] = now.data[k]; }); took = true; }
           else g.forEach(k => { if (!(k in picked2) && editBase[k] !== undefined) picked2[k] = editBase[k]; });
         }
         if (took) { try { buildChart(picked2); } catch (err) { toast('Doğum bilgileri hesaplanamadı: ' + err.message); return; } }

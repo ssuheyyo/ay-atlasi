@@ -666,3 +666,17 @@ Codex tur 11 düzeltmelerinden 5'ini kapalı, 5'ini kısmen buldu ve yeni bulgul
 - Arama: "undefined" / "null" araması boş alanlı kayıtları bulmuyor.
 - Düş Defteri: 1000'den fazla rüyada da semboller her çizimde baştan taranmıyor.
 Testler: 525/525. Telefonda ve gerçek hesapla doğrulanmadı.
+
+## 12 Aralık, tur 25–26 (Codex yeniden test → Claude düzeltme)
+Codex tur 12 düzeltmelerinden 5'ini kapalı, 5'ini kısmen buldu ve 5 yeni bulgu getirdi. Hepsi düzeltildi:
+- Doğum saati "ikinci saat" seçimi, başka sekmede güncellenmiş doğum profilini eski hâliyle ezmiyor (veri kaybı).
+- Taslak: cihazda yer yokken tek seferde yapıştırılan ilk rüya/mektup taslağı yeniden çizimde kaybolmuyor (veri kaybı).
+- Transit bildirimleri: kurulan bildirimler teslim edildikçe sıradakiler kuruluyor; gece yarısını geçen bildirim "Bugün" demiyor.
+- Misafir aktarımı: eklenecek kayıt kalmadıysa (hepsi hesaptakiyle çakışıyor) öneri her açılışta çıkmıyor.
+- Takımyıldızım: gece yazılan günlük not ertesi günün tarihiyle görünmüyor.
+- Yedek onayı: sorulan "N kayıt silinecek" sayısı, geri yüklemenin gerçek sonucuyla birebir aynı (yazmadan ön deneme).
+- İlişkilerim: "007" gibi sayısal görünen adlar koordinat gibi karşılaştırılmıyor.
+- Günlük hatırlatma: kapatılamayan eski plan, uygulamaya dönünce yeniden silinmeye çalışılıyor.
+- Karşılama turu: "Başlayalım" yazılamazsa (yer dolu) tur yenilemede yine açılıyor.
+- Düş Defteri: çok büyük defterde (5000+ rüya) semboller her çizimde baştan taranmıyor.
+Testler: 534/534. Telefonda ve gerçek hesapla doğrulanmadı.

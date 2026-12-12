@@ -67,9 +67,10 @@ ${isNative ? `<label class="motion-setting"><input id="obRemind" type="checkbox"
     navigate('natal');
   }
   async function finish(goto) {
-    started(false); const patch = { onboarded: true, onboard_resume: false };
+    const patch = { onboarded: true, onboard_resume: false };
     if (draft.name.trim()) patch.display_name = draft.name.trim();
     const { settings } = await window.localApi('settings', patch);
+    started(false); // işaret yalnız tamamlandı bilgisi yazıldıktan sonra kalkar: yazım başarısızsa yenilemede tur yine açılır (Codex 12 Ara tur 13)
     state.settings = settings;
     const remind = document.getElementById('obRemind');
     if (remind?.checked && isNative) document.dispatchEvent(new CustomEvent('ay-reminder-request', { detail: { on: true, time: '09:00' } }));
