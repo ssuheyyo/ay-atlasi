@@ -204,7 +204,7 @@ ${mids.length ? `<div class="card pad"><h2 class="card-title">◎ Orta noktalar<
   }
 
   document.addEventListener('change', async ev => {
-    if (ev.target.id === 'houseSystem') { const { settings } = await window.localApi('settings', { house_system: ev.target.value }); state.settings = settings; render(); }
+    if (ev.target.id === 'houseSystem') { try { const { settings } = await window.localApi('settings', { house_system: ev.target.value }); state.settings = settings; } catch (err) { toast(err?.ayLocal ? err.message : 'Ayar kaydedilemedi.'); } render(); } // kaydedilemezse seçici kayıtlı değere döner (Codex 12 Ara tur 16)
     if (ev.target.id === 'minorAspects') { showMinor = ev.target.checked; render(); }
   });
 

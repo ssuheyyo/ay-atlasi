@@ -227,7 +227,7 @@ ${travelHtml}
   const IDS = Array.from({ length: 10 }, (_, i) => 5001 + i);
   // Bildirimler hangi doğum bilgisine göre kuruldu? Bilgi, hesap ya da ayar değişince kuyruk yenilenir;
   // izin yalnızca kullanıcı kutuya dokununca istenir.
-  const sig = () => { const d = profileItem()?.data; return d ? [d.date, d.time, d.fold, !!d.unknownTime, d.latitude, d.longitude, d.timezone, window.AyZodiac?.sidereal?.(), (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return ''; } })()].join('|') : ''; }; // cihazın saat dilimi de: alarmlar yerel 09.00'a kurulur, dilim değişince yeniden kurulur (Codex 12 Ara tur 7)
+  const sig = () => { const d = profileItem()?.data; return d ? [d.date, d.time, d.fold, !!d.unknownTime, d.latitude, d.longitude, d.timezone, window.AyZodiac?.sidereal?.(), (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return ''; } })(), window.ayStorageUser?.() || ''].join('|') : ''; }; // kutunun sahibi de: aynı doğum bilgili başka hesaba geçince plan yenilenir (Codex 12 Ara tur 16). Cihazın saat dilimi de: alarmlar yerel 09.00'a kurulur, dilim değişince yeniden kurulur (Codex 12 Ara tur 7)
   let done, planned = '', ready = false, busy = false, gen = 0, queue = Promise.resolve(), firstAt = 0, sent = new Map(), fired = new Set(); // sent: kurulan bildirimler (sahip|olay → an); fired: izin açıkken anı geçmiş (gitmiş) sayılanlar // firstAt: kurulan ilk bildirimin anı; geçince liste yenilenir
   const schedule = (on, ask = false) => { const g = ++gen; return queue = queue.then(() => plan(on, ask, g)); };
   function check() {

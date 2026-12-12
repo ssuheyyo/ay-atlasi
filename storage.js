@@ -184,13 +184,14 @@
   // silmesi budanmış olabilir: damgası CUT sayılır. Böylece 180 günden uzun çevrimdışı kalan cihazın daha eski değeri, kaldırılmış
   // favoriyi geri getirmez (Codex 12 Ara tur 14). Akademi en yüksek puanları (max) hiç silinmediği için bundan etkilenmez.
   const CUT = '#budama', cutOf = s => goodIz(izOf(s)[CUT]) ? izOf(s)[CUT][0] : 0, real = p => p !== CUT;
-  // Favori/değerlendirme silme izleri yaşla değil sayıyla budanır: en yeni 300 iz (yaklaşık 18 KB) her zaman kalır, ancak bundan fazlasının
-  // 180 günden eskileri düşer ve zamanları CUT'a geçer. Böylece CUT yalnız çok sayıda silme yapılmışsa devreye girer; hiç silinmemiş,
-  // öbür cihazın görmediği eski favori ancak o durumda elenebilir (Codex 12 Ara tur 15).
+  // Favori/değerlendirme silme izleri yaşla değil sayıyla budanır: en yeni 300 iz (yaklaşık 18 KB) kalır, fazlası düşer ve en yenisinin
+  // zamanı CUT'a geçer. Böylece CUT yalnız çok sayıda silme yapılmışsa devreye girer; hiç silinmemiş, öbür cihazın görmediği eski
+  // favori ancak o durumda elenebilir (Codex 12 Ara tur 15–16).
   const TOMBS = 300, tombish = (p, v) => { if (v !== undefined) return false; const [k, sub] = splitPath(p); return sub !== undefined && !!MAPS[k] && MAPS[k] !== 'max'; };
   function trim(tombs, iz, cut) {
     tombs.sort((x, y) => y[1] - x[1] || (x[0] < y[0] ? -1 : 1));
-    tombs.forEach(([p, t], i) => { if (!(t > 0)) return; if (i < TOMBS || t > Date.now() - OLD_MARK) iz[p] = [t, sum(canon(undefined))]; else cut = Math.max(cut, t); });
+    // Yalnız sıraya bakılır, cihaz saatine bakılmaz: aynı izlerden iki cihaz aynı sonucu üretir ve satır büyümez (Codex 12 Ara tur 16)
+    tombs.forEach(([p, t], i) => { if (!(t > 0)) return; if (i < TOMBS) iz[p] = [t, sum(canon(undefined))]; else cut = Math.max(cut, t); });
     return cut;
   }
   function stampAt(side, p) {
@@ -235,7 +236,7 @@
     for (const p of new Set([...pathsOf(P), ...pathsOf(out), ...Object.keys(izOf(P))].filter(real))) {
       const a = valAt(P, p), b = valAt(out, p), t = stampAt(prev, p);
       // Kesirli damga: saatleri farklı iki cihaz aynı "önceki + 1" damgasını üretmesin (eşitlikte silme kayboluyordu; GPT).
-      if (canon(a) !== canon(b)) iz[p] = [Math.max(now, t + 1) + Math.random(), sum(canon(b))];
+      if (canon(a) !== canon(b)) { const st = Math.max(now, t + 1) + Math.random(); if (tombish(p, b)) tombs.push([p, st]); else iz[p] = [st, sum(canon(b))]; } // yeni silme de sayıya girer (Codex 12 Ara tur 16)
       else if (tombish(p, b)) tombs.push([p, t]);
       else if (keep(b, t)) iz[p] = [t, sum(canon(b))];
     }

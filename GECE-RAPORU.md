@@ -712,3 +712,17 @@ Codex 10 yeni bulgu getirdi (14. tur düzeltmelerinin kısmen kalan yanları dah
 - Günün kartı: gece yarısına denk gelen "Kartımı çek" kartı düğmenin gününe yazıyor; Takımyıldızım'da takvimden atlanan gün (Samoa) doğru yazılıyor.
 - Arama: okla seçilen sonuç görünür alana kayıyor; sonuç düğmesindeyken de oklar çalışıyor.
 Testler: 562/562. Telefonda ve gerçek hesapla doğrulanmadı.
+
+## 12 Aralık, tur 31–32 (Codex yeniden test → Claude düzeltme)
+Codex, 15. tur düzeltmelerinden 4'ünü kapalı, 6'sını kısmen buldu ve 10 bulgu getirdi. 9'u düzeltildi:
+- Gizlilik: misafirken bir forma yazılıp kaydedilmemiş bilgi (ör. Uyum Haritası'nda ikinci kişinin adı) ve açık arama, hesaba giriş yapılınca yeni hesabın ekranına taşınmıyor.
+- Hesap silme: telefon deposu yanıt vermese de silme ~6 sn'de bitiyor; kopya silinemediyse hesap "silinecek" diye işaretleniyor ve kullanıcı uyarılıyor.
+- Eşitleme: yanıtın gövdesi takılan bulut isteği de 25 sn'de kesiliyor.
+- Favoriler: silme izlerinin budanması artık cihaz saatine bağlı değil (iki cihaz aynı sonucu üretiyor) ve ayar satırı bulut sınırının (50 KB) altında kalıyor.
+- Transit bildirimleri: aynı doğum bilgili başka hesaba geçince plan yenileniyor.
+- Tarot: açılım sürerken başka cihazdan gelen "ters kart" ayarı kalan kartları değiştirmiyor.
+- Ayarlar: yazılamayan ayarda (yer dolu) hareket kutusu, ev sistemi, ters kart ve ad alanı kayıtlı değere dönüyor, uyarı çıkıyor.
+- Hesabım: misafir kayıt sayısı, özel karakterli kimliklerde de doğru güncelleniyor.
+- Düş Defteri: "Ata bindim", "atın sırtında" At sembolüne sayılıyor ("atalar" sayılmıyor).
+Yapılmadı: web sürümünün internetsiz soğuk açılışı (service worker): yeni özellik; telefon uygulaması dosyaları zaten içinde taşıyor.
+Testler: 569/569. Telefonda ve gerçek hesapla doğrulanmadı.

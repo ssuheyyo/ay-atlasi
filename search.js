@@ -122,6 +122,7 @@
     paint(''); setTimeout(() => inp.focus(), 30);
   }
   function close() { document.getElementById('searchModal')?.remove(); }
+  window.addEventListener?.('ay-account-change', close); // önceki kutuda yazılan arama ve sonuçları yeni hesapta açık kalmasın (Codex 12 Ara tur 16)
 
   // Üst çubuğa arama düğmesi
   const tools = document.querySelector('.topbar .top-right, .topbar > div:last-child');

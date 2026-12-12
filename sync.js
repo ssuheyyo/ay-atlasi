@@ -26,7 +26,8 @@
     ? window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey, {
         auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: AUTH_KEY },
         // Her bulut isteği en çok 25 sn: dönmeyen istek eşitleme turunu sonsuza dek "sürüyor"da bırakmasın (Codex 12 Ara tur 15)
-        global: { fetch: (url, o = {}) => { const c = new AbortController(), t = setTimeout(() => c.abort(), 25000); o.signal?.addEventListener?.('abort', () => c.abort()); return fetch(url, { ...o, signal: c.signal }).finally(() => clearTimeout(t)); } }
+        // Zamanlayıcı başlıklar gelince silinmez: gövdesi takılan yanıt da kesilir (Codex 12 Ara tur 16). Bitmiş isteği iptal etmek zararsızdır.
+        global: { fetch: (url, o = {}) => { const c = new AbortController(); setTimeout(() => c.abort(), 25000); o.signal?.addEventListener?.('abort', () => c.abort()); return fetch(url, { ...o, signal: c.signal }); } }
       })
     : null;
 
@@ -333,7 +334,9 @@
     // Telefonda kutunun kalıcı kopyası (Preferences) da beklenerek silinir ve yeniden okunarak denetlenir; silinemezse açılışta
     // geri yüklenip silinen hesabın kayıtları cihazda kalırdı (Codex 11 Ara tur 5; misafir silmesindeki yol, guest-claim.js wipe).
     const cap = window.Capacitor; let warn = '';
-    if (cap?.isNativePlatform?.()) {
+    // Telefon deposu yanıt vermezse hesap silme ekranı kilitli kalmasın: temizlik en çok 6 sn beklenir (Codex 12 Ara tur 16).
+    // Süre dolarsa hesap WebView'daki listeye "silinecek" diye yazılır (açılışta kalıcı kopya geri yüklenmez) ve kullanıcı uyarılır.
+    const native = (async () => { if (cap?.isNativePlatform?.()) {
       const Prefs = cap.registerPlugin('Preferences'), mine = k => k === key || k.startsWith(key + '\n') || k === `ay-atlasi-cihaz-user-${uid}`;
       const left = async () => ((await Prefs.keys()).keys || []).filter(mine);
       let rest = ['?'];
@@ -351,8 +354,12 @@
         let kept = false; if (P !== null) try { await Prefs.set({ key: G, value: JSON.stringify(L) }); kept = JSON.parse((await Prefs.get({ key: G })).value || '[]').includes(uid); } catch {}
         if (!kept) warn = 'Hesap silindi ama kayıtların bir kopyası telefonda kaldı. Uygulamayı silip yeniden yüklemek o kopyayı da kaldırır.';
       }
+    } })().then(() => true, () => true);
+    if (!(await Promise.race([native, new Promise(r => setTimeout(() => r(false), 6000))]))) {
+      try { const G = 'ay-atlasi-silinen-hesaplar'; let L = JSON.parse(localStorage.getItem(G) || '[]'); if (!Array.isArray(L)) L = []; localStorage.setItem(G, JSON.stringify([...new Set([...L, uid])])); } catch {}
+      warn = 'Hesap silindi ama telefondaki kopyası henüz silinemedi. Uygulamayı kapatıp açınca yeniden denenir; olmazsa uygulamayı silip yeniden yüklemek o kopyayı da kaldırır.';
     }
-    await signOut();
+    await Promise.race([signOut().catch(() => {}), new Promise(r => setTimeout(r, 4000))]); // çıkış da takılırsa en çok 4 sn
     // Ardından sayfa yenilenir; geçici bildirim görünmeden kaybolurdu, bu yüzden kullanıcı onaylayana dek bekleyen uyarı (Codex 12 Ara tur 7)
     if (warn) { try { window.alert(warn); } catch {} }
   }

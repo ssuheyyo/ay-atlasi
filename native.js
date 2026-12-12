@@ -293,7 +293,7 @@
     if (!all || !window.AyGuest.addable) return all;
     // Anahtar sayıları değil içeriği izler: aynı sayıda farklı kayıt gelince (R1 yerine R2) sayım yenilenir (Codex 12 Ara tur 15)
     const items = (typeof state !== 'undefined' && state.items) || [];
-    const key = `${uid}|${list.map(x => x.id + ':' + (x.updated || 0)).join(',')}|${items.map(x => x.id + ':' + (x.updated || 0) + (x.deleted ? 'x' : '')).join(',')}`;
+    const key = JSON.stringify([uid, list.map(x => [x.id, x.updated || 0]), items.map(x => [x.id, x.updated || 0, !!x.deleted])]); // JSON: ayraç içeren kimlikler çakışmaz (Codex 12 Ara tur 16)
     if (addMemo.key === key) return addMemo.n;
     if (addMemo.wait !== key) {
       addMemo.wait = key;
