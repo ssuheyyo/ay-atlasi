@@ -335,7 +335,7 @@
         // Kalıcı depodaki listede yalnız orada kalmış eski bir işaret olabilir: önce okunur, ezilmez, birleştirilir (Codex 12 Ara tur 8).
         // (WebView'a yazım kalıcı depoya da kopyalandığından okuma ilk yazımdan önce yapılır.)
         // Okuma hata verirse üç kez denenir; yine okunamazsa liste hiç yazılmaz (WebView'a yazım bile kalıcı depodakini ezerdi) ve kullanıcı uyarılır (Codex 12 Ara tur 9).
-        let P = null; for (let i = 0; i < 3 && P === null; i++) { try { const v = JSON.parse((await Prefs.get({ key: G })).value || '[]'); P = Array.isArray(v) ? v : []; } catch {} }
+        let P = null; for (let i = 0; i < 3 && P === null; i++) { try { const v = JSON.parse((await Prefs.get({ key: G })).value || '[]'); if (Array.isArray(v)) P = v; } catch {} /* liste değilse (bozuk biçim) okunamamış sayılır (Codex 12 Ara tur 10) */ }
         if (P === null) warn = 'Hesap silindi ama kayıtların bir kopyası telefonda kaldı. Uygulamayı silip yeniden yüklemek o kopyayı da kaldırır.';
         else try { L = JSON.parse(localStorage.getItem(G) || '[]'); if (!Array.isArray(L)) L = []; L = [...new Set([...P, ...L, uid].filter(u => typeof u === 'string' && u))]; localStorage.setItem(G, JSON.stringify(L)); } catch { L = [...new Set([...P, uid])]; }
         // İşaretin kendisi de kalıcı depoda olmalı (WebView boşalırsa oradan okunur); beklenerek yazılır ve denetlenir (Codex 11 Ara tur 6)

@@ -21,7 +21,7 @@
     if (hit) setTimeout(() => { if (!busy()) return; const pin = pinned = [...hit]; const w = setInterval(() => { if (pinned !== pin) return clearInterval(w); if (!busy() || !t.isConnected) { clearInterval(w); setTimeout(() => { if (pinned === pin) pinned = null; }, 1000); } }, 150); }, 0);
   }, true);
   let pinned = null;
-  document.addEventListener('keydown', ev => { if (ev.key !== 'Enter' && ev.key !== ' ') { lastHit = null; pinned = null; } }, true); // kısayolla açılan pencere (ör. '/') son tıklanan düğmeye dönmez
+  document.addEventListener('keydown', ev => { if (ev.key !== 'Enter' && ev.key !== ' ') lastHit = null; }, true); // kilitli düğmenin hedefi (pinned) tuşla silinmez: kilit kalkınca kendiliğinden düşer (Codex 12 Ara tur 10: beklerken Tab) // kısayolla açılan pencere (ör. '/') son tıklanan düğmeye dönmez
   const obs = new MutationObserver(muts => {
     for (const m of muts) for (const n of m.addedNodes) {
       if (!(n instanceof HTMLElement)) continue;
@@ -41,7 +41,10 @@
         setTimeout(() => modal.querySelector('input, button, [tabindex]')?.focus({ preventScroll: true }), 40);
       }
     }
-    for (const m of muts) for (const n of m.removedNodes) if (n instanceof HTMLElement && (n.matches?.('.atlas-overlay') || n.querySelector?.('.atlas-overlay'))) { let to; while (focusStack.length && !to) { const [el, same, i] = focusStack.pop(); to = el?.isConnected ? el : same ? document.querySelectorAll(same)[i] || null : null; } to?.focus({ preventScroll: true }); }
+    for (const m of muts) for (const n of m.removedNodes) if (n instanceof HTMLElement && (n.matches?.('.atlas-overlay') || n.querySelector?.('.atlas-overlay'))) { let to, find; while (focusStack.length && !to) { const [el, same, i] = focusStack.pop(); find = () => el?.isConnected ? el : same ? document.querySelectorAll(same)[i] || null : null; to = find(); }
+      // Hedef hâlâ kilitliyse (Google girişi sürerken pencere kapatıldı) odak alamaz: kilit kalkınca, odak başka yere gitmediyse verilir (Codex 12 Ara tur 10)
+      if (to?.disabled) { let n = 0; const w = setInterval(() => { const t = find(); if (++n > 40 || !t) return clearInterval(w); if (!t.disabled) { clearInterval(w); const f = document.activeElement; if (!f || f === document.body) t.focus({ preventScroll: true }); } }, 125); }
+      else to?.focus({ preventScroll: true }); }
   });
   obs.observe(document.body, { childList: true, subtree: true });
   document.addEventListener('keydown', ev => {

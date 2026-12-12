@@ -38,6 +38,8 @@
     const now = new Date();
     sync();
     const first = new Date(now.getFullYear(), now.getMonth() + monthOffset, 1);
+    // Seçili gün gösterilen aya ait değilse (saat geri alındı: ızgara Aralık'a döndü, seçim 1 Ocak) ayrıntı kapanır (Codex 12 Ara tur 10)
+    if (picked && picked.slice(0, 7) !== iso(first).slice(0, 7)) { picked = null; pickedId = null; }
     const y = first.getFullYear(), m = first.getMonth();
     const days = new Date(y, m + 1, 0).getDate();
     const lead = (first.getDay() + 6) % 7;

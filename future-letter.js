@@ -39,7 +39,8 @@
         const list = items.filter(x => x.kind === 'future_letter' && /^\d{4}-\d{2}-\d{2}$/.test(x.data?.openOn)).map(x => ({ x, at: new Date(x.data.openOn + 'T09:00:00') })).filter(y => y.at > new Date()).sort((a, b) => a.at - b.at).slice(0, 900);
         if (!list.length || !ok()) { fine = true; return; }
         let perm = await Notes.checkPermissions(); if (perm.display !== 'granted' && ask) perm = await Notes.requestPermissions();
-        if (perm.display !== 'granted' || !ok()) { fine = true; return; }
+        if (!ok()) { fine = true; return; }
+        if (perm.display !== 'granted') return; // izin yok: kurulmuş sayılmaz; izin sonradan verilirse uygulamaya dönünce kurulur (Codex 12 Ara tur 10)
         await Notes.schedule({ notifications: list.map(({ x, at }, i) => ({ id: 4000 + i, title: '✉ Geçmişten bir mektup', body: `${nice(x.data.written)} tarihinde kendine yazdığın mektup bugün açılabilir.`, schedule: { at, allowWhileIdle: true } })) }); fine = true;
       });
     } catch (_) {}

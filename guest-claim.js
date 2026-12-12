@@ -72,6 +72,14 @@
       const unpend = () => { try { const p = json(PENDING) || {}; add.forEach(x => { if (p[x.id]?.[0] === uid) delete p[x.id]; }); Object.keys(p).length ? localStorage.setItem(PENDING, JSON.stringify(p)) : localStorage.removeItem(PENDING); } catch (_) {} };
       const undo = () => { try { const back = json(CLAIMS) || {}; add.forEach(x => { if (back[x.id] === uid) delete back[x.id]; }); localStorage.setItem(CLAIMS, JSON.stringify(back)); } catch (_) {} unpend(); };
       try { localStorage.setItem(PENDING, JSON.stringify(pend)); localStorage.setItem(CLAIMS, JSON.stringify(map)); } catch (_) { undo(); throw Error('Cihazın depolama alanı dolu; aktarım yapılmadı. Ayarlardan yedek alıp yer açtıktan sonra yeniden dene.'); }
+      // Telefonda sahiplik listesi kalıcı depoya da beklenerek yazılıp denetlenir: yalnız WebView'da kalırsa, WebView silinince
+      // misafir kutusu kalıcı depodan geri gelir ama sahiplik gelmez ve aynı kayıtlar başka hesaba da önerilirdi (Codex 12 Ara tur 10).
+      const cap = window.Capacitor;
+      if (cap?.isNativePlatform?.()) {
+        let ok = false; const Prefs = cap.registerPlugin('Preferences');
+        for (let i = 0; i < 3 && !ok; i++) { try { await Prefs.set({ key: CLAIMS, value: JSON.stringify(map) }); const v = JSON.parse((await Prefs.get({ key: CLAIMS })).value || '{}'); ok = add.every(x => v[x.id] === uid); } catch (_) {} }
+        if (!ok) { undo(); try { await Prefs.set({ key: CLAIMS, value: localStorage.getItem(CLAIMS) || '{}' }); } catch (_) {} throw Error('Aktarım bilgisi telefonun deposuna yazılamadı; aktarım yapılmadı. Biraz sonra yeniden dene.'); }
+      }
       try { await box('import', { format: 'ay-atlasi-1', items: add }); }
       catch (error) { undo(); throw error; }
       unpend();

@@ -91,7 +91,7 @@
   }
 
   let editSeen = 0; // düzenlenen kişinin form açıldığındaki zamanı
-  let picked = null, adding = false, editing = null, pairA = 0, pairB = 6, cityResults = [], cityPick = null, draft = null, citySeq = 0;
+  let picked = null, adding = false, editing = null, pairA = 0, pairB = 6, cityResults = [], cityPick = null, draft = null, citySeq = 0, editBase = null;
   // Eskiden şehir seçilmeyince sessizce yazılan İstanbul; Open-Meteo'nun İstanbul'u başka koordinat taşır, karışmaz.
   const guessed = d => d.latitude === 41.0082 && d.longitude === 28.9784 && d.city === 'İstanbul' && !d.placeOk;
   const close = () => { adding = false; editing = null; cityResults = []; cityPick = null; draft = null; citySeq++; }; // kapanınca bekleyen şehir yanıtı da düşer
@@ -188,7 +188,7 @@ ${signPair(pairA, pairB)}`;
     const ed = ev.target.closest('[data-rl-edit]');
     if (ed) {
       const it = people().find(x => x.id === ed.dataset.rlEdit), d = it?.data; if (!d) return;
-      close(); adding = true; editing = ed.dataset.rlEdit; editSeen = it.updated || 0; picked = null;
+      close(); adding = true; editing = ed.dataset.rlEdit; editSeen = it.updated || 0; editBase = { ...d }; picked = null;
       if (!d.unknownPlace && !guessed(d)) cityPick = { name: d.city, latitude: +d.latitude, longitude: +d.longitude, timezone: d.timezone };
       draft = { name: d.name, rel: d.rel, date: d.date, time: d.unknownTime ? '' : d.time, unknownTime: !!d.unknownTime && !d.unknownPlace, unknownPlace: !!d.unknownPlace, cityText: cityPick ? d.city : '' };
       render(); restoreForm(); document.getElementById('personForm')?.scrollIntoView({ block: 'center' }); return;
@@ -224,6 +224,15 @@ ${signPair(pairA, pairB)}`;
       const picked2 = window.AyFold ? await AyFold.ask(data, people().find(x => x.id === editing)?.data) : data;
       if (!picked2) return;
       const was = editing; let item;
+      // Form açıkken kişi başka cihazda/sekmede değiştiyse: kullanıcının bu formda değiştirmediği alan grupları son kayıttan alınır,
+      // eşitlemeyle gelen düzeltme (ör. doğum tarihi) eski form değeriyle geri alınmaz (Codex 12 Ara tur 10).
+      const now = was && people().find(x => x.id === was);
+      if (now && editBase && (now.updated || 0) !== editSeen) {
+        const G = [['name'], ['rel'], ['date'], ['time', 'unknownTime', 'fold'], ['city', 'latitude', 'longitude', 'timezone', 'unknownPlace', 'placeOk']], same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+        let took = false;
+        for (const g of G) if (g.every(k => same(picked2[k], editBase[k])) && !g.every(k => same(now.data[k], editBase[k]))) { g.forEach(k => { if (now.data[k] === undefined) delete picked2[k]; else picked2[k] = now.data[k]; }); took = true; }
+        if (took) { try { buildChart(picked2); } catch (err) { toast('Doğum bilgileri hesaplanamadı: ' + err.message); return; } }
+      }
       try { item = await save('person', picked2, was || undefined, undefined, was ? editSeen : undefined); }
       catch (error) {
         // Depolama dolu gibi gerçek bir kayıt hatası eskiden yakalanmıyordu: uyarı çıkmıyordu (gece 11 Ara). Form ve yazılanlar ekranda kalır.

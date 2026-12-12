@@ -242,9 +242,11 @@
   }
   async function signOut() {
     const swept = leave(cloud.user?.uid);
-    try { if (isNative && configured) { await initialize(); await SocialLogin.logout({ provider: 'google' }); } } catch {}
+    // Ağdaki çıkış istekleri en çok 6 sn beklenir: yerel oturum zaten kaldırılmıştır; takılan istek ekranı kilitli bırakmasın (Codex 12 Ara tur 10)
+    const cap = p => Promise.race([Promise.resolve(p).catch(() => {}), new Promise(r => setTimeout(r, 6000))]);
+    await cap((async () => { if (isNative && configured) { await initialize(); await SocialLogin.logout({ provider: 'google' }); } })());
     try { if (!isNative) window.google?.accounts?.id?.disableAutoSelect(); } catch {}
-    await window.AySync?.signOut();
+    await cap(window.AySync?.signOut());
     await swept;
     // Sayfayı yeniden yüklemek bellekteki her şeyi (açık kayıt, yarım açılım, form) boşaltır;
     // sıradaki kişi önceki hesabın ekranda kalan bilgisini göremez.

@@ -424,7 +424,7 @@
         if (!fine(item)) { skipped++; continue; }
         if (strict && !Number.isFinite(item.updated)) item = { ...item, updated: 0 };
         if (strict && !item.deleted && item.updated > Date.now() / 1000 + 86400) item = { ...item, updated: Date.now() / 1000 }; // bozuk ileri damga sonraki düzenlemeyi kilitlemesin
-        if (item.deleted) item = { ...item, data: strict ? {} : bare(item) }; // eski yedekteki silinmiş metin geri gelmesin; eşitlemede yalnız silme izi kalır
+        if (item.deleted) item = { ...item, data: strict ? (e => e ? { iz: { '~': Object.fromEntries(e.map(([k, n]) => [k, Math.min(n, Date.now())])) } } : {})(seenOf(item)) : bare(item) }; // eski yedekteki silinmiş metin geri gelmesin; silme izi (hangi yazımları gördüğü) yedekten de korunur: silmeyi görmemiş cihazın eski notu onu diriltmesin (Codex 12 Ara tur 10)
         // Geri yükleme kişinin bilerek yaptığıdır: silme ile kayıt karşılaşınca eskisi gibi yeni olan kalır. Yedekteki kayıt buradaki
         // silmenin yerine geçerse silmeyi görmüş sayılır; eşitlemede buluttaki aynı silme onu yeniden silmez.
         const index = db.items.findIndex(x => x.id === item.id), prev = index >= 0 ? db.items[index] : null, mix = prev && !(strict && !!prev.deleted !== !!item.deleted) && merge(prev, item);

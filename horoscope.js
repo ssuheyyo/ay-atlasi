@@ -92,9 +92,15 @@
     let list = []; try { list = window.AyEvents.compute(begin); } catch (_) {}
     return list.filter(x => x.date.getTime() >= begin && x.date.getTime() < end && !(x.type === 'ingress' && x.body === 'Moon')).map(x => ({ x, h: (x.sign - si + 12) % 12 }));
   }
+  // Yaşanan yedi yerel gün (öğle): yaşanmamış gün (Samoa 30.12.2011) atlanır, aynı gün iki kez sayılmaz (Codex 12 Ara tur 10)
+  function weekDays() {
+    const out = [], seen = new Set(), d = new Date();
+    for (let i = 0; out.length < 7 && i < 10; i++) { const t = new Date(d.getFullYear(), d.getMonth(), d.getDate() + i, 12); if (seen.has(t.toDateString())) continue; seen.add(t.toDateString()); out.push(t); }
+    return out;
+  }
   function signWeek(si) {
-    // "Gün gün" bölümüyle aynı yedi yerel takvim günü: bugünün başından 7. günün sonuna dek (Codex 12 Ara tur 9: kayan saat penceresi 8. günü de alıyordu)
-    const d = new Date(), begin = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(), end = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7).getTime();
+    // "Gün gün" bölümüyle aynı yedi yerel takvim günü: ilk günün başından yedinci günün sonuna dek (Codex 12 Ara tur 9: kayan saat penceresi 8. günü de alıyordu)
+    const W = weekDays(), a = W[0], z = W[W.length - 1], begin = new Date(a.getFullYear(), a.getMonth(), a.getDate()).getTime(), end = new Date(z.getFullYear(), z.getMonth(), z.getDate() + 1).getTime();
     let list = [];
     try { list = window.AyEvents.compute(begin); } catch (_) {}
     return list.filter(x => x.date.getTime() >= begin && x.date.getTime() < end)
@@ -118,7 +124,7 @@ ${d.aspect ? `<p class="hint">${e(d.aspect)}</p>` : ''}`;
 
   function weekView(si, s) {
     const now = new Date(), { h, retro } = sky(si, now);
-    const days = [...Array(7)].map((_, i) => { const t = new Date(now); t.setHours(12, 0, 0, 0); t.setDate(t.getDate() + i); const m = rel(skyAt(t).find(p => p.key === 'Moon').lon, si); return { t, m }; });
+    const days = weekDays().map(t => ({ t, m: rel(skyAt(t).find(p => p.key === 'Moon').lon, si) }));
     const wname = t => t.toLocaleDateString('tr-TR', { weekday: 'long' });
     const pickDay = set => days.find(x => set.includes(x.m));
     const loveD = pickDay([4, 6, 0]), workD = pickDay([9, 5, 1]), restD = pickDay([11, 3]), flowD = days.find(x => hr(x.m) === 1);

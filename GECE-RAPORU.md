@@ -628,3 +628,14 @@ Codex tur 8 düzeltmelerinden 4'ünü kapalı, 5'ini kısmen buldu ve 5 yeni bul
 - Burç "Bu hafta": gök olayları "Gün gün" ile aynı yedi günü kapsıyor.
 - Doğum haritası kaydedildikten sonra Geri tuşu taslak uyarısı vermiyor. Pencere kapanınca odak, iş bitmiş eski bir düğmeye dönmüyor.
 Testler: 494/494. Telefonda ve gerçek hesapla doğrulanmadı.
+
+## 12 Aralık, tur 19–20 (Codex yeniden test → Claude düzeltme)
+Codex tur 9 düzeltmelerinden 7'sini kapalı, 3'ünü kısmen buldu ve 7 yeni bulgu getirdi. Hepsi düzeltildi:
+- Misafir aktarımı (telefon): sahiplik bilgisi kalıcı depoya yazılamazsa aktarım yapılmıyor; aynı misafir kaydı iki hesaba birden gidemiyor.
+- Yedekten geri yükleme: silinmiş kaydın silme izi korunuyor; eski cihazdaki not eşitlemeyle dirilmiyor. Bozuk biçimli silme listesi üzerine yazılmıyor.
+- İlişkilerim: form açıkken başka cihazda yapılan düzeltme (ör. doğum tarihi) yalnız adı değiştirip kaydedince geri alınmıyor.
+- Çıkış: oturum kapatma isteği takılsa da ekran en çok birkaç saniye sonra açılıyor.
+- Ruh hâli: ekranda bayat kalmış seçim, başka sekmede yapılan yeni seçimi silmiyor.
+- Geleceğe mektup: bildirim izni sonradan verilince alarm kuruluyor.
+- Takvimim: saat önceki aya dönünce başka aya ait gün ayrıntısı açık kalmıyor. Burç "Bu hafta" Samoa'da aynı günü iki kez göstermiyor. Kilitli düğmeye odak, kilit kalkınca dönüyor.
+Testler: 505/505. Telefonda ve gerçek hesapla doğrulanmadı.
