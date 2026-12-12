@@ -122,6 +122,22 @@ ${isNative ? `<label class="motion-setting"><input id="obRemind" type="checkbox"
   }
 })();
 
+/* Klavye odağı: odaktaki düğme (ör. Hesaplayıcı'da "Ay burcum", Gök Olayları'nda "Tutulmalar") yeniden çizimde silinirse aynı
+   kimlikli ya da aynı ilk data-* özniteliğini taşıyan yenisine verilir; odak sayfa başına düşmez (Codex 12 Ara tur 20).
+   Yazı alanları hariç (app.js keepTyping onlarla ilgilenir). En dışta sarar: eklentilerin çizime eklediği düğmeler de bulunur. */
+if (typeof render === 'function') {
+  const inner = render;
+  render = function () {
+    const a = document.activeElement, typing = a?.matches?.('textarea,select,input,[contenteditable]:not([contenteditable="false"])');
+    let spot = null;
+    if (a && a !== document.body && !typing && document.getElementById('content')?.contains(a)) { const d = [...a.attributes].find(t => t.name.startsWith('data-')); spot = a.id ? '#' + CSS.escape(a.id) : d ? `${a.tagName.toLowerCase()}[${d.name}="${CSS.escape(d.value)}"]` : null; }
+    const modal0 = !!document.querySelector('.atlas-overlay'), out = inner.apply(this, arguments);
+    // Pencere açılırken/kapanırken odağı a11y.js yönetir (açan düğmeye dönüş yığını); burada karışılmaz
+    if (spot && !modal0 && !document.querySelector('.atlas-overlay') && !a.isConnected && (!document.activeElement || document.activeElement === document.body)) { try { const m = document.querySelectorAll(spot); if (m.length === 1) m[0].focus({ preventScroll: true }); } catch (_) {} }
+    return out;
+  };
+}
+
 /* Bu dosya en son yüklenir. Sitenin ilk çizimi, sonraki dosyaların eklemeleri (Bugün paneli,
    mektup, tur...) devreye girmeden yapılmış olabilir; hepsi yüklendikten sonra bir kez yeniden çiz. */
 setTimeout(() => { try { render(); } catch (_) {} }, 0);

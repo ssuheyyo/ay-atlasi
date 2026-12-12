@@ -162,7 +162,7 @@
         schedule: { on: { hour, minute }, allowWhileIdle: true }
       }] });
       return true;
-    } catch (error) { window.toast?.('Hatırlatma kurulamadı.'); return false; }
+    } catch (error) { window.toast?.('Hatırlatma kurulamadı.'); return 'fail'; } // 'fail': kurulum hatası (izin reddi değil); uzlaşma sonra yeniden dener (tur 20)
   }
 
   function reminderCard() {
@@ -187,17 +187,17 @@ ${isNative ? `<label class="motion-setting"><input id="reminderToggle" type="che
     if (window.ayStorageUser() !== owner) return; // beklerken hesap değişti: ayar yeni hesaba yazılmaz
     if (ok === 'stuck') { render(); return; } // plan yerinde kaldı: ayar ve düğme eski hâlinde
     let settings;
-    try { ({ settings } = await window.localApi('settings', { reminder_on: on && ok, reminder_time: time })); }
+    try { ({ settings } = await window.localApi('settings', { reminder_on: on && ok === true, reminder_time: time })); }
     catch (error) {
       // Ayar yazılamadıysa plan da kayıtlı ayara döner: ayar "açık" görünürken alarm silinmiş kalmasın (Codex 12 Ara tur 19)
-      const was = state.settings || {}; await scheduleReminder(!!was.reminder_on, was.reminder_time || '09:00');
+      const was = state.settings || {}; if ((await scheduleReminder(!!was.reminder_on, was.reminder_time || '09:00')) !== true && was.reminder_on) retry = true; // geri kurulum da olmadıysa uygulamaya dönüşte yeniden denenir (tur 20)
       window.toast?.(error?.ayLocal ? error.message : 'Hatırlatma ayarı kaydedilemedi.'); render(); return;
     }
     state.settings = settings;
     render();
     // Saat eki okunuşa göre: 09.00'da, 08.00'de, 03.00'te, 20.30'da, 07.40'ta (sabit 'da "08:00'da" yazıyordu).
     const ek = t => { const [h, m] = String(t).split(':').map(Number), n = m || h, w = n % 10 ? ['', 'de', 'de', 'te', 'te', 'te', 'da', 'de', 'de', 'da'][n % 10] : ['da', 'da', 'de', 'da', 'ta', 'de'][Math.floor(n / 10)]; return `${t}'${w}`; };
-    if (on && ok) window.toast?.(`Her gün ${ek(time)} hatırlatacağım ☽`);
+    if (on && ok === true) window.toast?.(`Her gün ${ek(time)} hatırlatacağım ☽`);
   }
   document.addEventListener('change', event => {
     if (event.target.id === 'reminderToggle') saveReminder(event.target.checked, document.getElementById('reminderTime')?.value || '09:00');
@@ -210,7 +210,7 @@ ${isNative ? `<label class="motion-setting"><input id="reminderToggle" type="che
   // Eski plan silinemediyse (iptal hatası) uygulamaya her dönüşte yeniden denenir; ilk başarılı uzlaşmada biter (Codex 12 Ara tur 13).
   let retry = false;
   async function reconcile() {
-    try { await window.ayNoteQueue(async ok => { const { settings } = await window.localApi('settings'); if (ok()) retry = (await planReminder(!!settings.reminder_on, settings.reminder_time, ok)) === 'stuck'; }); } catch {}
+    try { await window.ayNoteQueue(async ok => { const { settings } = await window.localApi('settings'); if (ok()) { const r = await planReminder(!!settings.reminder_on, settings.reminder_time, ok); retry = r === 'stuck' || r === 'fail'; } }); } catch {}
   }
   const again = () => { if (retry && !document.hidden) reconcile(); };
   window.addEventListener('focus', again); document.addEventListener('visibilitychange', again);

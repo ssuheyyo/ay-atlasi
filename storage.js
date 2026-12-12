@@ -1,4 +1,11 @@
 /* Ay Atlası: misafir ve hesap verilerini bu cihazda ayrı tutan yerel katman. */
+/* iOS 15.0–15.4 WebView `inert` tanımaz: hesap geçişinde/çıkışta document.body.inert = true kilidi işe yaramıyor, eski ekrana
+ * dokunulabiliyordu (Codex 12 Ara tur 20). Tanımayan tarayıcıda öznitelik + dokunma/klavye engeli olarak taklit edilir (native.css [inert]). */
+try { if (typeof HTMLElement !== 'undefined' && typeof document !== 'undefined' && typeof document.addEventListener === 'function' && !('inert' in HTMLElement.prototype)) {
+  Object.defineProperty(HTMLElement.prototype, 'inert', { configurable: true, get() { return this.hasAttribute('inert'); }, set(v) { if (v) { this.setAttribute('inert', ''); if (this.contains(document.activeElement)) document.activeElement.blur?.(); } else this.removeAttribute('inert'); } });
+  const stop = ev => { if (ev.target?.closest?.('[inert]')) { ev.preventDefault(); ev.stopImmediatePropagation(); if (ev.type === 'focusin') ev.target.blur?.(); } };
+  for (const t of ['click', 'keydown', 'keypress', 'input', 'submit', 'focusin', 'pointerdown', 'touchstart', 'mousedown']) document.addEventListener(t, stop, true);
+} } catch (_) {}
 (() => {
   const KEY = 'ay-atlasi-v1';
   const OLD_KEY = 'lunara-defter-v1';
@@ -257,14 +264,19 @@
   const Prefs = cap?.isNativePlatform?.() ? cap.registerPlugin('Preferences') : null;
   const MIRROR = /^(ay-atlasi|sb-)/;
   const set = Storage.prototype.setItem, rem = Storage.prototype.removeItem; // asıl yazım (kalıcı depoya kopyalamadan)
+  /* Telefon deposundan okunamayan kayıt (held) ya da hiç listelenemeyen depo (blind): bu açılışta o kayda yapılan yazım telefondaki
+   * sağlam kopyanın üstüne kopyalanmaz. Yoksa geçici bir okuma hatasında boş açılan kutu (ör. otomatik Gökyüzünün Mektubu yazımı)
+   * misafirin telefondaki bütün kayıtlarını silebiliyordu (Codex 12 Ara tur 20). Kopya bir sonraki açılışta yeniden okunur. */
+  const held = new Set(); let blind = false;
+  const mirrorOk = k => MIRROR.test(k) && !(blind && /^ay-atlasi-v1/.test(k)) && !held.has(k); // blind: yalnız kayıt kutuları korunur; silme işaretleri yine yazılır
   if (Prefs) {
-    Storage.prototype.setItem = function (k, v) { set.call(this, k, v); if (this === localStorage && MIRROR.test(k)) Prefs.set({ key: k, value: String(v) }).catch(() => {}); };
-    Storage.prototype.removeItem = function (k) { rem.call(this, k); if (this === localStorage && MIRROR.test(k)) Prefs.remove({ key: k }).catch(() => {}); };
+    Storage.prototype.setItem = function (k, v) { set.call(this, k, v); if (this === localStorage && mirrorOk(k)) Prefs.set({ key: k, value: String(v) }).catch(() => {}); };
+    Storage.prototype.removeItem = function (k) { rem.call(this, k); if (this === localStorage && mirrorOk(k)) Prefs.remove({ key: k }).catch(() => {}); };
   }
   const restored = (async () => {
     if (!Prefs) return;
     try {
-      const { keys } = await Prefs.keys();
+      let keys; try { ({ keys } = await Prefs.keys()); } catch (_) { try { ({ keys } = await Prefs.keys()); } catch (_) { blind = true; return; } }
       // Silinmiş hesabın telefonda kalan kopyası geri yüklenmez, yeniden silinir (sync.js deleteAccount; Codex 11 Ara tur 5).
       const G = 'ay-atlasi-silinen-hesaplar'; let gone = [];
       // İki depodaki listelerin birleşimi: biri eksik kalmış olabilir (Codex 12 Ara tur 7: WebView ["B"], kalıcı depo ["A","B"] iken A geri geliyordu)
@@ -286,7 +298,8 @@
       }
       for (const k of keys) {
         if (!MIRROR.test(k) || dead(k) || localStorage.getItem(k) !== null) continue;
-        const { value } = await Prefs.get({ key: k });
+        // Bir kaydın okunamaması ötekilerin geri yüklenmesini durdurmaz; okunamayan kaydın telefondaki kopyası bu açılışta korunur
+        let value; try { ({ value } = await Prefs.get({ key: k })); } catch (_) { try { ({ value } = await Prefs.get({ key: k })); } catch (_) { held.add(k); continue; } }
         if (value != null) localStorage.setItem(k, value);
       }
       // İlk kez: mevcut localStorage kayıtlarını kalıcı depoya da kopyala.

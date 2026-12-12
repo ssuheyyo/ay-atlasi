@@ -767,3 +767,20 @@ Codex, 18. tur düzeltmelerinden 6'sını kapalı, 3'ünü kısmen buldu ve 6 ye
 - Ay Defteri: yazısı kalmamış geçmiş döngü arşivde boş düğme olarak görünmüyor.
 - Okumalar: kart ve favori filtrelerinin kesişimi boşsa "eşleşen okuma yok" yazıyor ve filtreleri kaldırma düğmesi çıkıyor.
 Testler: 595/595 (puruz dosyasının süre sınırı 400→600 sn; dosya ayrıca 156/156). Telefonda ve gerçek hesapla doğrulanmadı.
+
+## 12 Aralık, tur 39–40 (Codex yeniden test → Claude düzeltme)
+Codex, 19. tur düzeltmelerinden 5'ini kapalı, 5'ini kısmen buldu ve 9 yeni bulgu getirdi. Hepsi düzeltildi:
+- **Veri kaybı (önemli):** uygulama açılırken telefon deposundan tek bir okuma hata verirse geri yükleme yarıda kalıyor, ardından otomatik bir yazım misafirin telefondaki bütün kayıtlarını eziyordu. Artık her kayıt ayrı okunuyor, bir kez yeniden deneniyor. Okunamayan kaydın telefondaki kopyasının üstüne o açılışta yazılmıyor.
+- **iOS 15.0–15.4:** hesap geçişi/çıkış sırasındaki ekran kilidi (inert) bu sürümlerde çalışmıyordu; taklidi eklendi. Menü açıkken alt sekmeleri gizleyen kural, `:has()` ile aynı satırda olduğu için yok sayılıyordu; ayrıldı ve statik testle korunuyor.
+- Uzun, boşluksuz mektup/rüya metni dar ekranda kartı taşırmıyor.
+- İlişkilerim: "Hangi saat?" açıkken yalnız depoda değişen ad da geri alınmıyor.
+- Hatırlatma: geri kurulum da hata verirse uygulamaya dönüşte yeniden deneniyor.
+- Şans Noktası açıklaması, hesapla aynı gündüz/gece kararını söylüyor.
+- Ay Defteri: arşivden açılıp boşaltılan döngünün düğmesi hemen kalkıyor.
+- Düş Defteri: "Topu bana at lütfen!" At sembolü sayılmıyor.
+- Klavye: Hesaplayıcı ve Gök Olayları'nda seçim yapınca odak düğmede kalıyor (genel çözüm: yeniden çizimde silinen düğmenin eşi bulunur); seçili durum `aria-pressed` ile bildiriliyor.
+- Takımyıldızım: yakın yıldızların dokunma alanları birbirinin ortasını örtmüyor.
+- Gök Olayları: gündönümü metni gün uzunluğunu yarımküreyle söylüyor (Sydney'de yanlış anlatıyordu).
+- Lacivert palette menü grup başlıklarının kontrastı 4,5:1'in üstüne çıktı (opaklık .8 → .92).
+- Anın haritası: 60 günlük açı listesi kısaltıldıysa başlık "en yakın 14 (toplam N)" diyor.
+Testler: 605/605. Telefonda (özellikle iOS 15 cihazında) ve gerçek hesapla doğrulanmadı.

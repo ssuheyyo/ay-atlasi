@@ -97,14 +97,14 @@
         se = A.NextGlobalSolarEclipse(se.peak);
       }
     } catch (_) {}
-    // Mevsimler
+    // Mevsimler. Mevsim adları Kuzey Yarımküre'nindir; gün uzunluğu metinde yarımküreyle söylenir (Codex 12 Ara tur 20: Sydney'de yanlış anlatıyordu)
     try {
       for (const y of [start.getUTCFullYear(), start.getUTCFullYear() + 1]) {
         const s = A.Seasons(y);
         [[s.mar_equinox, 'İlkbahar ekinoksu', 'Gece ile gündüz eşitleniyor; Güneş Koç burcuna geçiyor. Astrolojik yılın başlangıcı.'],
-         [s.jun_solstice, 'Yaz gündönümü', 'Yılın en uzun günü; Güneş Yengeç burcuna geçiyor.'],
+         [s.jun_solstice, 'Yaz gündönümü', 'Kuzey Yarımküre\'de yılın en uzun günü (güneyde en kısa günü); Güneş Yengeç burcuna geçiyor.'],
          [s.sep_equinox, 'Sonbahar ekinoksu', 'Gece ile gündüz yeniden eşit; Güneş Terazi burcuna geçiyor. Denge zamanı.'],
-         [s.dec_solstice, 'Kış gündönümü', 'Yılın en uzun gecesi; Güneş Oğlak burcuna geçiyor. Işık yeniden büyümeye başlıyor.']]
+         [s.dec_solstice, 'Kış gündönümü', 'Kuzey Yarımküre\'de yılın en uzun gecesi (güneyde en uzun günü); Güneş Oğlak burcuna geçiyor. Işık yeniden büyümeye başlıyor.']]
           .forEach(([t, title, text], q) => { const season = q * 3; if (window.AyZodiac?.sidereal()) text = text.replace(/;? ?Güneş \S+ burcuna geçiyor\.?/, '.').replace('..', '.'); if (t.date >= start && t.date < end) list.push({ type: 'season', date: t.date, sign: window.AyZodiac?.sidereal() ? sunSign(t.date) : season, title, text }); });
       }
     } catch (_) {}
@@ -169,7 +169,7 @@
     const F = [['all', 'Tümü'], ['moon', 'Yeni ay & dolunay'], ['eclipse', 'Tutulmalar'], ['retro', 'Retrolar'], ['season', 'Mevsim & geçişler']];
     const native = !!window.Capacitor?.isNativePlatform?.();
     return `${header('GÖKYÜZÜ TAKVİMİ', 'Gök olayları ✺', 'Önümüzdeki 12 ayın gerçek gök olayları: dolunaylar, tutulmalar, retrolar ve mevsimler. Hepsi bu cihazda hesaplanır.')}
-<div class="card pad ev-tools"><div class="atlas-filters">${F.map(([k, l]) => `<button class="mini-btn ${filter === k ? 'active' : ''}" data-ev-filter="${k}">${l}</button>`).join('')}</div>
+<div class="card pad ev-tools"><div class="atlas-filters">${F.map(([k, l]) => `<button class="mini-btn ${filter === k ? 'active' : ''}" aria-pressed="${filter === k}" data-ev-filter="${k}">${l}</button>`).join('')}</div>
 ${hasProfile ? '' : '<p class="hint">Doğum haritanı eklersen her olayın haritanda hangi eve düştüğünü de görürsün. <button class="link-btn" data-nav="natal">Doğum haritası ↗</button></p>'}${note ? `<p class="hint">${e(note)}</p>` : ''}
 ${native ? `<label class="motion-setting"><input id="evRemind" type="checkbox" ${state.settings.event_reminders ? 'checked' : ''}> Gök olaylarının sabahı bana hatırlat</label>` : ''}</div>
 <div class="card pad ev-list">${rows || empty('Bu filtrede olay yok.')}</div>`;

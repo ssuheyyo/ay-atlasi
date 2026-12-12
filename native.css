@@ -156,7 +156,10 @@
   .content { padding-bottom: calc(92px + var(--sab)); }
   .toast { bottom: calc(84px + var(--sab)); }
   /* Açık menü veya giriş ekranı varken sekme çubuğu gizlenir. */
-  body.menu-open .tabbar, body:has(#authGate) .tabbar, body:has(.atlas-overlay) .tabbar { display: none; }
+  /* Ayrı kurallar: :has() tanımayan iOS 15.0–15.3, aynı listedeki body.menu-open kuralını da yok sayıyordu (Codex 12 Ara tur 20) */
+  body.menu-open .tabbar { display: none; }
+  body:has(#authGate) .tabbar { display: none; }
+  body:has(.atlas-overlay) .tabbar { display: none; }
 }
 
 /* ---------- Gizlilik ve koşullar sayfaları ---------- */
@@ -658,7 +661,7 @@ button.sym-link { background: none; border: 0; padding: 0; margin: 0; font: inhe
 /* ---------- Düzenli menü: gruplar, kayan kenar çubuğu, telefonda yatay şerit ---------- */
 .nav-group { display: grid; gap: 3px; }
 .nav-group + .nav-group { margin-top: 12px; }
-.nav-group-title { font: 700 9px ui-monospace, monospace; letter-spacing: .22em; color: var(--gold2); opacity: .8; margin: 0 13px 3px; }
+.nav-group-title { font: 700 9px ui-monospace, monospace; letter-spacing: .22em; color: var(--gold2); opacity: .92; margin: 0 13px 3px; } /* .8 → .92: koyu palette 4,5:1 kontrast (Codex 12 Ara tur 20) */
 .nav-glyph { font-family: 'Segoe UI Symbol', 'Noto Sans Symbols 2', 'DejaVu Sans', Georgia, serif; }
 @media (min-width: 781px) {
   .sidebar { height: 100vh; }
@@ -786,3 +789,7 @@ body.card-open .tabbar { display: none; }
 
 /* Okuma paylaşımında "Soruyu da paylaş" kutusu: düğmelerin altında ortada (dot: soru varsayılan olarak paylaşılmaz). */
 .ritual-actions .share-q { flex-basis: 100%; justify-content: center; margin-top: 2px; }
+/* Kullanıcının yazdığı uzun, boşluksuz metin (ör. 5000 harflik tek sözcük) dar ekranda kartı taşırmaz; normal metnin görünüşü değişmez (Codex 12 Ara tur 20) */
+.fl-read, .dr-item, .saved-reading, .taslak-bar { overflow-wrap: break-word; word-break: break-word; }
+/* inert taklidi (storage.js; iOS 15.0–15.4): kilitli alan dokunma almaz */
+[inert] { pointer-events: none; user-select: none; -webkit-user-select: none; }

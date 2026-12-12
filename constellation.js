@@ -23,6 +23,10 @@
     for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619);
     return h >>> 0;
   }
+  /* Dokunma alanı 22 birim; yakın komşusu varsa aradaki mesafenin yarısına iner: sonradan çizilen
+   * yıldızın saydam alanı yakındaki yıldızın ortasını örtmesin (Codex 12 Ara tur 20: kart yıldızına dokununca not seçiliyordu). */
+  let hitPool = [];
+  const hitR = s => { let d = Infinity; for (const o of hitPool) if (o !== s) d = Math.min(d, Math.hypot(o.x - s.x, o.y - s.y)); return +Math.max(2, Math.min(22, d / 2)).toFixed(1); }; // yıldızın kendi çizimi (şekli) de dokunmayı alır; saydam alan yalnız ek
   const pos = id => ({ x: 60 + hash32(`x:${id}`) / 2 ** 32 * 880, y: 50 + hash32(`y:${id}`) / 2 ** 32 * 500 });
 
   const KINDS = {
@@ -131,7 +135,7 @@
 <rect width="1000" height="600" fill="url(#constBg)"/>
 ${Array.from({ length: 70 }, (_, i) => { const p = pos(`bg:${cyc.start.getTime()}:${i}`); return `<circle cx="${p.x.toFixed(0)}" cy="${p.y.toFixed(0)}" r="${(hash32('r' + i) % 3) * .4 + .5}" fill="#fff" opacity=".25"/>`; }).join('')}
 ${lines.map(([a, b]) => `<line x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" stroke="#e5c486" stroke-width="1.2" opacity=".3"/>`).join('')}
-${stars.map(s => `<g class="const-star ${s.id === picked ? 'picked' : ''}" data-const-star="${e(s.id)}" tabindex="0" role="button" aria-label="${e(KINDS[s.kind].label)} · ${e(nice(s.shown || s.date))}">${shape(s)}<circle class="const-hit" cx="${s.x}" cy="${s.y}" r="22" fill="transparent"/></g>`).join('')}
+${(hitPool = stars, '')}${stars.map(s => `<g class="const-star ${s.id === picked ? 'picked' : ''}" data-const-star="${e(s.id)}" tabindex="0" role="button" aria-label="${e(KINDS[s.kind].label)} · ${e(nice(s.shown || s.date))}">${shape(s)}<circle class="const-hit" cx="${s.x}" cy="${s.y}" r="${hitR(s)}" fill="transparent"/></g>`).join('')}
 </svg>
 <div class="const-legend">${counts.length ? counts.map(([k, n]) => `<span><i style="background:${KINDS[k].color}"></i>${KINDS[k].label} · ${n}</span>`).join('') : ''}<span class="const-total">${stars.length} anlamlı an</span></div>
 ${detail}

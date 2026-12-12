@@ -244,7 +244,7 @@ ${signPair(pairA, pairB)}`;
           if (window.AyFold && ['date', 'time', 'timezone'].some(k => picked2[k] !== pre[k])) {
             const again = await AyFold.ask(picked2, now.data); if (!again) return; delete picked2.fold; Object.assign(picked2, again);
             // Soru açıkken kişi yine değiştiyse: kullanıcının değiştirmediği ad/ilişki son hâlden alınır; doğum anı ya da yeri değiştiyse kayıt yapılmaz (Codex 12 Ara tur 19)
-            const later = people().find(x => x.id === was);
+            let later = people().find(x => x.id === was); try { later = (await window.localApi('items')).items.find(x => x.id === was && !x.deleted) || later; } catch (_) {} // ekran yenilemesi bekliyor olabilir: depodaki güncel hâl (tur 20)
             if (later && (later.updated || 0) !== (now.updated || 0)) {
               if (G.slice(2).some(g => !g.every(k => same(later.data[k], now.data[k], k)))) { toast('Bu kişi bu sırada başka bir yerde yeniden değişti. Güncel hâline bakıp yeniden kaydet.'); return; }
               for (const g of G.slice(0, 2)) if (g.every(k => same(mine[k], editBase[k], k))) g.forEach(k => { if (later.data[k] === undefined) delete picked2[k]; else picked2[k] = later.data[k]; });
