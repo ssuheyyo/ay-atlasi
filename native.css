@@ -764,8 +764,7 @@ input[type="date"].date-bad { border-color: #e0707a !important; box-shadow: 0 0 
 .saved-card-art .rev-img { transform: rotate(180deg); }
 .ac-leave { margin-top: 12px; }
 /* Dar ekranda yıldızın dokunma alanı en az 24 piksel kalsın */
-@media (max-width: 600px) { .const-hit { r: 44px; } }
-@media (max-width: 360px) { .const-hit { r: 49px; } }
+/* .const-hit yarıçapı dar ekranda constellation.js'de büyütülür (komşu yıldızın ortasını örtmeyecek kadar; CSS r özniteliği eziyordu, Codex 12 Ara tur 21) */
 
 /* Aramadan ya da bağlantıdan açılan kayıt kısa süre işaretlenir */
 .ay-bulundu { outline: 2px solid var(--gold); outline-offset: 3px; scroll-margin: 96px 0 24px; }

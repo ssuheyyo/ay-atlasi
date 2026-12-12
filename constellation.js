@@ -26,7 +26,7 @@
   /* Dokunma alanı 22 birim; yakın komşusu varsa aradaki mesafenin yarısına iner: sonradan çizilen
    * yıldızın saydam alanı yakındaki yıldızın ortasını örtmesin (Codex 12 Ara tur 20: kart yıldızına dokununca not seçiliyordu). */
   let hitPool = [];
-  const hitR = s => { let d = Infinity; for (const o of hitPool) if (o !== s) d = Math.min(d, Math.hypot(o.x - s.x, o.y - s.y)); return +Math.max(2, Math.min(22, d / 2)).toFixed(1); }; // yıldızın kendi çizimi (şekli) de dokunmayı alır; saydam alan yalnız ek
+  const hitR = s => { let d = Infinity; for (const o of hitPool) if (o !== s) d = Math.min(d, Math.hypot(o.x - s.x, o.y - s.y)); const cap = innerWidth <= 360 ? 49 : innerWidth <= 600 ? 44 : 22; return +Math.max(2, Math.min(cap, d / 2)).toFixed(1); }; // dar ekranda parmak için büyük (eskiden CSS'teydi) // yıldızın kendi çizimi (şekli) de dokunmayı alır; saydam alan yalnız ek
   const pos = id => ({ x: 60 + hash32(`x:${id}`) / 2 ** 32 * 880, y: 50 + hash32(`y:${id}`) / 2 ** 32 * 500 });
 
   const KINDS = {

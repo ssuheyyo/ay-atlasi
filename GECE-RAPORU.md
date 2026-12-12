@@ -784,3 +784,11 @@ Codex, 19. tur düzeltmelerinden 5'ini kapalı, 5'ini kısmen buldu ve 9 yeni bu
 - Lacivert palette menü grup başlıklarının kontrastı 4,5:1'in üstüne çıktı (opaklık .8 → .92).
 - Anın haritası: 60 günlük açı listesi kısaltıldıysa başlık "en yakın 14 (toplam N)" diyor.
 Testler: 605/605. Telefonda (özellikle iOS 15 cihazında) ve gerçek hesapla doğrulanmadı.
+
+## 12 Aralık, tur 41–42 (Codex son doğrulama → Claude düzeltme)
+Codex, 20. tur düzeltmelerinin çoğunu kapalı buldu; 4 kısmen kalan bulgu getirdi. Hepsi düzeltildi:
+- **Veri kaybı (önemli):** açılışta telefon deposundaki kutu okunamadıysa o oturumda yazılanlar, sonraki açılışta telefondaki eski kayıtlarla birleştiriliyor. Önceden ikinci açılışta eski kayıtlar siliniyordu.
+- İlişkilerim: ilk "Hangi saat?" sorusu açıkken başka sekmede değişen ad da korunuyor (güncel hâl depodan okunuyor).
+- Klavye odağı: yeniden çizimde odak yalnız aynı metinli düğmeye geri veriliyor; aynı sıradaki başka şehir sonucuna kaymıyor.
+- Takımyıldızım: dar ekranda büyütülen dokunma alanı artık CSS'ten değil koddan geliyor; komşu yıldızın ortasını örtmüyor.
+Testler: 608/608. Telefonda (özellikle iOS 15 cihazında) ve gerçek hesapla doğrulanmadı.

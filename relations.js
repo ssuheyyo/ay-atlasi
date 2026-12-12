@@ -227,7 +227,8 @@ ${signPair(pairA, pairB)}`;
       const was = editing; let item;
       // Form açıkken kişi başka cihazda/sekmede değiştiyse: kullanıcının bu formda değiştirmediği alan grupları son kayıttan alınır,
       // eşitlemeyle gelen düzeltme (ör. doğum tarihi) eski form değeriyle geri alınmaz (Codex 12 Ara tur 10).
-      const now = was && people().find(x => x.id === was);
+      // Güncel hâl depodan okunur: "Hangi saat?" açıkken başka sekmede yapılan değişiklik ekrana henüz yansımamış olabilir (Codex 12 Ara tur 21)
+      let now = was && people().find(x => x.id === was); if (was) try { now = (await window.localApi('items')).items.find(x => x.id === was && !x.deleted) || now; } catch (_) {}
       if (now && editBase) {
         const moved = (now.updated || 0) !== editSeen;
         const G = [['name'], ['rel'], ['date'], ['time', 'unknownTime', 'fold'], ['city', 'latitude', 'longitude', 'timezone', 'unknownPlace', 'placeOk']], NUM = ['latitude', 'longitude'], same = (a, b, k) => { const n = v => NUM.includes(k) && typeof v === 'string' && v.trim() !== '' && Number.isFinite(+v) ? +v : v ?? null; return JSON.stringify(n(a)) === JSON.stringify(n(b)); }; // yedekten metin olarak gelen koordinat ("41.0082") sayıyla aynı sayılır (Codex 12 Ara tur 12)

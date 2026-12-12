@@ -129,11 +129,11 @@ if (typeof render === 'function') {
   const inner = render;
   render = function () {
     const a = document.activeElement, typing = a?.matches?.('textarea,select,input,[contenteditable]:not([contenteditable="false"])');
-    let spot = null;
+    let spot = null; const was = a?.textContent;
     if (a && a !== document.body && !typing && document.getElementById('content')?.contains(a)) { const d = [...a.attributes].find(t => t.name.startsWith('data-')); spot = a.id ? '#' + CSS.escape(a.id) : d ? `${a.tagName.toLowerCase()}[${d.name}="${CSS.escape(d.value)}"]` : null; }
     const modal0 = !!document.querySelector('.atlas-overlay'), out = inner.apply(this, arguments);
     // Pencere açılırken/kapanırken odağı a11y.js yönetir (açan düğmeye dönüş yığını); burada karışılmaz
-    if (spot && !modal0 && !document.querySelector('.atlas-overlay') && !a.isConnected && (!document.activeElement || document.activeElement === document.body)) { try { const m = document.querySelectorAll(spot); if (m.length === 1) m[0].focus({ preventScroll: true }); } catch (_) {} }
+    if (spot && !modal0 && !document.querySelector('.atlas-overlay') && !a.isConnected && (!document.activeElement || document.activeElement === document.body)) { try { const m = document.querySelectorAll(spot); if (m.length === 1 && m[0].textContent === was) m[0].focus({ preventScroll: true }); } catch (_) {} } // metni de aynı olmalı: aynı öznitelikli başka sonuç (İzmir → Ankara) odak almaz (Codex 12 Ara tur 21)
     return out;
   };
 }

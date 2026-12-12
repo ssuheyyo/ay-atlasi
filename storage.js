@@ -269,8 +269,12 @@ try { if (typeof HTMLElement !== 'undefined' && typeof document !== 'undefined' 
    * misafirin telefondaki bütün kayıtlarını silebiliyordu (Codex 12 Ara tur 20). Kopya bir sonraki açılışta yeniden okunur. */
   const held = new Set(); let blind = false;
   const mirrorOk = k => MIRROR.test(k) && !(blind && /^ay-atlasi-v1/.test(k)) && !held.has(k); // blind: yalnız kayıt kutuları korunur; silme işaretleri yine yazılır
+  /* Korunan kutuya bu açılışta yazıldıysa işaret (TUT, kalıcı depoya kopyalanmaz) kalır: sonraki açılışta telefondaki eski kopya
+   * okunur ve WebView'daki yeni kayıtlarla birleştirilir; yoksa WebView dolu olduğu için okunmaz, ilk yazım eskileri silerdi (Codex 12 Ara tur 21) */
+  const TUT = 'ay_tut\n';
+  const joinBox = (old, cur) => { try { const o = JSON.parse(old), c = JSON.parse(cur); if (!o || !c || !Array.isArray(o.items) || !Array.isArray(c.items)) return cur; const m = new Map(o.items.filter(x => x && x.id).map(x => [x.id, x])); for (const x of c.items) { const p = x && m.get(x.id); if (!p || (x.updated || 0) >= (p.updated || 0)) m.set(x.id, x); } return JSON.stringify({ ...o, ...c, items: [...m.values()] }); } catch (_) { return cur; } };
   if (Prefs) {
-    Storage.prototype.setItem = function (k, v) { set.call(this, k, v); if (this === localStorage && mirrorOk(k)) Prefs.set({ key: k, value: String(v) }).catch(() => {}); };
+    Storage.prototype.setItem = function (k, v) { set.call(this, k, v); if (this !== localStorage || !MIRROR.test(k)) return; if (mirrorOk(k)) Prefs.set({ key: k, value: String(v) }).catch(() => {}); else if (/^ay-atlasi-v1/.test(k)) set.call(this, TUT + k, '1'); };
     Storage.prototype.removeItem = function (k) { rem.call(this, k); if (this === localStorage && mirrorOk(k)) Prefs.remove({ key: k }).catch(() => {}); };
   }
   const restored = (async () => {
@@ -297,6 +301,10 @@ try { if (typeof HTMLElement !== 'undefined' && typeof document !== 'undefined' 
         for (const k of marks) { const u = k.slice(one.length); if (!still.includes(u)) { rem.call(localStorage, k); try { await Prefs.remove({ key: k }); } catch (_) {} } } // işaret yalnız kopya gerçekten silinince kalkar: ortak listenin kalıcı yazımı da başarısız olabilir (Codex 12 Ara tur 18)
       }
       for (const k of keys) {
+        if (MIRROR.test(k) && !dead(k) && localStorage.getItem(k) !== null && localStorage.getItem(TUT + k) !== null) {
+          let old; try { ({ value: old } = await Prefs.get({ key: k })); } catch (_) { held.add(k); continue; }
+          if (old != null) localStorage.setItem(k, joinBox(old, localStorage.getItem(k))); rem.call(localStorage, TUT + k); continue;
+        }
         if (!MIRROR.test(k) || dead(k) || localStorage.getItem(k) !== null) continue;
         // Bir kaydın okunamaması ötekilerin geri yüklenmesini durdurmaz; okunamayan kaydın telefondaki kopyası bu açılışta korunur
         let value; try { ({ value } = await Prefs.get({ key: k })); } catch (_) { try { ({ value } = await Prefs.get({ key: k })); } catch (_) { held.add(k); continue; } }
