@@ -36,15 +36,17 @@
   // Kayıt anı biliniyorsa o an (döngü üyeliği de ona göre: AyMoonbook.belongs); yoksa günün öğlesi (Codex 12 Ara tur 8: 02.00'deki okuma, 03.52'deki yeni aydan önceki döngüdeyken "Önceki" kapalıydı)
   const dateOf = x => Number.isFinite(x.data?.at) ? new Date(x.data.at) : x.data?.date ? new Date(x.data.date + 'T12:00:00') : new Date((x.updated || 0) * 1000);
 
+  // Etikette kaydın kendi günü (data.date) yazılır; çekim anı başka saat diliminde başka güne düşebilir (Codex 12 Ara tur 14)
+  const dayOf = x => /^\d{4}-\d{2}-\d{2}$/.test(x.data?.date || '') ? new Date(x.data.date + 'T12:00:00') : dateOf(x);
   // Tüm kayıtları yıldız listesine çevir.
   function allStars() {
     const out = [];
     const items = typeof state !== 'undefined' ? state.items.filter(x => !x.deleted) : [];
     for (const x of items) {
       if (x.kind === 'daily_card') {
-        out.push({ id: x.id, kind: 'daily', date: dateOf(x), item: x });
+        out.push({ id: x.id, kind: 'daily', date: dateOf(x), shown: dayOf(x), item: x });
         // Not yıldızı kartın bir saat yanına çizilir; etiketi kartın gününü söyler (gece 23.45 notu ertesi gün görünmesin, Codex 12 Ara tur 13)
-        if (x.data.note) out.push({ id: x.id + ':note', kind: 'note', date: new Date(dateOf(x).getTime() + 3600e3), shown: dateOf(x), item: x });
+        if (x.data.note) out.push({ id: x.id + ':note', kind: 'note', date: new Date(dateOf(x).getTime() + 3600e3), shown: dayOf(x), item: x });
       } else if (x.kind === 'tarot_reading') {
         out.push({ id: x.id, kind: 'reading', date: dateOf(x), item: x });
       } else if (x.kind === 'moon_cycle' && window.AyMoonbook) {

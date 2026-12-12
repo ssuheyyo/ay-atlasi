@@ -127,6 +127,9 @@ ${tab === 'atlas' ? `<div class="atlas-filters ac-sec">${S.map(([k, l]) => `<but
       // büyük olan kalır; tek adımda, başka konunun skoru silinmez (GPT). Yazılamazsa sonuç yine gösterilir, skorun kaydedilmediği söylenir (Codex 12 Ara tur 9)
       if (quiz.i >= quiz.qs.length) { try { const { settings } = await window.localApi('setting_at', { path: 'academy_best/' + quiz.topic, value: quiz.score }); state.settings = settings; } catch (err) { window.toast?.('Sonucun bu cihaza kaydedilemedi' + (err?.ayLocal && err.message ? ': ' + err.message : '.')); } }
       render();
+      // Yeni soruya (ya da sonuca) geçince odak başlığa verilir: odaktaki "Sonraki soru" düğmesi kaldırıldığı için odak sayfanın başına düşüyordu;
+      // başlık odak alınca ekran okuyucu yeni soruyu okur (Codex 12 Ara tur 14).
+      const h = document.querySelector('.ac-quiz .ac-q, .ac-result .card-title'); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: false }); }
     }
   });
 

@@ -680,3 +680,21 @@ Codex tur 12 düzeltmelerinden 5'ini kapalı, 5'ini kısmen buldu ve 5 yeni bulg
 - Karşılama turu: "Başlayalım" yazılamazsa (yer dolu) tur yenilemede yine açılıyor.
 - Düş Defteri: çok büyük defterde (5000+ rüya) semboller her çizimde baştan taranmıyor.
 Testler: 534/534. Telefonda ve gerçek hesapla doğrulanmadı.
+
+## 12 Aralık, tur 27–28 (Codex yeniden test → Claude düzeltme)
+Codex, tur 13 düzeltmelerinden 6'sını kısmen buldu ve 10 yeni bulgu getirdi. Hepsi düzeltildi:
+- Gelecek mektubu: ekranda kalan eski zarfa basmak, başka yerde güncellenmiş mektubu eski hâliyle ezmiyor; açılış günü gelmemişse açılmıyor (veri kaybı).
+- Favoriler: kaldırılan favori, 180 günden uzun çevrimdışı kalan cihazdan eşitlemeyle geri gelmiyor (silme izi budansa da).
+- Eşitleme: ağda askıda kalan tek istek bütün eşitlemeyi durdurmuyor (en çok 20 sn); hata sonrası kısa aralıkla en çok 3 kez yeniden deneniyor.
+- Hesap silme: Google çıkışı takılsa da ekran en çok ~6 sn sonra yenileniyor.
+- Okumalar: bayat ekranda favori yıldızına / değerlendirmeye basmak, başka sekmede yapılan aynı seçimi kaldırmıyor.
+- Akademi: "Sonraki soru"dan sonra odak yeni sorunun başlığına geçiyor (ekran okuyucu yeni soruyu okur).
+- Saklanan notlar: birden çok saklanan not "Sonraki →" ile ilkini silmeden görülebiliyor.
+- Hesabım: selamda Ayarlar'daki hitap adı kullanılıyor; misafir kayıt sayısı hesapta zaten olanları saymıyor.
+- Dar ekran: boşluksuz çok uzun ad ve şehir adı kartın dışına taşmıyor; seçilen koordinat Türkçe ondalıkla (41,01 · 28,98) yazılıyor.
+- Doğum saati "ikinci saat": eski yedekten gelen (zamanı 0) profil başka sekmede silinince geri gelmiyor.
+- Taslak: yer yokken değiştirilen eski taslak, başka sekme eski kopyayı silince kaybolmuyor.
+- Transit bildirimleri: liste yenilenince bildirimi zaten gitmiş olay ikinci kez kurulmuyor.
+- Takımyıldızım: kart ve not etiketinde çekim anı değil kartın kendi günü yazıyor.
+- Yedek onayı ön denemesi bozuk kutuda kopya yazmıyor / uyarı çıkarmıyor.
+Testler: 549/549. Telefonda ve gerçek hesapla doğrulanmadı.

@@ -285,9 +285,23 @@
    * renderAccount'u o an arar, bu yüzden değiştirmemiz yeterli.
    * HTML'de sitenin aynı CSS sınıfları kullanıldı → görünüm birebir aynı.
    */
+  // Paneldeki misafir kaydı sayısı, hesaba gerçekten eklenecek olanları sayar (hesapta zaten olanlar düşülür; offerGuest ile aynı sayı, Codex 12 Ara tur 14).
+  // Sayım kutuyu okuduğu için ilk çizimde eldeki sayı gösterilir; sonuç farklıysa sayfa yeniden çizilir.
+  let addMemo = { key: '', n: 0 };
+  function guestCount(uid) {
+    const all = window.AyGuest?.claimable().length || 0;
+    if (!all || !window.AyGuest.addable) return all;
+    const key = `${uid}:${all}:${(typeof state !== 'undefined' && state.items?.length) || 0}`;
+    if (addMemo.key === key) return addMemo.n;
+    if (addMemo.wait !== key) {
+      addMemo.wait = key;
+      window.AyGuest.addable(uid).then(n => { addMemo = { key, n }; if (cloud.user?.sbId === uid && typeof state !== 'undefined' && state.view === 'account') render(); }).catch(() => {});
+    }
+    return all;
+  }
   renderAccount = function () {
     const user = cloud.user;
-    const name = user?.displayName || user?.email?.split('@')[0] || 'yıldız yolcusu';
+    const name = (typeof state !== 'undefined' && state.settings?.display_name?.trim()) || user?.displayName || user?.email?.split('@')[0] || 'yıldız yolcusu'; // Ayarlar'daki hitap adı önce (Ana sayfadaki gibi; Codex 12 Ara tur 14)
     const sync = window.AySync;
     const synced = !!(user?.sbId && sync?.configured);
     const st = sync?.state || {};
@@ -297,7 +311,7 @@
       : st.status === 'error' || st.status === 'offline' ? `Eşitleme bekliyor: ${esc(st.error)}`
       : `✦ Kayıtların hesabınla eşitleniyor${time ? ' · son eşitleme ' + esc(time) : ''}`;
     const body = user
-      ? `<div class="card pad account-panel"><div class="eyebrow">GOOGLE HESABI</div><h2>Merhaba, ${esc(name)} ✧</h2><p>${esc(user.email || '')} · Google ile giriş yapıldı</p><p class="account-sync">${syncLine}</p><div class="account-actions">${synced ? '<button class="primary-btn" data-account-action="sync">↻ Şimdi eşitle</button>' : ''}<button class="soft-btn" data-account-action="signout">Çıkış yap</button></div></div>${synced ? `<div class="card pad account-transfer"><h2 class="card-title">Hesabı sil</h2><p>Hesabın ve buluttaki tüm kayıtların kalıcı olarak silinir. Bu işlem geri alınamaz.</p><button class="soft-btn" data-native-action="delete-account">Hesabımı ve verilerimi sil</button></div>` : ''}${synced && window.AyGuest?.claimable().length ? `<div class="card pad account-transfer"><h2 class="card-title">Bu cihazdaki misafir kayıtları</h2><p>Giriş yapmadan tutulmuş ${window.AyGuest.claimable().length} kayıt var. Yalnızca seninse hesabına ekle.</p><button class="soft-btn" data-native-action="claim-guest">Benim, hesabıma ekle</button></div>` : ''}`
+      ? `<div class="card pad account-panel"><div class="eyebrow">GOOGLE HESABI</div><h2>Merhaba, ${esc(name)} ✧</h2><p>${esc(user.email || '')} · Google ile giriş yapıldı</p><p class="account-sync">${syncLine}</p><div class="account-actions">${synced ? '<button class="primary-btn" data-account-action="sync">↻ Şimdi eşitle</button>' : ''}<button class="soft-btn" data-account-action="signout">Çıkış yap</button></div></div>${synced ? `<div class="card pad account-transfer"><h2 class="card-title">Hesabı sil</h2><p>Hesabın ve buluttaki tüm kayıtların kalıcı olarak silinir. Bu işlem geri alınamaz.</p><button class="soft-btn" data-native-action="delete-account">Hesabımı ve verilerimi sil</button></div>` : ''}${synced && guestCount(user.sbId) ? `<div class="card pad account-transfer"><h2 class="card-title">Bu cihazdaki misafir kayıtları</h2><p>Giriş yapmadan tutulmuş ${guestCount(user.sbId)} kayıt var. Yalnızca seninse hesabına ekle.</p><button class="soft-btn" data-native-action="claim-guest">Benim, hesabıma ekle</button></div>` : ''}`
       : `<div class="account-columns"><div class="card pad account-panel"><div class="eyebrow">HESABINLA DEVAM ET</div><h2>Google ile giriş yap ☽</h2><p>Google hesabınla giriş yaparsan doğum haritan ve okumaların telefonun ile bilgisayarın arasında eşitlenir. Giriş yapmadan da her şey bu cihazda saklanır.</p><button class="primary-btn account-google-primary" data-account-action="google-login">✦ Google ile devam et</button></div></div>`;
     return `${header('KİŞİSEL GÖKYÜZÜ', 'Hesabım ♙', 'Google hesabınla giriş yap; haritan ve tarot okumaların tüm cihazlarında seninle kalsın.')}${body}<p class="source-note">Giriş Google tarafından yapılır. Şifren Ay Atlası'na hiç gelmez. Eşitleme için adın, e-posta adresin ve kayıtların yalnızca sana açık, şifreli bağlantıyla erişilen bir veritabanında tutulur.</p><p class="legal-links"><a href="./yardim.html">Yardım</a><a href="./gizlilik.html">Gizlilik Politikası</a><a href="./kosullar.html">Kullanım Koşulları</a><a href="./hesap-silme.html">Hesap silme</a></p>`;
   };
@@ -382,7 +396,8 @@
         document.body.inert = true;
         let swept;
         await window.AySync.deleteAccount(() => { swept = leave(uid); });
-        try { if (isNative && configured) { await initialize(); await SocialLogin.logout({ provider: 'google' }); } } catch {}
+        // Hesap silindi: Google çıkışı takılsa da en çok 6 sn beklenir, ekran kilitli kalmaz (Codex 12 Ara tur 14)
+        await Promise.race([(async () => { if (isNative && configured) { await initialize(); await SocialLogin.logout({ provider: 'google' }); } })().catch(() => {}), new Promise(r => setTimeout(r, 6000))]);
         await swept;
         location.reload();
       } catch (error) { toast('Hesap silinemedi. İnternet bağlantını kontrol edip tekrar dene.'); document.body.inert = false; del.disabled = false; }

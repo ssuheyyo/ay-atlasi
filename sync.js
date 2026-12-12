@@ -38,6 +38,10 @@
   let wanted = null;          // Bağlanması gereken hesap; oturum henüz okunamadıysa userId boş kalır.
   let running = null;
   const lanes = new Map(); // kayıt kimliği → o kayda giden son doğrudan yazım (aşağıda ay-data-change)
+  // Ağda askıda kalan tek istek bütün eşitlemeyi durdurmasın: doğrudan yazım en çok 20 sn beklenir (bulut yazımı koşulludur;
+  // geç inen eski istek daha yeni satırı ezmez). Hata sonrası da kısa süre sonra yeniden denenir (Codex 12 Ara tur 14).
+  const capT = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(Error('Bağlantı zaman aşımına uğradı.')), ms))]);
+  let retryT = 0, retries = 0; // hata sonrası en çok 3 kısa yeniden deneme (çevrimdışıyken hiç); başarılı turda sıfırlanır
   let again = false, lostRuns = 0, runUid = null; // lostRuns: üst üste yazılamayan turlar (sınırsız tekrar olmasın: Codex 11 Ara tur 4)
   let settingsRun = null;     // yalnız ayar birleştirmesi (ayar değişince); tam eşitleme önce onun bitmesini bekler
 
@@ -161,12 +165,12 @@
         state.lastSync = Date.now();
         try { localStorage.setItem(LAST_KEY, String(state.lastSync)); } catch {}
         if (lostAny) { if (++lostRuns <= 3) again = true; } else lostRuns = 0; // yazılamayan varsa en çok üç tur daha; sonra sıradaki eşitlemede
-        set('ok');
+        set('ok'); retries = 0;
         // Buluttan yeni bir şey geldiyse ekranı yeniden çiz (açık sayfa güncellensin).
         if (downloaded.length || joined.size || settingsChanged) window.refreshAyState?.();
         if ([...joined.values(), ...back].some(x => x.joined)) window.toast?.('Bir notu iki cihazda ayrı ayrı yazmışsın; ikisini de korudum ✦');
       } catch (error) {
-        if (!stop()) set(navigator.onLine === false ? 'offline' : 'error', message(error));
+        if (!stop()) { set(navigator.onLine === false ? 'offline' : 'error', message(error)); if (!retryT && retries < 3 && navigator.onLine !== false) { retries++; retryT = setTimeout(() => { retryT = 0; if (userId === uid) syncNow(true); }, 15000); } }
       }
     })().finally(() => {
       running = null;
@@ -226,7 +230,7 @@
         const job = prev.catch(() => {}).then(async () => {
           if (uid !== userId) return;
           const cur = (await window.ayStorageFor(uid, true)('backup').catch(() => null))?.items?.find(x => x.id === id) || d.item;
-          if ((await put([toRow(cur, uid)])).length) syncNow(); // bulutta daha yenisi var (öbür cihaz sonradan sildi/düzenledi): inmesi için tam tur
+          if ((await capT(put([toRow(cur, uid)]), 20000)).length) syncNow(); // bulutta daha yenisi var (öbür cihaz sonradan sildi/düzenledi): inmesi için tam tur
         });
         lanes.set(id, job); job.finally(() => { if (lanes.get(id) === job) lanes.delete(id); }).catch(() => {});
         await job;

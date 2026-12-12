@@ -95,8 +95,9 @@
   // Eskiden şehir seçilmeyince sessizce yazılan İstanbul; Open-Meteo'nun İstanbul'u başka koordinat taşır, karışmaz.
   const guessed = d => d.latitude === 41.0082 && d.longitude === 28.9784 && d.city === 'İstanbul' && !d.placeOk;
   const close = () => { adding = false; editing = null; cityResults = []; cityPick = null; draft = null; citySeq++; }; // kapanınca bekleyen şehir yanıtı da düşer
+  const COORD = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 2 }); // Türkçe ondalık: 41,01 (Codex 12 Ara tur 14)
   function form() {
-    const place = cityPick ? `<p class="hint">Seçildi: ${e(cityPick.name)} · ${cityPick.latitude.toFixed(2)}, ${cityPick.longitude.toFixed(2)} · ${e(cityPick.timezone || 'UTC')}</p>` : '';
+    const place = cityPick ? `<p class="hint">Seçildi: ${e(cityPick.name)} · ${COORD.format(cityPick.latitude)} · ${COORD.format(cityPick.longitude)} · ${e(cityPick.timezone || 'UTC')}</p>` : '';
     return `<div class="card pad rl-form"><h2 class="card-title">✧ ${editing ? 'Kişiyi düzenle' : 'Kişi ekle'}</h2><form id="personForm" data-for="${e(editing || 'yeni')}">
 <div class="form-row"><div class="form-field"><label for="rlName">Ad</label><input name="name" id="rlName" required maxlength="40" placeholder="Örn. Deniz"></div>
 <div class="form-field"><label for="rlRel">İlişki</label><select name="rel" id="rlRel">${Object.entries(TYPES).map(([k, v]) => `<option value="${k}">${v[0]} ${v[1]}</option>`).join('')}</select></div></div>

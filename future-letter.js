@@ -72,11 +72,18 @@ ${ready.length ? `<div class="card pad"><h2 class="card-title">✉ Açılmaya ha
   }
 
   // "Açıldı" işareti yazılamasa da mektup okunur.
-  async function opened(id) { const it = letters().find(x => x.id === id); if (it && !it.data.opened) try { await save('future_letter', { ...it.data, opened: today() }, it.id); } catch (_) {} }
+  // Karar depodaki güncel mektuba göre verilir: ekran bayatken (başka sekmede açılış günü/metin değişti) eski hâl geri yazılmaz,
+  // günü henüz gelmemiş mektup açılmaz (Codex 12 Ara tur 14). Dönüş: mektup açılabilir mi.
+  async function opened(id) {
+    let it = letters().find(x => x.id === id);
+    try { const got = (await window.localApi('items')).items.find(x => x.id === id && !x.deleted) || null; const i = state.items.findIndex(x => x.id === id); if (got) { if (i < 0) state.items.push(got); else state.items[i] = got; } else if (i >= 0) state.items.splice(i, 1); it = got; } catch (_) {}
+    if (!it || it.data.openOn > today()) return false;
+    if (!it.data.opened) try { await save('future_letter', { ...it.data, opened: today() }, it.id); } catch (_) {}
+    return true;
+  }
   // Aramadan: günü gelmişse aç; gelmemişse yalnız zarfını göster.
   window.AyLetters.open = async id => {
-    const it = letters().find(x => x.id === id), ready = it && it.data.openOn <= today();
-    if (ready) await opened(id);
+    const ready = await opened(id);
     window.AyGo('futureletter', { r: ready ? id : null, id });
   };
   window.AY_PLACE = Object.assign(window.AY_PLACE || {}, { futureletter: {
@@ -88,7 +95,7 @@ ${ready.length ? `<div class="card pad"><h2 class="card-title">✉ Açılmaya ha
     if (ev.target.closest('[data-fl-cancel]')) { writing = false; render(); return; }
     if (ev.target.closest('[data-fl-close]')) { reading = null; render(); return; }
     const pr = ev.target.closest('[data-fl-preset]'); if (pr) { const v = pr.dataset.flPreset; const val = presetDate(isNaN(+v) ? v : +v); if (!val) return; document.getElementById('flDate').value = val; if (v === 'bday' && val.endsWith('-02-28') && bday().endsWith('-02-29')) toast('O yıl 29 Şubat yok; 28 Şubat seçildi.'); return; }
-    const op = ev.target.closest('[data-fl-open]'); if (op) { reading = op.dataset.flOpen; await opened(reading); render(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+    const op = ev.target.closest('[data-fl-open]'); if (op) { const ok = await opened(op.dataset.flOpen); reading = ok ? op.dataset.flOpen : null; render(); if (ok) window.scrollTo({ top: 0, behavior: 'smooth' }); else toast('Bu mektup başka bir yerde değişmiş; güncel hâli gösteriliyor.'); return; }
     const del = ev.target.closest('[data-fl-del]'); if (del && confirm('Bu mektup kalıcı olarak silinsin mi?')) { reading = null; await remove(del.dataset.flDel); reconcile(); }
   });
   document.addEventListener('submit', async ev => {

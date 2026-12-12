@@ -49,7 +49,8 @@ ${showCol ? `<div class="ts-col">${deck.map(c => `<button class="ts-c ${seen.has
     const cr = ev.target.closest('[data-card-reads]'); if (cr) { window.AyGo('readings', { card: cr.dataset.cardReads }); return; }
     if (ev.target.closest('[data-ts-col]')) { showCol = !showCol; render(); return; }
     const f = ev.target.closest('[data-ts-fav]');
-    if (f) { const { settings } = await window.localApi('setting_at', { path: 'fav_readings/' + f.dataset.tsFav, toggle: true }); state.settings = settings; render(); } // tek adımda: eşitlemeyle gelen başka favori silinmez (GPT)
+    // Ekranda görülenin tersi istenir (bayat ekran depodaki son hâli ters çevirip başka sekmenin favorisini silmesin, Codex 12 Ara tur 14)
+    if (f) { const { settings } = await window.localApi('setting_at', { path: 'fav_readings/' + f.dataset.tsFav, value: f.getAttribute('aria-pressed') !== 'true' }); state.settings = settings; render(); } // tek adımda: eşitlemeyle gelen başka favori silinmez (GPT)
   });
   window.AyCardReads = id => live('tarot_reading').filter(x => (x.data.cards || []).includes(id)).map(x => x.id);
   window.AY_PLACE = Object.assign(window.AY_PLACE || {}, { readings: {

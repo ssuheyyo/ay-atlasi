@@ -28,7 +28,7 @@
   const write = (k, all) => {
     if (gone[k]) return true;
     try { Object.keys(all).length ? localStorage.setItem(k, JSON.stringify(all)) : localStorage.removeItem(k); delete mem[k]; delete memAt[k]; delete memDel[k]; delete memHad[k]; return true; }
-    catch (_) { if (mem[k]) { const del = memDel[k] ||= {}, seen = read(k); for (const n of Object.keys(seen)) if (!(n in all)) del[n] = Math.max(Date.now(), seen[n]?.at || 0); } /* read: bellek + diskten sonradan gelenler; bu sekmenin gördüğü her taslak (Codex 11 Ara tur 4) */ else { memAt[k] = Date.now(); const del = memDel[k] = {}, seen = disk(k); memHad[k] = new Set(Object.keys(seen)); for (const n of Object.keys(seen)) if (!(n in all)) del[n] = Math.max(Date.now(), seen[n]?.at || 0); } mem[k] = JSON.parse(JSON.stringify(all)); if (!warned) { warned = true; toast('Taslak bu cihazda saklanamadı (yer dolu). Notunu kaydetmeden çıkma.'); } return false; }
+    catch (_) { if (mem[k]) { const del = memDel[k] ||= {}, seen = read(k); for (const n of Object.keys(seen)) if (!(n in all)) del[n] = Math.max(Date.now(), seen[n]?.at || 0); } /* read: bellek + diskten sonradan gelenler; bu sekmenin gördüğü her taslak (Codex 11 Ara tur 4) */ else { memAt[k] = Date.now(); const del = memDel[k] = {}, seen = disk(k); memHad[k] = new Set(Object.keys(seen).filter(n => n in all && JSON.stringify(seen[n]) === JSON.stringify(all[n]))); /* bu yazımda değişen taslak (A eski → A yeni) diskteki eski kopya silinince bellekten de atılmasın (Codex 12 Ara tur 14) */ for (const n of Object.keys(seen)) if (!(n in all)) del[n] = Math.max(Date.now(), seen[n]?.at || 0); } mem[k] = JSON.parse(JSON.stringify(all)); if (!warned) { warned = true; toast('Taslak bu cihazda saklanamadı (yer dolu). Notunu kaydetmeden çıkma.'); } return false; }
   };
   let pinned = null; // "Notuma dön" ile açılan eski gün taslağı: { k: kutu, name: tam taslak anahtarı } — yalnız o kutuda geçerli (Codex 2. tur)
   // Seçim, o günün (kökün) hiç taslağı kalmayınca biter; başka sekmenin kopyası duruyorsa öne gelmeye devam eder (Codex 4. tur).
@@ -196,17 +196,19 @@
   function saklanan() {
     document.querySelector('.taslak-saklanan')?.remove();
     if (kept.box !== box()) { loadKept(); return; }
-    const r = kept.list[0], card = state.view === 'home' && document.querySelector('.daily-card');
+    // Birden çok saklanan not varsa "Sonraki" ile sırayla gezilir: ilkini silmeden ikinciye ulaşılabilsin (Codex 12 Ara tur 14)
+    const n = kept.list.length, at = n ? ((kept.at || 0) % n + n) % n : 0, r = kept.list[at], card = state.view === 'home' && document.querySelector('.daily-card');
     if (!r || !card || !Array.isArray(r.fields)) return;
     const k = kept.box, tarot = r.kind === 'tarot_reading', day = /^\d{4}-\d{2}-\d{2}$/.test(r.date) ? niceDate(r.date) : '';
     const text = r.fields.map(f => (r.kind === 'moon_cycle' && PHASE[String(f.p).split('.')[0]] ? PHASE[String(f.p).split('.')[0]] + ': ' : '') + f.t).join('\n\n');
     const what = tarot ? (day ? `${day} tarihli bir okuma` : 'Bir okuma') : r.kind === 'daily_card' ? (day ? `${day} gününün kartı` : 'Bir günün kartı') : (day ? `Ay Defteri'nde ${day} günü başlayan döngü` : 'Bir Ay Defteri döngüsü');
     const el = document.createElement('div'); el.className = 'card pad taslak-bar taslak-saklanan'; el.dataset.id = r.id;
     el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'Saklanan not');
-    el.innerHTML = `<p class="hint"></p><p class="taslak-metin"></p>${tarot ? '<button type="button" class="soft-btn">Yeni okuma olarak kaydet</button> ' : ''}<button type="button" class="soft-btn">⧉ Kopyala</button> <button type="button" class="link-btn">Sil</button>`;
-    el.querySelector('.hint').textContent = `${what} başka bir cihazda silinmiş. Bu cihazda yazdığın not saklandı:${kept.list.length > 1 ? ` (1/${kept.list.length})` : ''}`;
+    el.innerHTML = `<p class="hint"></p><p class="taslak-metin"></p>${tarot ? '<button type="button" class="soft-btn">Yeni okuma olarak kaydet</button> ' : ''}<button type="button" class="soft-btn">⧉ Kopyala</button> <button type="button" class="link-btn">Sil</button>${n > 1 ? ' <button type="button" class="link-btn" data-kept-next>Sonraki →</button>' : ''}`;
+    el.querySelector('.hint').textContent = `${what} başka bir cihazda silinmiş. Bu cihazda yazdığın not saklandı:${n > 1 ? ` (${at + 1}/${n})` : ''}`;
     const shown = el.querySelector('.taslak-metin'); shown.textContent = text;
-    const [add, copy, del] = tarot ? el.querySelectorAll('button') : [null, ...el.querySelectorAll('button')];
+    const [add, copy, del] = tarot ? el.querySelectorAll('button:not([data-kept-next])') : [null, ...el.querySelectorAll('button:not([data-kept-next])')];
+    const next = el.querySelector('[data-kept-next]'); if (next) next.onclick = () => { kept.at = at + 1; saklanan(); document.querySelector('.taslak-saklanan [data-kept-next]')?.focus(); };
     const done = async () => { await window.localApi('rescued_drop', { id: r.id }); kept.list = kept.list.filter(x => x.id !== r.id); };
     if (add) add.onclick = async () => {
       if (box() !== k) return;
