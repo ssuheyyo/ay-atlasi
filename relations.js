@@ -229,7 +229,7 @@ ${signPair(pairA, pairB)}`;
       const now = was && people().find(x => x.id === was);
       if (now && editBase) {
         const moved = (now.updated || 0) !== editSeen;
-        const G = [['name'], ['rel'], ['date'], ['time', 'unknownTime', 'fold'], ['city', 'latitude', 'longitude', 'timezone', 'unknownPlace', 'placeOk']], same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+        const G = [['name'], ['rel'], ['date'], ['time', 'unknownTime', 'fold'], ['city', 'latitude', 'longitude', 'timezone', 'unknownPlace', 'placeOk']], same = (a, b) => { const n = v => typeof v === 'string' && v.trim() !== '' && Number.isFinite(+v) ? +v : v ?? null; return JSON.stringify(n(a)) === JSON.stringify(n(b)); }; // yedekten metin olarak gelen koordinat ("41.0082") sayıyla aynı sayılır (Codex 12 Ara tur 12)
         let took = false;
         // Formun üretmediği alanlar (ör. "doğum yeri doğru" onayı) kullanıcı değiştirmiş sayılmaz; değişmeyen grupta korunur (Codex 12 Ara tur 11)
         for (const g of G) {

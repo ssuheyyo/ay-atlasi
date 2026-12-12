@@ -45,14 +45,16 @@
     // Rehberler
     (window.AyGuidesList || []).forEach(g => out.push({ t: 'Rehber', icon: g.icon + '\uFE0E', label: g.title, sub: g.lead, key: norm(`${g.title} ${g.lead} ${g.text} rehber nasil`), go: { guide: g.id } }));
     // Kişisel kayıtlar
+    // Eksik alan (undefined/null) arama metnine "undefined" diye girmesin: "undefined" araması boş notu bulmasın (Codex 12 Ara tur 12)
+    const txt = v => typeof v === 'string' ? v : typeof v === 'number' ? String(v) : '';
     state.items.filter(x => !x.deleted).forEach(x => {
       const d = x.data || {};
-      if (x.kind === 'tarot_reading') out.push({ id: x.id, t: 'Okuman', icon: '◈', label: d.question || 'Soru yazılmamış', sub: d.date || '', key: norm(`${d.question} ${d.note}`), go: { open: () => window.AyGo('readings', { id: x.id }) } });
+      if (x.kind === 'tarot_reading') out.push({ id: x.id, t: 'Okuman', icon: '◈', label: d.question || 'Soru yazılmamış', sub: d.date || '', key: norm(`${txt(d.question)} ${txt(d.note)}`), go: { open: () => window.AyGo('readings', { id: x.id }) } });
       if (x.kind === 'daily_card' && d.note) out.push({ id: x.id, t: 'Notun', icon: '✎', label: d.note.slice(0, 70), sub: d.date, key: norm(d.note), go: { open: () => window.AyGo('calendar', { d: d.date, id: x.id }) } });
       if (x.kind === 'moon_cycle') out.push({ id: x.id, t: 'Ay Defteri', icon: '☾', label: d.new?.niyet || 'Ay döngüsü', sub: d.cycle, key: norm(Object.entries(d).flatMap(([k, v]) => k !== 'iz' && v && typeof v === 'object' ? Object.values(v) : []).filter(t => typeof t === 'string').join(' ')) /* yalnız yazılan metin; soru anahtarları (tohum, engel…) eşleşmez */, go: { open: has => window.AyMoonbook.open(x.id, has) } });
-      if (x.kind === 'future_letter') out.push({ id: x.id, t: 'Mektup', icon: '✉', label: d.title || 'Kendime', sub: `açılış ${d.openOn}`, key: norm(d.title), go: { open: () => window.AyLetters.open(x.id) } });
-      if (x.kind === 'dream') out.push({ id: x.id, t: 'Düşün', icon: '☾', label: d.title || String(d.text || '').slice(0, 70) || 'İsimsiz rüya', sub: d.date || '', key: norm(`${d.title} ${d.text} ${(Array.isArray(d.tags) ? d.tags : []).map(t => `${t} #${String(t).replace(/^#/, '')}`).join(' ')}`) /* etiket ekrandaki gibi #'li de aranabilir (Codex 12 Ara tur 8) */, go: { open: () => window.AyGo('dreams', { id: x.id }) } });
-      if (x.kind === 'person') out.push({ id: x.id, t: 'Kişi', icon: '♡', label: d.name, sub: d.date, key: norm(d.name), go: { open: () => window.AyGo('relations', { p: x.id }) } });
+      if (x.kind === 'future_letter') out.push({ id: x.id, t: 'Mektup', icon: '✉', label: d.title || 'Kendime', sub: `açılış ${d.openOn}`, key: norm(txt(d.title)), go: { open: () => window.AyLetters.open(x.id) } });
+      if (x.kind === 'dream') out.push({ id: x.id, t: 'Düşün', icon: '☾', label: d.title || String(d.text || '').slice(0, 70) || 'İsimsiz rüya', sub: d.date || '', key: norm(`${txt(d.title)} ${txt(d.text)} ${(Array.isArray(d.tags) ? d.tags : []).filter(t => typeof t === 'string').map(t => `${t} #${t.replace(/^#/, '')}`).join(' ')}`) /* etiket ekrandaki gibi #'li de aranabilir (Codex 12 Ara tur 8) */, go: { open: () => window.AyGo('dreams', { id: x.id }) } });
+      if (x.kind === 'person') out.push({ id: x.id, t: 'Kişi', icon: '♡', label: d.name, sub: d.date, key: norm(txt(d.name)), go: { open: () => window.AyGo('relations', { p: x.id }) } });
     });
     return out;
   }

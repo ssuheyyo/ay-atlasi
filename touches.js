@@ -144,8 +144,10 @@
   ];
   const scheduleReminder = (on, time) => Notes ? window.ayNoteQueue(ok => planReminder(on, time, ok)) : Promise.resolve(false);
   async function planReminder(on, time, ok) {
+    // Eski plan silinemezse ayar değiştirilmez: kapatılmış görünüp her sabah gelmeye devam etmesin (Codex 12 Ara tur 12)
+    try { await Notes.cancel({ notifications: [{ id: REMINDER_ID }] }); }
+    catch (_) { if (ok()) window.toast?.('Hatırlatma değiştirilemedi; biraz sonra yeniden dene.'); return 'stuck'; }
     try {
-      await Notes.cancel({ notifications: [{ id: REMINDER_ID }] });
       if (!on) return true;
       let perm = await Notes.checkPermissions();
       if (perm.display !== 'granted') perm = await Notes.requestPermissions();
@@ -182,6 +184,7 @@ ${isNative ? `<label class="motion-setting"><input id="reminderToggle" type="che
     if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(String(time || ''))) time = '09:00'; // temizlenen saat alanı: plan, ayar ve mesaj aynı değeri kullansın (Codex tur 4)
     const owner = window.ayStorageUser(), ok = await scheduleReminder(on, time);
     if (window.ayStorageUser() !== owner) return; // beklerken hesap değişti: ayar yeni hesaba yazılmaz
+    if (ok === 'stuck') { render(); return; } // plan yerinde kaldı: ayar ve düğme eski hâlinde
     const { settings } = await window.localApi('settings', { reminder_on: on && ok, reminder_time: time });
     state.settings = settings;
     render();

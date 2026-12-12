@@ -71,12 +71,14 @@ function birthMoments(day,time,zone){
 function localBirthToUTC(day,time,zone,fold){
   if(fold===0||fold===1){const both=birthMoments(day,time,zone);if(both.length)return both[Math.min(fold,both.length-1)]}
   const [y,m,d]=day.split('-').map(Number),[h,mi,se=0]=time.split(':').map(Number);
-  const desired=Date.UTC(y,m-1,d,h,mi)+Math.round((se||0)*1000);let guess=new Date(desired); // saniye atılmaz: yükselen dakikalar içinde burç değiştirebilir (Codex 11 Ara tur 5)
+  // Saniye atılmaz: yükselen dakikalar içinde burç değiştirebilir (Codex 11 Ara tur 5). Saat dilimi tam saniyede aranır, kesir sonra eklenir:
+  // kesirli an saniyelik dilim hesabını bozup 12:00:59.900'ü "yaz saati boşluğu" sanıyordu (Codex 12 Ara tur 12).
+  const ms=Math.round(((se||0)%1)*1000),desired=Date.UTC(y,m-1,d,h,mi,Math.floor(se||0));let guess=new Date(desired);
   for(let i=0;i<4;i++)guess=new Date(desired-timezoneOffsetMs(guess,zone));
   const check=new Intl.DateTimeFormat('en-CA',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(guess);
   const p=Object.fromEntries(check.map(x=>[x.type,x.value]));
   if(+p.year!==y||+p.month!==m||+p.day!==d||+p.hour!==h||+p.minute!==mi) throw Error('Bu yerel saat yaz saati geçişinde mevcut değil. Başka bir saat seç.');
-  return guess;
+  return new Date(guess.getTime()+ms);
 }
 function profileItem(){return live('birth_profile').sort((a,b)=>b.updated-a.updated)[0]}
 // Saat bilinmiyorsa gökyüzü o günün öğlenine göre kurulur; saat alanında kalan değer kullanılmaz.

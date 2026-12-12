@@ -243,7 +243,7 @@
   async function signOut() {
     const swept = leave(cloud.user?.uid);
     // Ağdaki çıkış istekleri en çok 6 sn beklenir: yerel oturum zaten kaldırılmıştır; takılan istek ekranı kilitli bırakmasın (Codex 12 Ara tur 10)
-    const end = Date.now() + 6000, cap = p => Promise.race([Promise.resolve(p).catch(() => {}), new Promise(r => setTimeout(r, Math.max(0, end - Date.now())))]); // iki istek için toplam süre (Codex 12 Ara tur 11)
+    const tick = () => performance.now(), end = tick() + 6000, cap = p => Promise.race([Promise.resolve(p).catch(() => {}), new Promise(r => setTimeout(r, Math.max(0, end - tick())))]); // cihaz saati geri alınsa da süre uzamaz // iki istek için toplam süre (Codex 12 Ara tur 11)
     await cap((async () => { if (isNative && configured) { await initialize(); await SocialLogin.logout({ provider: 'google' }); } })());
     try { if (!isNative) window.google?.accounts?.id?.disableAutoSelect(); } catch {}
     await cap(window.AySync?.signOut());

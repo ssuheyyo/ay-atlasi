@@ -16,7 +16,8 @@
   let writing = false, tagF = null;
   // Aynı metnin sembolleri her çizimde yeniden çıkarılmaz (300 uzun rüyada çizim başına ~1 sn sürüyordu, Codex 12 Ara tur 11)
   const seen = new Map();
-  const found = text => { const key = String(text || ''); let r = seen.get(key); if (!r) { if (seen.size > 1000) seen.clear(); r = KEYS.filter(k => k[2].test(norm(key))); seen.set(key, r); } return r; };
+  // Sınır aşılınca yalnız en eski giriş çıkar (hepsi silinip büyük defterde her çizimde baştan taranmasın, Codex 12 Ara tur 12)
+  const found = text => { const key = String(text || ''); let r = seen.get(key); if (r) { seen.delete(key); seen.set(key, r); return r; } r = KEYS.filter(k => k[2].test(norm(key))); seen.set(key, r); if (seen.size > 5000) seen.delete(seen.keys().next().value); return r; };
   function renderDreams() {
     const list = dreams(), tags = [...new Set(list.flatMap(d => d.data.tags || []))];
     if (tagF && !tags.includes(tagF)) tagF = null;

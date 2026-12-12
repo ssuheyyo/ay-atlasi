@@ -37,7 +37,10 @@
     const rk = RULER[signIndex(c.asc)][trad ? 1 : 0], ruler = byKey(c, rk);
     const cs = window.AyAstroEngine ? (() => { try { return window.AyAstroEngine.cuspsFor(c, state.settings.house_system || 'whole'); } catch { return window.AyAstroEngine.cuspsFor(c, 'whole'); } })() : null;
     const house = lon => cs ? window.AyAstroEngine.houseIn(lon, cs) : (signIndex(lon) - c.first + 12) % 12 + 1;
-    const day = n360(sun.lon - c.asc) > 180;
+    // Gündüz/gece: Güneş'in gerçek ufuk yüksekliğiyle. Yükselen–Güneş açısı kutup enlemlerinde (ekliptik ufka yatarken) ters sonuç veriyordu
+    // (Svalbard 21 Haziran gece yarısı Güneş +12°: "Gece haritası", Codex 12 Ara tur 12). Hesaplanamazsa eski yol.
+    const alt = (() => { try { const A = window.Astronomy, lat = +c.profile?.latitude, lng = +c.profile?.longitude; if (!A?.Horizon || !Number.isFinite(lat) || !Number.isFinite(lng)) return null; const o = new A.Observer(lat, lng, 0), t = A.MakeTime(c.date), q = A.Equator(A.Body.Sun, t, o, true, true); return A.Horizon(t, o, q.ra, q.dec).altitude; } catch { return null; } })();
+    const day = Number.isFinite(alt) ? alt > 0 : n360(sun.lon - c.asc) > 180;
     const phs = [...new Set((moon.span ? [0, 1] : [-1]).map(i => Math.floor(n360((i < 0 ? moon.lon - sun.lon : moon.span[i] - sun.span[i]) + 22.5) / 45) % 8))];
     const combust = c.points.slice(2, 7).map(p => { const at = d => d <= 17 / 60 ? 0 : d <= 8.5 ? 1 : d <= 17 ? 2 : 3; if (p.span && at(angleDiff(p.span[0], sun.span[0])) !== at(angleDiff(p.span[1], sun.span[1]))) return null;
       // Saat bilinmiyorsa yalnız iki uç değil gün boyu (saatlik örnekler) aynı sınıfta kalmalı; arada kavuşum olduysa Cazimi de olasıdır (Codex 11 Ara tur 6: 28.02.2024 Merkür)

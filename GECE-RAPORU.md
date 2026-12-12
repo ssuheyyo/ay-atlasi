@@ -652,3 +652,17 @@ Codex tur 10 düzeltmelerinden 6'sını kapalı, 4'ünü kısmen buldu ve 6 yeni
 - Ay Defteri: henüz başlamamış döngü "tamamlandı" görünmüyor, evre formu açılmıyor.
 - Karşılama turu: yalnız rüya kaydı olan eski kullanıcıya açılmıyor.
 Testler: 514/514. Telefonda ve gerçek hesapla doğrulanmadı.
+
+## 12 Aralık, tur 23–24 (Codex yeniden test → Claude düzeltme)
+Codex tur 11 düzeltmelerinden 5'ini kapalı, 5'ini kısmen buldu ve yeni bulgularla birlikte 10 madde getirdi. Hepsi düzeltildi:
+- Yedek yükleme: yedek, bu cihazda duran bir kaydı silecekse önce soruluyor; vazgeçilirse kayıt kalıyor.
+- İlişkilerim: yedekten metin olarak gelen koordinatlarda da yer onayı ve eşitlenen yer korunuyor.
+- Günlük hatırlatma: eski plan silinemezse ayar "kapalı" yazılmıyor (her sabah gelmeye devam ederken kapalı görünmüyor).
+- Doğum haritası: kutup enlemlerinde gündüz/gece haritası Güneş'in gerçek ufuk yüksekliğiyle belirleniyor.
+- Doğum saati: kesirli saniyeli saat (12:00:59.9) yanlışlıkla "yaz saati boşluğu" sayılmıyor.
+- Çıkış: cihaz saati geri alınsa da en çok ~6 saniye.
+- Ay Defteri: saat kısa süre geri alınınca başlamamış evrenin formu açık kalmıyor (saat geri alma artık 2 sn'den itibaren fark ediliyor).
+- Karşılama turu: yarım kalan tur, arada ilk kayıt gelse de yenilemeden sonra yeniden açılıyor.
+- Arama: "undefined" / "null" araması boş alanlı kayıtları bulmuyor.
+- Düş Defteri: 1000'den fazla rüyada da semboller her çizimde baştan taranmıyor.
+Testler: 525/525. Telefonda ve gerçek hesapla doğrulanmadı.

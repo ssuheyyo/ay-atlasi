@@ -188,14 +188,17 @@
   ['pointerdown', 'pointerup', 'pointercancel'].forEach(t => window.addEventListener(t, () => { pressed = t === 'pointerdown' ? performance.now() : 0; }, true)); // duvar saati geri alınsa da 10 sn sınırı işler (Codex 3. tur)
   function busy() { return (pressed && performance.now() - pressed < 1e4) || document.body.classList.contains('menu-open') || !!document.querySelector('#modalRoot > *, .atlas-overlay, [aria-modal="true"]') || (x => !!x && !x.isCollapsed && x.rangeCount > 0)(window.getSelection?.()); }
   window.AyBusy = busy; // Ay Takvimi'nin kendi yoklaması da aynı denetimi kullanır
-  let lastNow = Date.now();
+  let lastNow = Date.now(), lastMono = performance.now();
   function tick() {
     if (document.hidden || typeof state === 'undefined') return;
     if (today() !== lastDay || Intl.DateTimeFormat().resolvedOptions().timeZone !== lastTz) { recheck(); return; }
     const now = Date.now();
     // Saat elle geri alındıysa bekleyen anlar ileride kalır: hepsi şimdi sayılır, ekran yeniden kurulur.
-    if (now < lastNow - 30e3) { liveQ.forEach(x => { x.at = now; }); drawnAt = -Infinity; liveDrawn = 0; }
-    lastNow = now;
+    // Geri alma, duvar saatinin tekdüze saatten (performance.now) 2 sn'den fazla geride kalmasıyla anlaşılır: 30 sn'lik eski eşik
+    // kısa geri almayı (Ay Defteri evre başlangıcının 11 sn öncesi) kaçırıp başlamamış evrenin formunu açık bırakıyordu (Codex 12 Ara tur 12).
+    const mono = performance.now();
+    if (now - lastNow < mono - lastMono - 2000) { liveQ.forEach(x => { x.at = now; }); drawnAt = -Infinity; liveDrawn = 0; }
+    lastNow = now; lastMono = mono;
     if (busy()) { held(); return; }
     if (stale) { refresh(); if (stale) held(); return; }
     liveQ.filter(x => x.fix && now >= x.at).forEach(x => { liveQ = liveQ.filter(y => y !== x); let n; try { n = x.fix(); } catch (_) {} if (Number.isFinite(n)) window.AyLive(n, x.fix); });

@@ -32,7 +32,12 @@ ${isNative ? `<label class="motion-setting"><input id="obRemind" type="checkbox"
 <div class="ob-nav"><button class="soft-btn" data-ob="back">← Geri</button><div><button class="primary-btn" data-ob="finish">✦ Başlayalım</button></div></div>`;
   }
 
+  // Tur bu sekmede açıldıysa (yarım kaldı, sayfa yenilendi) sonradan gelen ilk kayıt yüzünden "eski kullanıcı" sayılmaz (Codex 12 Ara tur 12).
+  const startedKey = () => 'ay-onboard-acik-' + (window.ayStorageKey?.() || '');
+  const started = on => { try { on ? sessionStorage.setItem(startedKey(), '1') : sessionStorage.removeItem(startedKey()); } catch (_) {} };
+  const wasStarted = () => { try { return sessionStorage.getItem(startedKey()) === '1'; } catch (_) { return false; } };
   function open() {
+    started(true);
     if (document.getElementById('onboard')) return;
     const m = document.createElement('div');
     m.id = 'onboard';
@@ -62,7 +67,7 @@ ${isNative ? `<label class="motion-setting"><input id="obRemind" type="checkbox"
     navigate('natal');
   }
   async function finish(goto) {
-    const patch = { onboarded: true, onboard_resume: false };
+    started(false); const patch = { onboarded: true, onboard_resume: false };
     if (draft.name.trim()) patch.display_name = draft.name.trim();
     const { settings } = await window.localApi('settings', patch);
     state.settings = settings;
@@ -102,7 +107,7 @@ ${isNative ? `<label class="motion-setting"><input id="obRemind" type="checkbox"
       }
       // Daha önce kayıt tutmuş biriyse (eski kullanıcı) turu gösterme, sadece işaretle.
       // Uygulamanın kendi ürettiği Gökyüzünün Mektubu dışındaki her kayıt sayılır (yalnız rüya ya da Ay Defteri tutan da eski kullanıcıdır, Codex 12 Ara tur 11).
-      if (state.items.some(x => !x.deleted && x.kind && x.kind !== 'sky_letter')) { window.localApi('settings', { onboarded: true }).then(r => { state.settings = r.settings; }); return; }
+      if (!wasStarted() && state.items.some(x => !x.deleted && x.kind && x.kind !== 'sky_letter')) { window.localApi('settings', { onboarded: true }).then(r => { state.settings = r.settings; }); return; }
       open();
     } catch (_) {}
   }
