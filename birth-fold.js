@@ -23,6 +23,8 @@
       const back = document.activeElement; // kapanınca klavye odağı pencereyi açan düğmeye döner (Codex 11 Ara tur 6)
       const done = v => { modal.remove(); document.removeEventListener('keydown', esckey); resolve(v === '' ? null : { ...out, fold: +v }); setTimeout(() => { const f = document.activeElement; if (back?.isConnected && (!f || f === document.body)) back.focus({ preventScroll: true }); }, 0); };
       const esckey = ev => { if (ev.key === 'Escape') done(''); };
+      // Hesap değişirse pencere vazgeçilmiş sayılır: seçim yeni hesabın kutusuna yazılmasın (Codex 12 Ara tur 17)
+      window.addEventListener('ay-account-change', () => { if (modal.isConnected) done(''); }, { once: true });
       modal.addEventListener('click', ev => { const b = ev.target.closest('[data-fold-pick]'); if (b) done(b.dataset.foldPick); });
       document.addEventListener('keydown', esckey);
       document.body.appendChild(modal);

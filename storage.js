@@ -270,7 +270,9 @@
       // İki depodaki listelerin birleşimi: biri eksik kalmış olabilir (Codex 12 Ara tur 7: WebView ["B"], kalıcı depo ["A","B"] iken A geri geliyordu)
       const list = v => { try { const L = JSON.parse(v || '[]'); return Array.isArray(L) ? L.filter(u => typeof u === 'string' && u) : []; } catch (_) { return []; } };
       let fromPrefs = []; try { fromPrefs = list((await Prefs.get({ key: G })).value); } catch (_) {}
-      gone = [...new Set([...list(localStorage.getItem(G)), ...fromPrefs])];
+      // Hesaba özel işaretler (sync.js: silme sırasında telefon deposu yanıt vermediyse) de sayılır (Codex 12 Ara tur 17)
+      const one = 'ay-atlasi-silinen-hesap-', marks = [...new Set([...keys, ...Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i))])].filter(k => k?.startsWith(one));
+      gone = [...new Set([...list(localStorage.getItem(G)), ...fromPrefs, ...marks.map(k => k.slice(one.length))])];
       const dead = k => gone.some(u => k === `ay-atlasi-v1-user-${u}` || k.startsWith(`ay-atlasi-v1-user-${u}\n`) || k === `ay-atlasi-cihaz-user-${u}`);
       if (gone.length) {
         const localKeys = []; for (let i = 0; i < localStorage.length; i++) localKeys.push(localStorage.key(i));
@@ -280,6 +282,7 @@
         // Yalnız kalıntısı süren hesap listede kalır (Codex tur 6: temizlenen hesap da kalıyordu)
         const still = left ? gone.filter(u => left.some(k => k === `ay-atlasi-v1-user-${u}` || k.startsWith(`ay-atlasi-v1-user-${u}\n`) || k === `ay-atlasi-cihaz-user-${u}`)) : gone;
         if (!still.length) localStorage.removeItem(G); else localStorage.setItem(G, JSON.stringify(still));
+        for (const k of marks) { const u = k.slice(one.length); if (!still.includes(u) || localStorage.getItem(G)?.includes(JSON.stringify(u))) { rem.call(localStorage, k); try { await Prefs.remove({ key: k }); } catch (_) {} } } // listeye geçen ya da temizlenen hesabın işareti kalkar
       }
       for (const k of keys) {
         if (!MIRROR.test(k) || dead(k) || localStorage.getItem(k) !== null) continue;
@@ -436,7 +439,7 @@
       if (!['ay-atlasi-1', 'lunara-defter-1', 'piksel-defter-1'].includes(body?.format) || !Array.isArray(body.items)) throw Error('Desteklenmeyen yedek dosyası');
       // Kullanıcının seçtiği dosyada yalnız Ay Atlası'nın kayıt türleri alınır (dot: başka uygulamanın yapılacak işi yedek diye yüklenebiliyordu).
       const ours = x => !!x && KINDS.includes(x.kind);
-      let merged = 0, foreign = 0;
+      let merged = 0, foreign = 0, clash = 0;
       const fine = item => !(!item || typeof item.id !== 'string' || typeof item.kind !== 'string' || (strict ? (item.deleted !== undefined && typeof item.deleted !== 'boolean') || (!item.deleted && !validData(item.kind, item.data)) : typeof item.data !== 'object' || (!item.data && !item.deleted)));
       // Eski sürümün sınırsız rüya etiketi: yedekten alınırken bugünkü sınıra kısaltılır, metin korunur (Codex tur 3: 60.000 harflik etiketli rüya geri gelmiyordu).
       const trim = x => x?.kind === 'dream' && x.data && typeof x.data === 'object' && Array.isArray(x.data.tags) && JSON.stringify(x.data).length >= 60000 ? { ...x, data: { ...x.data, tags: x.data.tags.filter(t => typeof t === 'string').map(t => t.slice(0, 30)).slice(0, 8) } } : x;
@@ -454,6 +457,8 @@
         if (item.deleted) item = { ...item, data: strict ? (e => e ? { iz: { '~': Object.fromEntries(e.map(([k, n]) => [k, Math.min(n, Date.now())])) } } : {})(seenOf(item)) : bare(item) }; // eski yedekteki silinmiş metin geri gelmesin; silme izi (hangi yazımları gördüğü) yedekten de korunur: silmeyi görmemiş cihazın eski notu onu diriltmesin (Codex 12 Ara tur 10)
         // Geri yükleme kişinin bilerek yaptığıdır: silme ile kayıt karşılaşınca eskisi gibi yeni olan kalır. Yedekteki kayıt buradaki
         // silmenin yerine geçerse silmeyi görmüş sayılır; eşitlemede buluttaki aynı silme onu yeniden silmez.
+        // Aynı kimlik başka türde canlı bir kayda aitse (eski biçimli iki yedek) üstüne yazılmaz, çakışma bildirilir (Codex 12 Ara tur 17)
+        if (strict && !item.deleted) { const twin = db.items.find(x => x.id === item.id); if (twin && !twin.deleted && twin.kind !== item.kind) { clash++; continue; } }
         const index = db.items.findIndex(x => x.id === item.id), prev = index >= 0 ? db.items[index] : null, mix = prev && !(strict && !!prev.deleted !== !!item.deleted) && merge(prev, item);
         const over = x => strict && prev?.deleted && !x.deleted && NOTED.includes(x.kind) && plain(x.data) && seenOf(prev) ? { ...x, data: { ...x.data, iz: { ...(plain(x.data.iz) ? x.data.iz : {}), '~': union(seenOf(x) || [], seenOf(prev)) } } } : x;
         if (mix) { db.items[index] = mix; merged++; }
@@ -478,7 +483,7 @@
       if (check) { const after = new Map(db.items.map(x => [x.id, x])); return { gone: alive0.filter(id => after.get(id)?.deleted).length }; }
       write(db); changed({ type: 'import' });
       if (kept) window.dispatchEvent(new CustomEvent('ay-rescued', { detail: { count: kept, user: activeKey === KEY ? null : activeKey.slice(KEY.length + 6) } })); // eşitleme sessizdir; bu haber yine gider
-      return { merged, skipped, foreign };
+      return { merged, skipped, foreign, clash };
     }
     throw Error('Bilinmeyen işlem: ' + path);
   }

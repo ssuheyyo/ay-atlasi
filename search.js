@@ -114,6 +114,8 @@
       else if (ev.key === 'Escape') { ev.stopPropagation(); close(); } // yalnız arama kapanır; alttaki pencere (ör. Google girişi) açık kalır
     });
     // Tab ile sonuç düğmesine geçilince de oklar önceki/sonraki sonuca gider; en üstte Yukarı Ok arama alanına döner (Codex 12 Ara tur 15)
+    // Escape aramanın neresinde basılırsa basılsın yalnız aramayı kapatır; alttaki pencereye (ör. paylaşım) ulaşmaz (Codex 12 Ara tur 17)
+    m.addEventListener('keydown', ev => { if (ev.key === 'Escape') { ev.stopPropagation(); close(); } });
     m.querySelector('.sr-list').addEventListener('keydown', ev => {
       const b = ev.target.closest?.('[data-sr]'); if (!b || (ev.key !== 'ArrowDown' && ev.key !== 'ArrowUp')) return;
       const all = [...m.querySelectorAll('.sr-list [data-sr]')], i = all.indexOf(b), to = ev.key === 'ArrowDown' ? all[i + 1] : i > 0 ? all[i - 1] : inp;

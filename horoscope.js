@@ -283,7 +283,7 @@ ${body}
   }
 
   document.addEventListener('click', ev => {
-    const s = ev.target.closest('[data-hs-sign]'); if (s) { active = +s.dataset.hsSign; auto = false; render(); return; }
+    const s = ev.target.closest('[data-hs-sign]'); if (s) { active = +s.dataset.hsSign; auto = false; if (tab === 'personal') tab = 'day'; render(); return; } // kişisel rapor seçilen burcun başlığıyla gösterilmez; burcun genel yorumu açılır (Codex 12 Ara tur 17)
     const t = ev.target.closest('[data-hs-tab]'); if (t) { tab = t.dataset.hsTab; render(); }
   });
   document.addEventListener('change', ev => { if (ev.target.id === 'numDate') { numDate = ev.target.value; render(); } });

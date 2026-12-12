@@ -726,3 +726,17 @@ Codex, 15. tur düzeltmelerinden 4'ünü kapalı, 6'sını kısmen buldu ve 10 b
 - Düş Defteri: "Ata bindim", "atın sırtında" At sembolüne sayılıyor ("atalar" sayılmıyor).
 Yapılmadı: web sürümünün internetsiz soğuk açılışı (service worker): yeni özellik; telefon uygulaması dosyaları zaten içinde taşıyor.
 Testler: 569/569. Telefonda ve gerçek hesapla doğrulanmadı.
+
+## 12 Aralık, tur 33–34 (Codex yeniden test → Claude düzeltme)
+Codex, 16. tur düzeltmelerinden 4'ünü kapalı, 5'ini kısmen buldu ve 5 yeni bulgu getirdi. Hepsi düzeltildi:
+- Gizlilik: hesap değişince önceki hesabın açık paylaşım penceresi ve "hangi saat?" penceresi kapanıyor; seçim yeni hesaba yazılmıyor.
+- Hesap silme: telefon deposu yanıt vermezse yazılan işaret artık hesaba özel; telefondaki eski "silinecek" listesini ezmiyor. Çıkış beklemesi 2 sn'ye indi.
+- Tarot: yarım açılımın taslağı ters kart kuralını da saklıyor; uygulama yeniden açılıp sürdürülünce kural değişmiyor.
+- Ayarlar: ad kaydedilemezse alan kayıtlı ada dönüyor.
+- Düş Defteri: "Topu atın üst kata" artık At sembolü sayılmıyor.
+- Yedek: eski biçimli iki yedekte aynı kimlik farklı türdeki kayda aitse mevcut kayıt ezilmiyor, kullanıcıya bildiriliyor.
+- Doğum formu: saat alanı boş başlıyor; saat girmeden ya da "bilmiyorum" seçmeden kaydedilemiyor (önceden 12:00 kesin saat gibi kaydediliyordu).
+- Arama: arama sonucundayken Escape yalnız aramayı kapatıyor, alttaki paylaşım penceresi açık kalıyor.
+- Burç yorumları: "Sana özel" sekmesindeyken başka burç seçilince o burcun genel yorumu açılıyor.
+- Akademi: rehber açılınca klavye odağı başlığa, geri dönünce açan düğmeye gidiyor.
+Testler: 577/577. Telefonda ve gerçek hesapla doğrulanmadı.

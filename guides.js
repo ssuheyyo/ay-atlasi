@@ -83,7 +83,8 @@
     return `<p class="hint">Kısa, adım adım rehberler: önce öğren, sonra kendi haritanda dene.</p><div class="gd-list">${G.map(x => `<button class="gd-item" data-gd="${x[0]}"><span class="gd-icon">${x[1]}︎</span><span><b>${e(x[2])}</b><small>${e(x[3])} · ${x[4].length} adım</small></span></button>`).join('')}</div>`;
   };
   document.addEventListener('click', ev => {
-    const b = ev.target.closest('[data-gd]'); if (b) { open = b.dataset.gd; render(); document.querySelector('.gd-open')?.scrollIntoView({ block: 'start' }); return; }
-    if (ev.target.closest('[data-gd-back]')) { open = null; render(); }
+    // Yeniden çizim odaktaki düğmeyi kaldırır: açılınca odak rehber başlığına, dönüşte açan rehber düğmesine geçer (Codex 12 Ara tur 17)
+    const b = ev.target.closest('[data-gd]'); if (b) { open = b.dataset.gd; render(); const h = document.querySelector('.gd-open h2'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } document.querySelector('.gd-open')?.scrollIntoView({ block: 'start' }); return; }
+    if (ev.target.closest('[data-gd-back]')) { const was = open; open = null; render(); document.querySelector(`[data-gd="${was}"]`)?.focus(); }
   });
 })();

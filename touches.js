@@ -46,6 +46,7 @@
     } catch { return false; }
   }
   window.AyCopyText = copyText;
+  window.addEventListener('ay-account-change', () => document.getElementById('shareModal')?.remove()); // önceki hesabın paylaşım metni yeni hesapta açık kalmasın (Codex 12 Ara tur 17)
   function shareModal(title, text) {
     document.getElementById('shareModal')?.remove();
     const m = document.createElement('div');

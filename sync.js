@@ -356,10 +356,12 @@
       }
     } })().then(() => true, () => true);
     if (!(await Promise.race([native, new Promise(r => setTimeout(() => r(false), 6000))]))) {
-      try { const G = 'ay-atlasi-silinen-hesaplar'; let L = JSON.parse(localStorage.getItem(G) || '[]'); if (!Array.isArray(L)) L = []; localStorage.setItem(G, JSON.stringify([...new Set([...L, uid])])); } catch {}
+      // Liste değil hesaba özel işaret yazılır: telefon deposundaki liste okunamadan WebView listesi yazılsaydı (kalıcı depoya kopyalanır)
+      // oradaki eski silme işaretlerini ezerdi (Codex 12 Ara tur 17). Açılışta storage.js bu işaretleri de okur.
+      try { localStorage.setItem('ay-atlasi-silinen-hesap-' + uid, '1'); } catch {}
       warn = 'Hesap silindi ama telefondaki kopyası henüz silinemedi. Uygulamayı kapatıp açınca yeniden denenir; olmazsa uygulamayı silip yeniden yüklemek o kopyayı da kaldırır.';
     }
-    await Promise.race([signOut().catch(() => {}), new Promise(r => setTimeout(r, 4000))]); // çıkış da takılırsa en çok 4 sn
+    await Promise.race([signOut().catch(() => {}), new Promise(r => setTimeout(r, 2000))]); // çıkış da takılırsa en çok 2 sn (toplam bekleme kısa kalsın; Codex 12 Ara tur 17)
     // Ardından sayfa yenilenir; geçici bildirim görünmeden kaybolurdu, bu yüzden kullanıcı onaylayana dek bekleyen uyarı (Codex 12 Ara tur 7)
     if (warn) { try { window.alert(warn); } catch {} }
   }
