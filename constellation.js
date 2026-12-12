@@ -16,7 +16,7 @@
 (() => {
   const e = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const DAY = 864e5;
-  const nice = d => d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' });
+  const nice = d => d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', ...(d.utcDay ? { timeZone: 'UTC' } : {}) }); // utcDay: takvim günü (aşağıda dayOf)
 
   function hash32(str) {
     let h = 2166136261;
@@ -37,7 +37,8 @@
   const dateOf = x => Number.isFinite(x.data?.at) ? new Date(x.data.at) : x.data?.date ? new Date(x.data.date + 'T12:00:00') : new Date((x.updated || 0) * 1000);
 
   // Etikette kaydın kendi günü (data.date) yazılır; çekim anı başka saat diliminde başka güne düşebilir (Codex 12 Ara tur 14)
-  const dayOf = x => /^\d{4}-\d{2}-\d{2}$/.test(x.data?.date || '') ? new Date(x.data.date + 'T12:00:00') : dateOf(x);
+  // Takvim günü UTC öğlesi olarak tutulup UTC'de yazılır: yerel saatte o gün hiç yoksa (Samoa 30.12.2011) bile etiket kaymaz (Codex 12 Ara tur 15)
+  const dayOf = x => /^\d{4}-\d{2}-\d{2}$/.test(x.data?.date || '') ? Object.assign(new Date(x.data.date + 'T12:00:00Z'), { utcDay: true }) : dateOf(x);
   // Tüm kayıtları yıldız listesine çevir.
   function allStars() {
     const out = [];

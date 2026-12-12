@@ -257,6 +257,7 @@ ${signPair(pairA, pairB)}`;
     if (ev.target.id === 'rlB') { pairB = +ev.target.value; render(); }
   });
 
+  window.addEventListener('ay-account-change', close); // önceki kutuda açılmış kişi formu yeni hesaba taşınmasın (Codex 12 Ara tur 15)
   window.AY_PLACE = Object.assign(window.AY_PLACE || {}, { relations: {
     get: () => ({ p: picked }), set: v => { picked = v?.p || null; if (picked) close(); },
     el: v => document.querySelector('.rl-head') || [...document.querySelectorAll('[data-rl-person]')].find(b => b.dataset.rlPerson === v.p)

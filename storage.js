@@ -184,6 +184,15 @@
   // silmesi budanmış olabilir: damgası CUT sayılır. Böylece 180 günden uzun çevrimdışı kalan cihazın daha eski değeri, kaldırılmış
   // favoriyi geri getirmez (Codex 12 Ara tur 14). Akademi en yüksek puanları (max) hiç silinmediği için bundan etkilenmez.
   const CUT = '#budama', cutOf = s => goodIz(izOf(s)[CUT]) ? izOf(s)[CUT][0] : 0, real = p => p !== CUT;
+  // Favori/değerlendirme silme izleri yaşla değil sayıyla budanır: en yeni 300 iz (yaklaşık 18 KB) her zaman kalır, ancak bundan fazlasının
+  // 180 günden eskileri düşer ve zamanları CUT'a geçer. Böylece CUT yalnız çok sayıda silme yapılmışsa devreye girer; hiç silinmemiş,
+  // öbür cihazın görmediği eski favori ancak o durumda elenebilir (Codex 12 Ara tur 15).
+  const TOMBS = 300, tombish = (p, v) => { if (v !== undefined) return false; const [k, sub] = splitPath(p); return sub !== undefined && !!MAPS[k] && MAPS[k] !== 'max'; };
+  function trim(tombs, iz, cut) {
+    tombs.sort((x, y) => y[1] - x[1] || (x[0] < y[0] ? -1 : 1));
+    tombs.forEach(([p, t], i) => { if (!(t > 0)) return; if (i < TOMBS || t > Date.now() - OLD_MARK) iz[p] = [t, sum(canon(undefined))]; else cut = Math.max(cut, t); });
+    return cut;
+  }
   function stampAt(side, p) {
     const s = side.settings || {}, e = izOf(s)[p], v = valAt(s, p);
     if (goodIz(e) && e[1] === sum(canon(v))) return e[0];
@@ -201,7 +210,7 @@
   function mergeSettings(a, b) {
     const A = a.settings || {}, B = b.settings || {}, out = {}, iz = {};
     const paths = new Set([...pathsOf(A), ...pathsOf(B), ...Object.keys(izOf(A)), ...Object.keys(izOf(B))].filter(real));
-    let top = Math.max(Number(a.updated) || 0, Number(b.updated) || 0), cut = Math.max(cutOf(A), cutOf(B));
+    let top = Math.max(Number(a.updated) || 0, Number(b.updated) || 0), cut = Math.max(cutOf(A), cutOf(B)); const tombs = [];
     for (const p of paths) {
       const va = valAt(A, p), vb = valAt(B, p), ta = stampAt(a, p), tb = stampAt(b, p), [k, sub] = splitPath(p);
       let v;
@@ -210,9 +219,11 @@
       if (v === -Infinity) v = undefined;
       put(out, p, v);
       // Damgası 0 olan (hiç değişmemiş varsayılan) değer de işaretlenir: sonradan genel zamanı alıp buluttakini ezmesin (GPT).
-      const t = Math.max(ta, tb); if (keep(v, t)) { iz[p] = [t, sum(canon(v))]; top = Math.max(top, t); } else if (v === undefined && sub !== undefined && MAPS[k] && MAPS[k] !== 'max') cut = Math.max(cut, t);
+      const t = Math.max(ta, tb);
+      if (tombish(p, v)) { tombs.push([p, t]); top = Math.max(top, t); } else if (keep(v, t)) { iz[p] = [t, sum(canon(v))]; top = Math.max(top, t); }
     }
     shaped(out, A, B);
+    cut = trim(tombs, iz, cut);
     if (cut > 0) iz[CUT] = [cut, 0];
     if (Object.keys(iz).length) out.iz = iz;
     return { settings: out, updated: top };
@@ -220,14 +231,15 @@
   // Bu cihazda yazılan ayar: yalnız değişen yollar yeni damga alır. Damgasız eski değerler önceki ayar zamanıyla damgalanır.
   function stamped(prev, next, now) {
     const P = prev.settings || {}, out = shaped({ ...next }, P, next), iz = {};
-    delete out.iz; let cut = cutOf(P);
+    delete out.iz; let cut = cutOf(P); const tombs = [];
     for (const p of new Set([...pathsOf(P), ...pathsOf(out), ...Object.keys(izOf(P))].filter(real))) {
       const a = valAt(P, p), b = valAt(out, p), t = stampAt(prev, p);
       // Kesirli damga: saatleri farklı iki cihaz aynı "önceki + 1" damgasını üretmesin (eşitlikte silme kayboluyordu; GPT).
       if (canon(a) !== canon(b)) iz[p] = [Math.max(now, t + 1) + Math.random(), sum(canon(b))];
+      else if (tombish(p, b)) tombs.push([p, t]);
       else if (keep(b, t)) iz[p] = [t, sum(canon(b))];
-      else { const [k, sub] = splitPath(p); if (b === undefined && sub !== undefined && MAPS[k] && MAPS[k] !== 'max') cut = Math.max(cut, t); }
     }
+    cut = trim(tombs, iz, cut);
     if (cut > 0) iz[CUT] = [cut, 0];
     if (Object.keys(iz).length) out.iz = iz;
     return out;
@@ -348,6 +360,8 @@
       const [k, sub] = splitPath(String(body?.path || ''));
       if (sub === undefined) throw Error('Geçersiz ayar yolu');
       const next = { ...db.settings }, v = body.value, empty = v === undefined || v === null || v === '' || v === false;
+      // expect: yazım ancak yol hâlâ bu değerdeyse yapılır (kontrol ile yazım arasına başka sekme/eşitleme girmesin; Codex 12 Ara tur 15)
+      if (body.expect !== undefined) { const cur = valAt(db.settings, body.path) ?? null; if (canon(cur) !== canon(body.expect)) return { settings: { ...db.settings }, updated: db.settingsUpdated || 0, value: cur, stale: true }; }
       let now;
       if (MAPS[k] === 'set') { const s = new Set(Array.isArray(next[k]) ? next[k].filter(str) : []); now = body.toggle ? !s.has(sub) : !empty; now ? s.add(sub) : s.delete(sub); next[k] = [...s]; }
       else {

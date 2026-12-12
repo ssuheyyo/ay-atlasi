@@ -24,7 +24,9 @@
   const configured = !!(CFG.supabaseUrl && CFG.supabaseKey && window.supabase?.createClient);
   const sb = configured
     ? window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey, {
-        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: AUTH_KEY }
+        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: AUTH_KEY },
+        // Her bulut isteği en çok 25 sn: dönmeyen istek eşitleme turunu sonsuza dek "sürüyor"da bırakmasın (Codex 12 Ara tur 15)
+        global: { fetch: (url, o = {}) => { const c = new AbortController(), t = setTimeout(() => c.abort(), 25000); o.signal?.addEventListener?.('abort', () => c.abort()); return fetch(url, { ...o, signal: c.signal }).finally(() => clearTimeout(t)); } }
       })
     : null;
 
@@ -40,8 +42,11 @@
   const lanes = new Map(); // kayıt kimliği → o kayda giden son doğrudan yazım (aşağıda ay-data-change)
   // Ağda askıda kalan tek istek bütün eşitlemeyi durdurmasın: doğrudan yazım en çok 20 sn beklenir (bulut yazımı koşulludur;
   // geç inen eski istek daha yeni satırı ezmez). Hata sonrası da kısa süre sonra yeniden denenir (Codex 12 Ara tur 14).
-  const capT = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(Error('Bağlantı zaman aşımına uğradı.')), ms))]);
-  let retryT = 0, retries = 0; // hata sonrası en çok 3 kısa yeniden deneme (çevrimdışıyken hiç); başarılı turda sıfırlanır
+  const capT = (p, ms) => { let t; return Promise.race([p, new Promise((_, no) => { t = setTimeout(() => no(Error('Bağlantı zaman aşımına uğradı.')), ms); })]).finally(() => clearTimeout(t)); };
+  // Hata sonrası en çok 3 kısa yeniden deneme (çevrimdışıyken hiç). Hak ve zamanlayıcı hesaba bağlı: başka hesaba geçilince ya da
+  // tur başarılı olunca bekleyen deneme iptal edilir, sayaç sıfırlanır (Codex 12 Ara tur 15).
+  let retryT = 0, retries = 0, retryUid = null;
+  const noRetry = () => { clearTimeout(retryT); retryT = 0; };
   let again = false, lostRuns = 0, runUid = null; // lostRuns: üst üste yazılamayan turlar (sınırsız tekrar olmasın: Codex 11 Ara tur 4)
   let settingsRun = null;     // yalnız ayar birleştirmesi (ayar değişince); tam eşitleme önce onun bitmesini bekler
 
@@ -106,7 +111,7 @@
         // Tur sürerken gelen değişiklik doğrudan yazılmaz, turun sonuna bırakılır (again); böylece bu sekmenin yazımları tek sırada.
         await Promise.allSettled([...lanes.values()]);
         const local = await box('export');
-        const remote = await allRemoteVersions(uid);
+        const remote = await capT(allRemoteVersions(uid), 30000);
         if (stop()) return;
         const localMap = new Map(local.items.map(i => [i.id, i]));
         const remoteMap = new Map(remote.map(r => [r.id, r.updated || 0])), ver = new Map(remote.map(r => [r.id, r.updated])); // ver: yazım koşulu için okunan sürüm
@@ -165,12 +170,12 @@
         state.lastSync = Date.now();
         try { localStorage.setItem(LAST_KEY, String(state.lastSync)); } catch {}
         if (lostAny) { if (++lostRuns <= 3) again = true; } else lostRuns = 0; // yazılamayan varsa en çok üç tur daha; sonra sıradaki eşitlemede
-        set('ok'); retries = 0;
+        set('ok'); retries = 0; noRetry();
         // Buluttan yeni bir şey geldiyse ekranı yeniden çiz (açık sayfa güncellensin).
         if (downloaded.length || joined.size || settingsChanged) window.refreshAyState?.();
         if ([...joined.values(), ...back].some(x => x.joined)) window.toast?.('Bir notu iki cihazda ayrı ayrı yazmışsın; ikisini de korudum ✦');
       } catch (error) {
-        if (!stop()) { set(navigator.onLine === false ? 'offline' : 'error', message(error)); if (!retryT && retries < 3 && navigator.onLine !== false) { retries++; retryT = setTimeout(() => { retryT = 0; if (userId === uid) syncNow(true); }, 15000); } }
+        if (!stop()) { set(navigator.onLine === false ? 'offline' : 'error', message(error)); if (retryUid !== uid) { noRetry(); retries = 0; retryUid = uid; } if (!retryT && retries < 3 && navigator.onLine !== false) { retries++; retryT = setTimeout(() => { retryT = 0; if (userId === uid) syncNow(true); }, 15000); } }
       }
     })().finally(() => {
       running = null;

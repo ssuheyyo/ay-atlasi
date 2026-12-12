@@ -78,7 +78,12 @@ ${ready.length ? `<div class="card pad"><h2 class="card-title">✉ Açılmaya ha
     let it = letters().find(x => x.id === id);
     try { const got = (await window.localApi('items')).items.find(x => x.id === id && !x.deleted) || null; const i = state.items.findIndex(x => x.id === id); if (got) { if (i < 0) state.items.push(got); else state.items[i] = got; } else if (i >= 0) state.items.splice(i, 1); it = got; } catch (_) {}
     if (!it || it.data.openOn > today()) return false;
-    if (!it.data.opened) try { await save('future_letter', { ...it.data, opened: today() }, it.id); } catch (_) {}
+    // Açılış işareti ancak kayıt okunduğu hâldeyse yazılır (was): okuma ile yazma arasında başka sekme/eşitleme mektubu
+    // değiştirdiyse eski metin geri yazılmaz, zarf güncel hâliyle yeniden değerlendirilir (Codex 12 Ara tur 15)
+    if (!it.data.opened) try {
+      const { item } = await window.localApi('item', { kind: 'future_letter', id: it.id, data: { ...it.data, opened: today() }, was: it.updated || 1e-9 });
+      const i = state.items.findIndex(x => x.id === item.id); if (i < 0) state.items.push(item); else state.items[i] = item;
+    } catch (error) { if (error?.stale || error?.gone) { const n = state.items.findIndex(x => x.id === id); if (n >= 0) state.items.splice(n, 1); try { const got = (await window.localApi('items')).items.find(x => x.id === id && !x.deleted); if (got) state.items.push(got); } catch (_) {} return false; } }
     return true;
   }
   // Aramadan: günü gelmişse aç; gelmemişse yalnız zarfını göster.

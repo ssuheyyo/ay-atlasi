@@ -289,9 +289,11 @@
   // Sayım kutuyu okuduğu için ilk çizimde eldeki sayı gösterilir; sonuç farklıysa sayfa yeniden çizilir.
   let addMemo = { key: '', n: 0 };
   function guestCount(uid) {
-    const all = window.AyGuest?.claimable().length || 0;
+    const list = window.AyGuest?.claimable() || [], all = list.length;
     if (!all || !window.AyGuest.addable) return all;
-    const key = `${uid}:${all}:${(typeof state !== 'undefined' && state.items?.length) || 0}`;
+    // Anahtar sayıları değil içeriği izler: aynı sayıda farklı kayıt gelince (R1 yerine R2) sayım yenilenir (Codex 12 Ara tur 15)
+    const items = (typeof state !== 'undefined' && state.items) || [];
+    const key = `${uid}|${list.map(x => x.id + ':' + (x.updated || 0)).join(',')}|${items.map(x => x.id + ':' + (x.updated || 0) + (x.deleted ? 'x' : '')).join(',')}`;
     if (addMemo.key === key) return addMemo.n;
     if (addMemo.wait !== key) {
       addMemo.wait = key;
@@ -397,8 +399,8 @@
         let swept;
         await window.AySync.deleteAccount(() => { swept = leave(uid); });
         // Hesap silindi: Google çıkışı takılsa da en çok 6 sn beklenir, ekran kilitli kalmaz (Codex 12 Ara tur 14)
-        await Promise.race([(async () => { if (isNative && configured) { await initialize(); await SocialLogin.logout({ provider: 'google' }); } })().catch(() => {}), new Promise(r => setTimeout(r, 6000))]);
-        await swept;
+        // Yerel temizlik (telefon deposu) de aynı süre içinde beklenir: depo yanıt vermese de ekran yenilenir (Codex 12 Ara tur 15)
+        await Promise.race([Promise.all([(async () => { if (isNative && configured) { await initialize(); await SocialLogin.logout({ provider: 'google' }); } })().catch(() => {}), Promise.resolve(swept).catch(() => {})]), new Promise(r => setTimeout(r, 6000))]);
         location.reload();
       } catch (error) { toast('Hesap silinemedi. İnternet bağlantını kontrol edip tekrar dene.'); document.body.inert = false; del.disabled = false; }
       return;

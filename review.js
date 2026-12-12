@@ -34,8 +34,10 @@
     // Yalnız bu okumanın değerlendirmesi, kutunun içinde tek adımda değişir: başka sekmede ya da eşitlemeyle gelen
     // başka okumanın değerlendirmesi silinmez (önce ekrandaki kopya, sonra okunan liste bütün olarak yazılıyordu; GPT).
     // Ekranda seçili görünen düğme kaldırır, görünmeyen seçer: bayat ekran başka sekmede yapılan aynı seçimi kaldırmasın (Codex 12 Ara tur 14)
-    if (b.classList.contains('active')) { const now = await window.localApi('settings'); if (now.settings.reading_reviews?.[b.dataset.rv] !== b.dataset.rvVal) { state.settings = now.settings; render(); toast('Bu okumanın değerlendirmesi başka bir yerde değişmiş; güncel hâli gösteriliyor.'); return; } }
-    const { settings, value } = await window.localApi('setting_at', { path: 'reading_reviews/' + b.dataset.rv, value: b.classList.contains('active') ? null : b.dataset.rvVal });
+    // Kaldırma ancak değerlendirme hâlâ ekrandaki değerse yapılır; arada başka yerde değiştiyse güncel hâl gösterilir (Codex 12 Ara tur 14–15)
+    const active = b.classList.contains('active');
+    const { settings, value, stale } = await window.localApi('setting_at', { path: 'reading_reviews/' + b.dataset.rv, value: active ? null : b.dataset.rvVal, ...(active ? { expect: b.dataset.rvVal } : {}) });
+    if (stale) { state.settings = settings; render(); toast('Bu okumanın değerlendirmesi başka bir yerde değişmiş; güncel hâli gösteriliyor.'); return; }
     state.settings = settings; render();
     toast(value ? 'Değerlendirmen kaydedildi ✦' : 'Değerlendirme kaldırıldı');
   });

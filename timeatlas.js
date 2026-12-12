@@ -228,7 +228,7 @@ ${travelHtml}
   // Bildirimler hangi doğum bilgisine göre kuruldu? Bilgi, hesap ya da ayar değişince kuyruk yenilenir;
   // izin yalnızca kullanıcı kutuya dokununca istenir.
   const sig = () => { const d = profileItem()?.data; return d ? [d.date, d.time, d.fold, !!d.unknownTime, d.latitude, d.longitude, d.timezone, window.AyZodiac?.sidereal?.(), (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return ''; } })()].join('|') : ''; }; // cihazın saat dilimi de: alarmlar yerel 09.00'a kurulur, dilim değişince yeniden kurulur (Codex 12 Ara tur 7)
-  let done, planned = '', ready = false, busy = false, gen = 0, queue = Promise.resolve(), firstAt = 0, sent = new Map(); // sent: kurulan bildirimler (olay → an); anı geçmiş olan yeniden kurulmaz // firstAt: kurulan ilk bildirimin anı; geçince liste yenilenir
+  let done, planned = '', ready = false, busy = false, gen = 0, queue = Promise.resolve(), firstAt = 0, sent = new Map(), fired = new Set(); // sent: kurulan bildirimler (sahip|olay → an); fired: izin açıkken anı geçmiş (gitmiş) sayılanlar // firstAt: kurulan ilk bildirimin anı; geçince liste yenilenir
   const schedule = (on, ask = false) => { const g = ++gen; return queue = queue.then(() => plan(on, ask, g)); };
   function check() {
     if (busy) return;
@@ -242,19 +242,26 @@ ${travelHtml}
     try {
       await Notes.cancel({ notifications: IDS.map(id => ({ id })) });
       if (!on) return true;
-      let perm = await Notes.checkPermissions(); if (perm.display !== 'granted' && ask) perm = await Notes.requestPermissions(); if (perm.display !== 'granted') return false;
+      const who = window.ayStorageUser?.() || '';
+      let perm = await Notes.checkPermissions(); if (perm.display !== 'granted' && ask) perm = await Notes.requestPermissions();
+      // İzin kapalıyken anı geçen bildirim gitmemiştir: izin geri gelince olay hâlâ ileride ise yeniden kurulabilsin (Codex 12 Ara tur 15)
+      if (perm.display !== 'granted') { for (const [k, at] of [...sent]) if (at <= Date.now() && !fired.has(k)) sent.delete(k); return false; }
       const p = profileItem(); if (!p) return false;
       planned = sig();
       const c = buildChart(p.data), now = Date.now();
       // Bildirimi zaten gitmiş (anı geçmiş) olay yeniden kurulmaz: kesinleşmesi akşamsa liste yenilenince sabah gelen bildirim tekrar gelmesin (Codex 12 Ara tur 14)
-      const keyOf = (x, t) => [x.ts, x.tn, x.an, x.np?.name, t].join('|'), gone = k => (sent.get(k) || Infinity) <= now;
+      // Anahtar sahibi de içerir (misafir ile hesap ayrı). Gitmiş sayılan (fired) saat geri alınsa da yeniden kurulmaz.
+      const keyOf = (x, t) => [who, x.ts, x.tn, x.an, x.np?.name, t].join('|');
+      for (const [k, at] of sent) if (at <= now) fired.add(k);
+      const gone = k => fired.has(k) || (sent.get(k) || Infinity) <= now;
       const list = window.AyTimeAtlas.transits(c, now, 365, true).filter(x => x.slow).flatMap(x => x.exacts.filter(t => t > now).map(t => ({ x, t }))).filter(({ x, t }) => !gone(keyOf(x, t))).sort((a, b) => a.t - b.t).slice(0, 10);
       if (g !== gen) return false;
       const ats = list.map(({ t }) => { const at = new Date(t); at.setHours(9, 0, 0, 0); if (at.getTime() < now) at.setTime(now + 60000); return at; });
       firstAt = ats.length ? Math.min(...ats.map(Number)) : 0;
-      for (const [k, at] of [...sent]) if (at <= now - 400 * 864e5) sent.delete(k);
-      list.forEach(({ x, t }, i) => sent.set(keyOf(x, t), +ats[i]));
+      for (const [k, at] of [...sent]) if (at <= now - 400 * 864e5) { sent.delete(k); fired.delete(k); }
+      for (const [k, at] of [...sent]) if (at > now && !fired.has(k)) sent.delete(k); // az önce iptal edilen (henüz gitmemiş) planlar
       await Notes.schedule({ notifications: list.map(({ x, t }, i) => { const at = ats[i], sameDay = at.toDateString() === new Date(t).toDateString(); return { id: IDS[i], title: `${x.ts} ${x.tn} ${x.ag} natal ${x.np.name}`, body: `${c.profile?.unknownTime ? 'Bu sıralar' : sameDay ? 'Bugün' : 'Şu sıralar'} ${x.tn} doğum haritandaki ${x.np.name} ile ${c.profile?.unknownTime ? '' : 'tam '}${x.an.toLocaleLowerCase('tr-TR')} yapıyor. Zaman Atlası'nda ayrıntıya bak.`, schedule: { at, allowWhileIdle: true } }; }) });
+      list.forEach(({ x, t }, i) => sent.set(keyOf(x, t), +ats[i])); // yalnız kurulabildiyse kurulmuş sayılır
       return true;
     } catch { return false; }
   }
@@ -277,6 +284,7 @@ ${travelHtml}
     done = on && ok ? planned : 'off';
     const { settings } = await window.localApi('settings', { transit_reminders: on && ok }); state.settings = settings; render();
     if (on && ok) toast('Önemli transitlerin sabahı hatırlatacağım ⧗');
+    else if (on && profileItem()) toast('Bildirim izni verilmedi; hatırlatma kapalı kaldı. Telefon ayarlarından izin verip yeniden açabilirsin.'); // (Codex 12 Ara tur 15)
   });
   setTimeout(() => { ready = true; try { check(); } catch {} }, 5000);
   // Hesaptan çıkarken kişisel bildirimler (bekleyen ve ekranda duranlar) kaldırılır; çıkış en çok 2 sn bekler.

@@ -106,10 +106,18 @@
     inp.addEventListener('input', () => { sel = 0; paint(inp.value); });
     inp.addEventListener('keydown', ev => {
       const list = m.querySelector('.sr-list')._list || [];
-      if (ev.key === 'ArrowDown') { sel = Math.max(0, Math.min(sel + 1, list.length - 1)); paint(inp.value); ev.preventDefault(); }
-      else if (ev.key === 'ArrowUp') { sel = Math.max(sel - 1, 0); paint(inp.value); ev.preventDefault(); }
+      // Seçilen satır listenin görünür alanına kaydırılır (Codex 12 Ara tur 15)
+      const show = () => m.querySelector('.sr-list .sr-item.sel')?.scrollIntoView?.({ block: 'nearest' });
+      if (ev.key === 'ArrowDown') { sel = Math.max(0, Math.min(sel + 1, list.length - 1)); paint(inp.value); show(); ev.preventDefault(); }
+      else if (ev.key === 'ArrowUp') { sel = Math.max(sel - 1, 0); paint(inp.value); show(); ev.preventDefault(); }
       else if (ev.key === 'Enter' && list[sel]) go(list[sel]);
       else if (ev.key === 'Escape') { ev.stopPropagation(); close(); } // yalnız arama kapanır; alttaki pencere (ör. Google girişi) açık kalır
+    });
+    // Tab ile sonuç düğmesine geçilince de oklar önceki/sonraki sonuca gider; en üstte Yukarı Ok arama alanına döner (Codex 12 Ara tur 15)
+    m.querySelector('.sr-list').addEventListener('keydown', ev => {
+      const b = ev.target.closest?.('[data-sr]'); if (!b || (ev.key !== 'ArrowDown' && ev.key !== 'ArrowUp')) return;
+      const all = [...m.querySelectorAll('.sr-list [data-sr]')], i = all.indexOf(b), to = ev.key === 'ArrowDown' ? all[i + 1] : i > 0 ? all[i - 1] : inp;
+      if (to) { to.focus(); to.scrollIntoView?.({ block: 'nearest' }); } ev.preventDefault();
     });
     paint(''); setTimeout(() => inp.focus(), 30);
   }

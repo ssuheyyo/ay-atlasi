@@ -698,3 +698,17 @@ Codex, tur 13 düzeltmelerinden 6'sını kısmen buldu ve 10 yeni bulgu getirdi.
 - Takımyıldızım: kart ve not etiketinde çekim anı değil kartın kendi günü yazıyor.
 - Yedek onayı ön denemesi bozuk kutuda kopya yazmıyor / uyarı çıkarmıyor.
 Testler: 549/549. Telefonda ve gerçek hesapla doğrulanmadı.
+
+## 12 Aralık, tur 29–30 (Codex yeniden test → Claude düzeltme)
+Codex 10 yeni bulgu getirdi (14. tur düzeltmelerinin kısmen kalan yanları dahil). Hepsi düzeltildi:
+- Gizlilik: misafirken Uyum Haritası'na girilen ikinci kişi ve açık kalan "Kişi ekle" formu, hesaba giriş yapılınca yeni hesapta görünmüyor.
+- Favoriler: hiç silinmemiş, öbür cihazın görmediği eski favori/değerlendirme artık elenmiyor (silme izleri yaşla değil sayıyla budanıyor; en yeni 300 iz hep kalıyor).
+- Mektup ve değerlendirme: kontrol ile yazım arasında başka sekme/eşitleme değiştirirse eski metin geri yazılmıyor, yeni değerlendirme silinmiyor.
+- Eşitleme: dönmeyen bulut isteği turu sonsuza dek "sürüyor"da bırakmıyor (25–30 sn); yeniden deneme hakkı hesaba bağlı.
+- Hesap silme: telefon deposu yanıt vermese de ekran ~6 sn'de yenileniyor.
+- Transit bildirimleri: izin kapalıyken ya da kurulamadığı için gitmemiş bildirim yeniden kuruluyor; saat geri alınınca giden bildirim tekrar gelmiyor; izin reddinde açıklama çıkıyor.
+- Taslak: yer yokken art arda değiştirilen taslak kaybolmuyor; saklanan notlarda silmeden sonra sıradaki not gösteriliyor.
+- Hesabım: misafir kayıt sayısı, aynı sayıda farklı kayıt gelince de güncelleniyor.
+- Günün kartı: gece yarısına denk gelen "Kartımı çek" kartı düğmenin gününe yazıyor; Takımyıldızım'da takvimden atlanan gün (Samoa) doğru yazılıyor.
+- Arama: okla seçilen sonuç görünür alana kayıyor; sonuç düğmesindeyken de oklar çalışıyor.
+Testler: 562/562. Telefonda ve gerçek hesapla doğrulanmadı.
