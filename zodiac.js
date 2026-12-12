@@ -83,7 +83,13 @@
       if (head) head.insertAdjacentHTML('afterend', note); else inner.insertAdjacentHTML('afterbegin', note);
     }
   }
-  document.addEventListener('change', ev => { if (ev.target.id === 'zodiacSetting' || ev.target.id === 'zodiacNatal') setZodiac(ev.target.value); });
+  // Zodyak değişince sayfa yenilenir: ekranda kaydedilmemiş form değişikliği varsa önce sorulur (Codex 12 Ara tur 19: doğum formuna yazılan ad kayboluyordu)
+  const dirty = () => [...document.querySelectorAll('#content form')].some(f => [...f.elements].some(el => el.id !== 'zodiacNatal' && (/^(checkbox|radio)$/.test(el.type) ? el.checked !== el.defaultChecked : 'defaultValue' in el && el.tagName !== 'SELECT' && el.type !== 'file' && el.value !== el.defaultValue)));
+  document.addEventListener('change', ev => {
+    if (ev.target.id !== 'zodiacSetting' && ev.target.id !== 'zodiacNatal') return;
+    if (dirty() && !confirm('Kaydetmediğin değişiklikler var; zodyak değişince sayfa yenilenir ve bunlar kaybolur. Yine de değiştirilsin mi?')) { ev.target.value = sidereal() ? 'sidereal' : 'tropical'; return; }
+    setZodiac(ev.target.value);
+  });
   // Arayüz eklemeleri, sonradan yüklenen eklentiler de çizildikten sonra yapılır.
   if (typeof render === 'function') { const base = render; render = function () { const out = base.apply(this, arguments); Promise.resolve().then(enhance); return out; }; }
 })();

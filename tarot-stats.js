@@ -43,6 +43,9 @@ ${showCol ? `<div class="ts-col">${deck.map(c => `<button class="ts-c ${seen.has
       del.insertAdjacentHTML('beforebegin', `<button class="mini-btn ts-star ${on ? 'on' : ''}" data-ts-fav="${e(id)}" aria-pressed="${on}">${on ? '★' : '☆'} Favori</button> `);
       if ((onlyFav && !on) || (fc && !hits.includes(id))) card.remove();
     });
+    // Filtreler (kart, favori) birlikte hiçbir okumayla eşleşmiyorsa liste boş kalmaz, söylenir (Codex 12 Ara tur 19)
+    const grid = inner.querySelector('.readings-grid');
+    if ((onlyFav || fc) && grid && reads.length && !grid.querySelector('.saved-reading')) grid.insertAdjacentHTML('beforeend', `<div class="empty ts-bos"><span>✧</span><p>Seçili filtrelerle eşleşen okuma yok${onlyFav && fc ? ` (${e(fc.name)} ve yalnızca favoriler)` : ''}.</p><button class="soft-btn" data-ts-all>Bütün okumaları göster</button></div>`);
   }
   document.addEventListener('click', async ev => {
     if (ev.target.closest('[data-ts-all]')) { cardF = null; onlyFav = false; render(); document.querySelector('.readings-grid')?.scrollIntoView({ block: 'start' }); return; }

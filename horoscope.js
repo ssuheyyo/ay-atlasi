@@ -30,7 +30,8 @@
   const stars = n => { const r = Math.max(1, Math.min(5, Math.round(n))); return `<span class="hs-stars" aria-label="5 üzerinden ${r}">${'★'.repeat(r)}<i>${'☆'.repeat(5 - r)}</i></span>`; };
   const rel = (lon, si) => (signIndex(lon) - si + 12) % 12;
   const hr = d => T().relation[d][2];
-  const first = s => s.split(/(?<=[.:;])\s/)[0];
+  // Geriye bakan desen (lookbehind) kullanılmaz: iOS 16.4 öncesi WebView'da sözdizimi hatası verip bütün dosyayı durdurur (uygulama iOS 15'i destekliyor; Codex 12 Ara tur 19)
+  const upTo = (s, re) => { const m = re.exec(s); return m ? s.slice(0, m.index + 1) : s; }, first = s => upTo(s, /[.:;]\s/);
 
   function sky(si, now) {
     const pts = skyAt(now);
@@ -132,7 +133,7 @@ ${d.aspect ? `<p class="hint">${e(d.aspect)}</p>` : ''}`;
     return `${para('Haftanın genel havası', '✦', [txt('Sun', h.Sun, 0), txt('Venus', h.Venus, 0), txt('Venus', h.Venus, 1), L('İş tarafında', txt('Mercury', h.Mercury, 2)), `${first(txt('Mars', h.Mars, 0))} ${txt('Mars', h.Mars, 3)}`, ...retro.map(k => RETRO[k])])}
 <div class="hs-keys hs-days">${loveD ? `<div><small>${G('♡')} AŞK İÇİN</small><b>${e(wname(loveD.t))}</b><span>Ay ${loveD.m + 1}. evinde</span></div>` : ''}${workD ? `<div><small>◇ İŞ İÇİN</small><b>${e(wname(workD.t))}</b><span>Ay ${workD.m + 1}. evinde</span></div>` : ''}${flowD ? `<div><small>✦ AKIŞ GÜNÜ</small><b>${e(wname(flowD.t))}</b><span>Ay burcunla uyumlu</span></div>` : ''}${restD ? `<div><small>☾ DİNLENME</small><b>${e(wname(restD.t))}</b><span>Ay ${restD.m + 1}. evinde</span></div>` : ''}</div>
 <h3 class="ap-sub">☽ Gün gün</h3>
-<div class="hs-daylist">${days.map((x, i) => { let run = 0; for (let j = i - 1; j >= 0 && days[j].m === x.m; j--) run++; const theme = txt('Moon', x.m, 0).replace(/^Ay [^:]*: ?/, '').split(/(?<=\.)\s/)[0]; const body = run === 0 ? `${theme.charAt(0).toLocaleUpperCase('tr-TR') + theme.slice(1)} ${txt('Moon', x.m, 1)}` : run === 1 ? txt('Moon', x.m, 2) : `Dikkat: ${txt('Moon', x.m, 3)}`; return `<div class="hs-dayrow"><b>${e(wname(x.t))}<small>${x.t.getDate()} ${e(x.t.toLocaleDateString('tr-TR', { month: 'short' }))}</small></b><p><span class="hs-tag">${x.m + 1}. ev</span> ${e(body)}</p></div>`; }).join('')}</div>
+<div class="hs-daylist">${days.map((x, i) => { let run = 0; for (let j = i - 1; j >= 0 && days[j].m === x.m; j--) run++; const theme0 = txt('Moon', x.m, 0).replace(/^Ay [^:]*: ?/, ''), theme = upTo(theme0, /\.\s/); const body = run === 0 ? `${theme.charAt(0).toLocaleUpperCase('tr-TR') + theme.slice(1)} ${txt('Moon', x.m, 1)}` : run === 1 ? txt('Moon', x.m, 2) : `Dikkat: ${txt('Moon', x.m, 3)}`; return `<div class="hs-dayrow"><b>${e(wname(x.t))}<small>${x.t.getDate()} ${e(x.t.toLocaleDateString('tr-TR', { month: 'short' }))}</small></b><p><span class="hs-tag">${x.m + 1}. ev</span> ${e(body)}</p></div>`; }).join('')}</div>
 <h3 class="ap-sub">✺ Haftanın gök olayları</h3>
 ${week.length ? week.map(({ x, h }) => eventRow(x, h, x.date.toLocaleDateString('tr-TR', { weekday: 'short' }))).join('') : '<p class="hint">Bu hafta büyük bir gök olayı yok; Ay\'ın günlük ritmini izle.</p>'}`;
   }

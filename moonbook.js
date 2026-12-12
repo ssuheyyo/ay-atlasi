@@ -137,7 +137,9 @@ ${['full', 'last'].map(k => { const ph = PHASES.find(x => x.key === k); const v 
 </div>`;
 
     // Arşiv
-    const past = (typeof state !== 'undefined' ? state.items : []).filter(x => x.kind === 'moon_cycle' && !x.deleted && x.id !== curId && noon(x.id) !== null).sort((a, b) => b.id.localeCompare(a.id));
+    // Yazısı kalmamış döngü (tek yanıtı temizlenip kaydedilen) arşivde boş düğme olarak durmaz (Codex 12 Ara tur 19)
+    const written = x => PHASES.some(p => Object.values(x.data?.[p.key] || {}).some(v => String(v ?? '').trim()));
+    const past = (typeof state !== 'undefined' ? state.items : []).filter(x => x.kind === 'moon_cycle' && !x.deleted && x.id !== curId && noon(x.id) !== null && (written(x) || x.id === viewCycle)).sort((a, b) => b.id.localeCompare(a.id));
     const archive = past.length || inArchive ? `<div class="card pad mb-archive"><div class="eyebrow">GEÇMİŞ DÖNGÜLER</div>
 <div class="atlas-filters">${inArchive ? '<button class="soft-btn" data-mb-cycle="">← Bu döngüye dön</button>' : ''}${past.map(x => `<button class="soft-btn ${x.id === viewCycle ? 'active' : ''}" data-mb-cycle="${e(x.id)}">${e(nice(startOf(x.id)))}${x.data?.new?.niyet ? ' · ' + e(String(x.data.new.niyet).slice(0, 24)) : ''}</button>`).join('')}</div></div>` : '';
 

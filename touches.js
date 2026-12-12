@@ -186,7 +186,13 @@ ${isNative ? `<label class="motion-setting"><input id="reminderToggle" type="che
     const owner = window.ayStorageUser(), ok = await scheduleReminder(on, time);
     if (window.ayStorageUser() !== owner) return; // beklerken hesap değişti: ayar yeni hesaba yazılmaz
     if (ok === 'stuck') { render(); return; } // plan yerinde kaldı: ayar ve düğme eski hâlinde
-    const { settings } = await window.localApi('settings', { reminder_on: on && ok, reminder_time: time });
+    let settings;
+    try { ({ settings } = await window.localApi('settings', { reminder_on: on && ok, reminder_time: time })); }
+    catch (error) {
+      // Ayar yazılamadıysa plan da kayıtlı ayara döner: ayar "açık" görünürken alarm silinmiş kalmasın (Codex 12 Ara tur 19)
+      const was = state.settings || {}; await scheduleReminder(!!was.reminder_on, was.reminder_time || '09:00');
+      window.toast?.(error?.ayLocal ? error.message : 'Hatırlatma ayarı kaydedilemedi.'); render(); return;
+    }
     state.settings = settings;
     render();
     // Saat eki okunuşa göre: 09.00'da, 08.00'de, 03.00'te, 20.30'da, 07.40'ta (sabit 'da "08:00'da" yazıyordu).

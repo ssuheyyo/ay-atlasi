@@ -80,7 +80,7 @@ ${isNative ? `<label class="motion-setting"><input id="obRemind" type="checkbox"
   }
 
   // Hesap değişince önceki kutunun turu (yazılan ad, adım) kapanır; yeni hesap kendi durumuna göre turu yeniden görür (Codex 12 Ara tur 18)
-  window.addEventListener('ay-account-change', () => { if (!document.getElementById('onboard')) return; document.getElementById('onboard').remove(); draft.name = ''; step = 0; remindOn = true; });
+  window.addEventListener('ay-account-change', () => { document.getElementById('onboard')?.remove(); draft.name = ''; step = 0; remindOn = true; }); // pencere kapalıyken de (ör. "Şimdi ekle" ile forma geçilmişken) bellekteki ad ve adım sıfırlanır (tur 19)
   document.addEventListener('change', ev => { if (ev.target.id === 'obRemind') remindOn = ev.target.checked; });
   document.addEventListener('click', async ev => {
     const ob = ev.target.closest('#onboard');

@@ -40,7 +40,10 @@
   function extras(c) {
     const hf = window.AyAstroEngine.housesFor(c), date = c.date, sun = c.points[0].lon, moon = c.points[1].lon, asc = c.asc;
     const node = meanNode(date);
-    const dayBirth = norm360(sun - asc) > 180; // Güneş ufkun üstünde (7.–12. ev tarafı)
+    // Gündüz/gece, "Harita yapısı" kartıyla aynı yoldan: Güneş'in gerçek ufuk yüksekliği. Yükselen–Güneş açısı kutup enlemlerinde
+    // ters sonuç veriyordu (Svalbard 21 Haziran gece yarısı, Güneş +12°; Codex 12 Ara tur 19). Hesaplanamazsa eski yol.
+    const alt = (() => { try { const A = window.Astronomy, lat = +c.profile?.latitude, lng = +c.profile?.longitude; if (!A?.Horizon || !Number.isFinite(lat) || !Number.isFinite(lng)) return null; const o = new A.Observer(lat, lng, 0), t = A.MakeTime(date), q = A.Equator(A.Body.Sun, t, o, true, true); return A.Horizon(t, o, q.ra, q.dec).altitude; } catch { return null; } })();
+    const dayBirth = Number.isFinite(alt) ? alt > 0 : norm360(sun - asc) > 180; // Güneş ufkun üstünde
     const fortune = norm360(dayBirth ? asc + moon - sun : asc + sun - moon);
     return [['node', node], ['snode', norm360(node + 180)], ['lilith', meanLilith(date)], ['fortune', fortune]].map(([k, lon]) => ({ k, lon, house: hf.houseOf(lon) }));
   }

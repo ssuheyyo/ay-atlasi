@@ -231,7 +231,7 @@ ${signPair(pairA, pairB)}`;
       if (now && editBase) {
         const moved = (now.updated || 0) !== editSeen;
         const G = [['name'], ['rel'], ['date'], ['time', 'unknownTime', 'fold'], ['city', 'latitude', 'longitude', 'timezone', 'unknownPlace', 'placeOk']], NUM = ['latitude', 'longitude'], same = (a, b, k) => { const n = v => NUM.includes(k) && typeof v === 'string' && v.trim() !== '' && Number.isFinite(+v) ? +v : v ?? null; return JSON.stringify(n(a)) === JSON.stringify(n(b)); }; // yedekten metin olarak gelen koordinat ("41.0082") sayıyla aynı sayılır (Codex 12 Ara tur 12)
-        let took = false; const pre = { date: picked2.date, time: picked2.time, timezone: picked2.timezone };
+        let took = false; const pre = { date: picked2.date, time: picked2.time, timezone: picked2.timezone }, mine = { ...picked2 };
         // Formun üretmediği alanlar (ör. "doğum yeri doğru" onayı) kullanıcı değiştirmiş sayılmaz; değişmeyen grupta korunur (Codex 12 Ara tur 11)
         for (const g of G) {
           if (!g.filter(k => k in picked2).every(k => same(picked2[k], editBase[k], k))) continue;
@@ -241,7 +241,15 @@ ${signPair(pairA, pairB)}`;
         if (took) {
           try { buildChart(picked2); } catch (err) { toast('Doğum bilgileri hesaplanamadı: ' + err.message); return; }
           // Birleşen tarih/saat/dilim, sorulan hâlden farklıysa ve iki kez yaşanan bir saate düşüyorsa yeniden sorulur (Codex 12 Ara tur 18)
-          if (window.AyFold && ['date', 'time', 'timezone'].some(k => picked2[k] !== pre[k])) { const again = await AyFold.ask(picked2, now.data); if (!again) return; delete picked2.fold; Object.assign(picked2, again); }
+          if (window.AyFold && ['date', 'time', 'timezone'].some(k => picked2[k] !== pre[k])) {
+            const again = await AyFold.ask(picked2, now.data); if (!again) return; delete picked2.fold; Object.assign(picked2, again);
+            // Soru açıkken kişi yine değiştiyse: kullanıcının değiştirmediği ad/ilişki son hâlden alınır; doğum anı ya da yeri değiştiyse kayıt yapılmaz (Codex 12 Ara tur 19)
+            const later = people().find(x => x.id === was);
+            if (later && (later.updated || 0) !== (now.updated || 0)) {
+              if (G.slice(2).some(g => !g.every(k => same(later.data[k], now.data[k], k)))) { toast('Bu kişi bu sırada başka bir yerde yeniden değişti. Güncel hâline bakıp yeniden kaydet.'); return; }
+              for (const g of G.slice(0, 2)) if (g.every(k => same(mine[k], editBase[k], k))) g.forEach(k => { if (later.data[k] === undefined) delete picked2[k]; else picked2[k] = later.data[k]; });
+            }
+          }
         }
       }
       try { item = await save('person', picked2, was || undefined, undefined, was ? editSeen : undefined); }

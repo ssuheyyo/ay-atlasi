@@ -753,3 +753,17 @@ Codex, 17. tur düzeltmelerinden 6'sını kapalı, 4'ünü kısmen buldu; toplam
 - Düş Defteri: görünüşü aynı, Unicode biçimi farklı Türkçe etiketler tek filtre oluyor. "Topu bana at!" At sembolü sayılmıyor, "atın üzerinde" sayılıyor.
 Bilinçli olarak bırakılan: Zaman Atlası, orb sınırını yaklaşık 0,00001° aşan birkaç saatlik çıkışları tek aralık gösteriyor (günlük tarama). Görünür bir fark yaratmıyor; düzeltmek tarama motorunu değiştirmeyi gerektirir.
 Testler: 586/586. Telefonda ve gerçek hesapla doğrulanmadı.
+
+## 12 Aralık, tur 37–38 (Codex yeniden test → Claude düzeltme)
+Codex, 18. tur düzeltmelerinden 6'sını kapalı, 3'ünü kısmen buldu ve 6 yeni bulgu getirdi. Hepsi düzeltildi:
+- **Eski iPhone uyumluluğu (önemli):** burç sayfası (horoscope.js) ve Düş Defteri, iOS 16.4 öncesi WebView'ın tanımadığı bir düzenli ifade biçimi kullanıyordu. Uygulama iOS 15'i desteklediği için bu telefonlarda iki dosya hiç yüklenmezdi. Biçim kaldırıldı; bir statik test bunun ve iOS 15.4 sonrası birkaç işlevin tekrar girmesini engelliyor.
+- Karşılama turu: misafir "Şimdi ekle" ile forma geçtikten sonra hesaba girerse, yeni hesabın turu baştan açılıyor ve misafirin adını yazmıyor.
+- İlişkilerim: "Hangi saat?" sorusu açıkken başka yerde değişen ad, saat seçilince geri alınmıyor.
+- Düş Defteri: "Topu bana, at!" At sembolü sayılmıyor, "Sana at verdiler" sayılıyor.
+- Yedek: Ayarlar'da yedek dosyasının şifresiz olduğu ve mühürlü mektupların metnini de içerdiği yazıyor (yedeğin mektubu geri getirebilmesi için metni taşıması gerekiyor).
+- Doğum haritası: kaydedilmemiş değişiklik varken zodyak değiştirilirse sayfa yenilenmeden önce soruluyor; vazgeçilince yazılanlar duruyor.
+- Hatırlatma: kapatılırken ayar yazılamazsa alarm kayıtlı ayara göre yeniden kuruluyor.
+- Şans Noktası: kutup enlemlerinde gündüz/gece, "Harita yapısı" kartıyla aynı şekilde Güneş'in gerçek yüksekliğinden belirleniyor.
+- Ay Defteri: yazısı kalmamış geçmiş döngü arşivde boş düğme olarak görünmüyor.
+- Okumalar: kart ve favori filtrelerinin kesişimi boşsa "eşleşen okuma yok" yazıyor ve filtreleri kaldırma düğmesi çıkıyor.
+Testler: 595/595 (puruz dosyasının süre sınırı 400→600 sn; dosya ayrıca 156/156). Telefonda ve gerçek hesapla doğrulanmadı.
