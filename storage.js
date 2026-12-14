@@ -318,6 +318,10 @@ try { if (typeof HTMLElement !== 'undefined' && typeof document !== 'undefined' 
     } catch (_) {}
   })();
   window.ayStorageReady = restored;
+  /* Telefon deposundan geri yükleme sürerken ekran "henüz kayıt yok" demesin: app.js ilk veriyi alana dek "yükleniyor" gösterir.
+   * Okunamayan kutu (blind/held) varsa açılışta söylenir; kayıtlar silinmez, sonraki açılışta birleşir (beta 15 Ara, Codex) */
+  window.ayStorageLoading = !!Prefs;
+  window.ayStorageDegraded = () => blind || held.size > 0;
   // Bu hesapla oturum açıldıysa hesap yaşıyor: "silinecek" işareti kalkar, yeni kayıtları açılışta silinmez (Codex 11 Ara tur 6).
   const revive = uid => { try { const G = 'ay-atlasi-silinen-hesaplar', L = JSON.parse(localStorage.getItem(G) || '[]'); if (Array.isArray(L) && L.includes(uid)) { const r = L.filter(u => u !== uid); r.length ? localStorage.setItem(G, JSON.stringify(r)) : localStorage.removeItem(G); } } catch (_) {} };
   window.setAyStorageUser = uid => { if (uid) revive(uid); const next = keyOf(uid); if (next === activeKey) return; activeKey = next; window.dispatchEvent(new CustomEvent('ay-account-change')); };

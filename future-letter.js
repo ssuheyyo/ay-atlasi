@@ -63,7 +63,7 @@
     const r = reading && ready.find(x => x.id === reading); // mühürlü mektup hiçbir yoldan açılmaz
     return `${header('ZAMANDA BİR MEKTUP', 'Kendime Mektup ✉', 'Bugünkü sana, gelecekteki sana bir mektup yaz. Seçtiğin gün gelene kadar mühürlü kalır.')}
 ${r ? `<div class="card pad letter-card fl-read"><div class="eyebrow">${e(nice(r.data.written))} TARİHİNDEN · ${e(r.data.stamp || '')}</div><h2 class="card-title">${e(r.data.title || 'Kendime')}</h2><div class="fl-body">${e(r.data.body).replace(/\n/g, '<br>')}</div><p class="letter-sign">Geçmişteki sen ☾</p><div class="ob-choice"><button class="soft-btn" data-fl-close>Kapat</button><button class="link-btn" data-fl-del="${e(r.id)}">Mektubu sil</button></div></div>` : ''}
-${writing ? `<div class="card pad fl-write letter-card"><form id="flForm"><div class="form-field"><label for="flTitle">Başlık</label><input name="title" id="flTitle" maxlength="60" placeholder="Örn. Bir yıl sonraki bana"></div>
+${writing ? `<div class="card pad fl-write letter-card"><form id="flForm"><input type="hidden" name="draftId" value="${e(window.ayUuid())}"><div class="form-field"><label for="flTitle">Başlık</label><input name="title" id="flTitle" maxlength="60" placeholder="Örn. Bir yıl sonraki bana"></div>
 <div class="form-field"><label for="flBody">Mektubun</label><textarea name="body" id="flBody" rows="9" maxlength="5000" required placeholder="Sevgili gelecekteki ben,&#10;&#10;Bugün..."></textarea></div>
 <div class="form-field"><label id="flWhen">Ne zaman açılsın?</label><div class="atlas-filters" role="group" aria-labelledby="flWhen">${PRESETS.map(([l, v]) => `<button type="button" class="mini-btn" data-fl-preset="${v}"${v === 'bday' && !bday() ? ' disabled' : ''}>${l}</button>`).join('')}</div>${bday() ? '' : '<p class="hint">“Doğum günüm” için önce <button type="button" class="link-btn" data-nav="natal">doğum haritanı ekle ↗</button></p>'}<input name="openOn" id="flDate" type="date" min="${dayPlus(1)}" aria-label="Açılış tarihi" value="${presetDate(3)}" required></div>
 <p class="hint">Mektup yalnızca sana açıktır. Seçtiğin güne kadar içeriği görünmez; o gün Ay Atlası'nı açınca burada açılır${Notes ? '. Bildirimlere izin verdiysen o sabah hatırlatırım; bildirim gelmese de mektup yerinde bekler' : ''}.</p>
@@ -113,7 +113,8 @@ ${ready.length ? `<div class="card pad"><h2 class="card-title">✉ Açılmaya ha
       const v = Object.fromEntries(new FormData(ev.target));
       if (!v.body.trim() || v.openOn <= today()) { toast('Gelecekte bir tarih seç ve mektubunu yaz.'); return; }
       let stamp = ''; try { const ph = moonPhase(skyAt(new Date())); stamp = ph.name; const d = live('daily_card').find(x => x.data.date === today()); if (d) stamp += ' · ' + deck.find(c => c.id === d.data.card)?.name; } catch (_) {}
-      try { await save('future_letter', { title: v.title.trim(), body: v.body.trim(), openOn: v.openOn, written: today(), stamp }); } catch (error) { window.AyRescue?.(ev.target, error); return; }
+      let id = v.draftId || undefined; if (id && (await window.ayDraftTwin(id, d => d.title === v.title.trim() && d.body === v.body.trim() && d.openOn === v.openOn)).fresh) id = undefined;
+      try { await save('future_letter', { title: v.title.trim(), body: v.body.trim(), openOn: v.openOn, written: today(), stamp }, id); } catch (error) { window.AyRescue?.(ev.target, error); return; } // draftId: iki sekmede aynı taslak tek mektup (beta 15 Ara)
       reconcile(true);
       writing = false; render();
       toast(`Mektubun ${nice(v.openOn)} tarihine kadar mühürlendi ✉`);

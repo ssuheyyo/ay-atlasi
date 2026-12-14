@@ -130,12 +130,12 @@
 <div class="card pad const-card">
 <div class="const-head"><div><div class="eyebrow">${offset ? 'GEÇMİŞ DÖNGÜ' : 'BU DÖNGÜ'}</div><h2 class="card-title">${nice(cyc.start)} – ${nice(cyc.end)}</h2></div>
 <div class="const-nav"><button class="soft-btn" data-const-move="1" ${hasOlder ? '' : 'disabled'}>← Önceki</button><button class="soft-btn" data-const-move="-1" ${offset ? '' : 'disabled'}>Sonraki →</button></div></div>
-<svg class="const-sky" viewBox="0 0 1000 600" role="img" aria-label="${stars.length} yıldızlı takımyıldız">
+<svg class="const-sky" viewBox="0 0 1000 600" role="group" aria-label="${stars.length} yıldızlı takımyıldız">
 <defs><radialGradient id="constBg" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#1a2244" stop-opacity=".9"/><stop offset="1" stop-color="#060914" stop-opacity=".95"/></radialGradient></defs>
 <rect width="1000" height="600" fill="url(#constBg)"/>
 ${Array.from({ length: 70 }, (_, i) => { const p = pos(`bg:${cyc.start.getTime()}:${i}`); return `<circle cx="${p.x.toFixed(0)}" cy="${p.y.toFixed(0)}" r="${(hash32('r' + i) % 3) * .4 + .5}" fill="#fff" opacity=".25"/>`; }).join('')}
 ${lines.map(([a, b]) => `<line x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" stroke="#e5c486" stroke-width="1.2" opacity=".3"/>`).join('')}
-${(hitPool = stars, '')}${stars.map(s => `<g class="const-star ${s.id === picked ? 'picked' : ''}" data-const-star="${e(s.id)}" tabindex="0" role="button" aria-label="${e(KINDS[s.kind].label)} · ${e(nice(s.shown || s.date))}">${shape(s)}<circle class="const-hit" cx="${s.x}" cy="${s.y}" r="${hitR(s)}" fill="transparent"/></g>`).join('')}
+${(hitPool = stars, '')}${stars.map(s => `<g class="const-star ${s.id === picked ? 'picked' : ''}" data-const-star="${e(s.id)}" tabindex="0" role="button" aria-pressed="${s.id === picked}" aria-label="${e(KINDS[s.kind].label)} · ${e(nice(s.shown || s.date))}">${shape(s)}<circle class="const-hit" cx="${s.x}" cy="${s.y}" r="${hitR(s)}" fill="transparent"/></g>`).join('')}
 </svg>
 <div class="const-legend">${counts.length ? counts.map(([k, n]) => `<span><i style="background:${KINDS[k].color}"></i>${KINDS[k].label} · ${n}</span>`).join('') : ''}<span class="const-total">${stars.length} anlamlı an</span></div>
 ${detail}

@@ -797,3 +797,10 @@ Testler: 608/608. Telefonda (özellikle iOS 15 cihazında) ve gerçek hesapla do
 - Tek kural: bugün yerel 00.00 dahil, gelecek yıl aynı günün yerel 00.00'ı hariç (yıldönümü günü artık listede değil). 29 Şubat → 1 Mart 00.00 (28 Şubat dahil). Samoa'nın atlanan günü 31 Aralık 00.00'a, gece yarısı atlanan yaz saati günü ilk var olan ana kayar.
 - Testler: dogruluk E8 yeni kurala göre (4 Şubat 2025 Venüs geçişi örneği dahil), yeni E8b (29 Şubat, Santiago, Samoa); puruz son-gün testi uyarlandı. Eski kodda E8/E8b kırmızı.
 - İlgili dosyalar: dogruluk 33, saatsiz 46, hesap 132, kapanis 29, puruz 166 — 406/406. Tam takım çalıştırılmadı. Telefonda ve gerçek hesapla doğrulanmadı.
+
+## 15 Aralık gece — beta kapanışı
+- Takımyıldızım: Codex yaması (seçili yıldız aria-pressed ile bildirilir, gök görseli role=group). 320/390 px klavye testi.
+- Çift kayıt: aynı rüya/mektup/tarot taslağı iki sekmede aynı içerikle kaydedilince tek kayıt; içerik farklıysa ikisi de korunur.
+- Telefon deposu yüklenirken ekran "henüz kayıt yok" demez ("Kayıtların yükleniyor…"); depo okunamazsa uyarı çıkar, kayıtlar silinmez.
+- Elle (localhost, sentetik misafir): temiz misafirde 22 ekran hatasız, örnek kayıt sızıntısı yok; Günlük/İlişkiler çift tıklama ve depolama hatası sonrası tek kayıt, yenilemede doğru.
+- Testler: 613/613. Telefonda ve gerçek hesapla doğrulanmadı.

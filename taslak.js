@@ -112,7 +112,7 @@
   function conflict(f, d) {
     const el = document.createElement('div'); el.className = 'taslak-bar'; el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'Kaydedilmemiş taslak');
     el.innerHTML = `<p class="hint">Bu not başka bir yerde değişmiş. Bu cihazda kaydedilmemiş bir taslağın da var:</p><p class="taslak-metin"></p><button type="button" class="soft-btn">Taslağımı getir</button> <button type="button" class="link-btn">Taslağı sil</button>`;
-    el.querySelector('.taslak-metin').textContent = Object.values(d.v).filter(Boolean).join(' · ').slice(0, 300);
+    el.querySelector('.taslak-metin').textContent = Object.entries(d.v).filter(([n, x]) => x && n !== 'draftId').map(([, x]) => x).join(' · ').slice(0, 300);
     const [take, del] = el.querySelectorAll('button');
     take.onclick = () => { fill(f, d.v); el.remove(); f.taslak.held = false; keep(f); };
     del.onclick = () => { drop(f.taslak.box, f.taslak.name); el.remove(); f.taslak.held = false; };
@@ -123,7 +123,7 @@
   // Kayıt yazılamadı: metin yerinde durur; kopyalanabilir ya da yeniden denenir.
   const failed = {};
   const failKey = f => f.taslak && f.taslak.box + '|' + f.taslak.name;
-  const said = f => fields(f).filter(x => x.tagName === 'TEXTAREA' || (x.type !== 'date' && x.value.trim())).map(x => x.value.trim()).filter(Boolean).join('\n\n');
+  const said = f => fields(f).filter(x => x.type !== 'hidden' && (x.tagName === 'TEXTAREA' || (x.type !== 'date' && x.value.trim()))) /* gizli taslak kimliği (draftId) kişinin metni değildir */.map(x => x.value.trim()).filter(Boolean).join('\n\n');
   function rescue(f, error, text, retry) {
     const why = error?.message || 'Beklenmeyen bir sorun oldu.';
     if (error?.stale) { toast(why); return; } // güncel kayıt ekranda, yazılan taslakta

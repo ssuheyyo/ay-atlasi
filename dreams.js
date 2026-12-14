@@ -30,7 +30,7 @@
     room = Math.max(5000, list.length + 100); const symOf = new Map(list.map(d => [d, found(d.data.text)])); // her rüya bir çizimde bir kez taranır
     const symCount = {}; list.forEach(d => symOf.get(d).forEach(k => { symCount[k[1]] = (symCount[k[1]] || 0) + 1; }));
     return `${header('GECENİN DİLİ', 'Düş Defteri ☾', 'Rüyalarını yaz; Ay evresi otomatik eklensin, semboller destedeki kartlara bağlansın.')}
-${writing ? `<div class="card pad letter-card"><form id="drForm"><div class="form-row"><div class="form-field"><label for="drDate">Tarih</label><input type="date" name="date" id="drDate" required value="${today()}"></div><div class="form-field"><label for="drTitle">Başlık</label><input name="title" id="drTitle" maxlength="60" placeholder="Örn. Uçan at"></div></div>
+${writing ? `<div class="card pad letter-card"><form id="drForm"><input type="hidden" name="draftId" value="${e(window.ayUuid())}"><div class="form-row"><div class="form-field"><label for="drDate">Tarih</label><input type="date" name="date" id="drDate" required value="${today()}"></div><div class="form-field"><label for="drTitle">Başlık</label><input name="title" id="drTitle" maxlength="60" placeholder="Örn. Uçan at"></div></div>
 <div class="form-field"><label for="drText">Rüyan</label><textarea name="text" id="drText" rows="6" required maxlength="4000" placeholder="Hatırladığın her şeyi yaz…"></textarea></div>
 <div class="form-field"><label for="drTags">Etiketler</label><input name="tags" id="drTags" maxlength="200" placeholder="#aile #uçmak #deniz"></div>
 <div class="ob-choice"><button class="primary-btn" type="submit">☾ Kaydet</button><button class="soft-btn" type="button" data-dr-cancel>Vazgeç</button></div></form></div>` : `<div class="card pad"><button class="primary-btn" data-dr-new>✎ Rüya yaz</button>${Object.keys(symCount).length ? `<p class="hint">Rüyalarında en sık: ${Object.entries(symCount).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, n]) => `${e(k)} (${n})`).join(', ')}</p>` : ''}</div>`}
@@ -61,7 +61,9 @@ ${syms.length ? `<h3 class="ap-sub">Rüyandaki semboller</h3>${syms.map(k => `<p
       if (!v.date || !v.text.trim()) { toast('Rüyanın tarihini ve metnini yaz.'); return; }
       const tags = [...new Set((v.tags || '').split(/[\s,]+/).map(x => x.replace(/^#/, '').trim().normalize('NFC').toLocaleLowerCase('tr-TR').slice(0, 30)).filter(Boolean))].slice(0, 8); // sınırlı: kayıt yedeğin ve eşitlemenin boyut sınırını aşmasın (Codex tur 2: 60.000 harflik etiket yedekten geri yüklenemiyordu)
       const moon = moonOf(v.date), sid = !!window.AyZodiac?.sidereal?.();
-      try { await save('dream', { date: v.date, title: v.title.trim(), text: v.text.trim(), tags, moon, sid }); } catch (error) { window.AyRescue?.(ev.target, error); return; }
+      // draftId taslakla birlikte saklanır: aynı taslak iki sekmede sürdürülüp ikisinde de kaydedilirse tek kayıt olur (beta 15 Ara)
+      let id = v.draftId || undefined; if (id && (await window.ayDraftTwin(id, d => d.date === v.date && d.title === v.title.trim() && d.text === v.text.trim())).fresh) id = undefined;
+      try { await save('dream', { date: v.date, title: v.title.trim(), text: v.text.trim(), tags, moon, sid }, id); } catch (error) { window.AyRescue?.(ev.target, error); return; }
       writing = false; render(); toast('Rüyan Düş Defteri\'ne yazıldı ☾');
     } finally { form0._busy = false; }
   });

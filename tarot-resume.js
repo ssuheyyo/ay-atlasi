@@ -11,7 +11,7 @@
   // Eski sürümün ortak taslağının sahibi bilinemez: kimseye gösterilmez, 24 saati dolunca silinir.
   try { const o = JSON.parse(localStorage.getItem('ay_tarot_resume') || 'null'); if (o && !(Date.now() - o.at < 24 * 3600e3)) localStorage.removeItem('ay_tarot_resume'); } catch (_) {}
   const TTL = 24 * 3600e3;
-  const FIELDS = ['mode', 'spreadType', 'optA', 'optB', 'stage', 'question', 'note', 'spread', 'selected', 'revealed', 'orient', 'savedId', 'savedNote', 'rev']; // rev: açılım başında sabitlenen ters kart kuralı (Codex 12 Ara tur 17)
+  const FIELDS = ['mode', 'spreadType', 'optA', 'optB', 'stage', 'question', 'note', 'spread', 'selected', 'revealed', 'orient', 'savedId', 'savedNote', 'rev', 'draftId']; // rev: açılım başında sabitlenen ters kart kuralı (Codex 12 Ara tur 17)
   /* İki sekmede iki yarım açılım: sonraki sekme öncekinin yerine yazmaz, kendi yerine ayrılır
    * ("…\nx7f"); biri kaydedince öbürününki silinmez. Yarım açılımı olmayan sekme boşta kalanı sürdürür. */
   const SLOT = 'ay_tarot_sekme', mine = {}, slots = {}, gone = {}; // gone: silinen hesap, artık yazılmaz
@@ -71,6 +71,8 @@
   function snapshot() {
     if (typeof mystic === 'undefined') return;
     const busy = mystic.stage && mystic.stage !== 'ready';
+    // Açılımın kimliği taslakla taşınır: başka sekmede sürdürülen aynı açılım kaydedilince ikinci okuma açılmaz (beta 15 Ara)
+    if (!busy) mystic.draftId = null; else if (!mystic.draftId && window.ayUuid) mystic.draftId = window.ayUuid();
     const { m, str } = sig();
     if (str === last) return; last = str;
     const ok = str === savedSig ? put(null) /* kaydedilmiş okuma yeniden saklanmaz */ : !busy && !typed(mystic) ? put(null) : put({ at: Date.now(), m });
