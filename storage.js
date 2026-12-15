@@ -310,7 +310,8 @@ try { if (typeof HTMLElement !== 'undefined' && typeof document !== 'undefined' 
         if (!MIRROR.test(k) || dead(k) || localStorage.getItem(k) !== null) continue;
         // Bir kaydın okunamaması ötekilerin geri yüklenmesini durdurmaz; okunamayan kaydın telefondaki kopyası bu açılışta korunur
         let value; try { ({ value } = await Prefs.get({ key: k })); } catch (_) { try { ({ value } = await Prefs.get({ key: k })); } catch (_) { held.add(k); continue; } }
-        if (value != null) localStorage.setItem(k, value);
+        // Yanıt geç geldiyse (açılış 8 sn sınırından sonra) kişi bu arada kayıt yazmış olabilir: üzerine yazılmaz, birleştirilir (beta 15 Ara, Codex)
+        if (value != null) { const cur = localStorage.getItem(k); localStorage.setItem(k, cur === null ? value : joinBox(value, cur)); }
       }
       // İlk kez: mevcut localStorage kayıtlarını kalıcı depoya da kopyala.
       for (let i = 0; i < localStorage.length; i++) {

@@ -811,3 +811,8 @@ Testler: 608/608. Telefonda (özellikle iOS 15 cihazında) ve gerçek hesapla do
 - Telefon deposu yanıt vermezse açılış 8 sn sonra sürer ("yükleniyor"da takılmaz).
 - Başka hesabın okunamayan anahtarı gereksiz uyarı çıkarmaz.
 - Testler: 614/614. Telefonda ve gerçek hesapla doğrulanmadı.
+
+## 15 Aralık 04:20 — Codex doğrulama 3 düzeltmeleri
+- Telefon deposunun geç yanıtı (8 sn sınırından sonra) o arada yazılan kaydı ezmez, birleşir.
+- Aynı mektup iki sekmede mühürlenince taslak temizlenir; mektup silinince metni taslaktan geri gelmez.
+- Testler: 616/616. Telefonda ve gerçek hesapla doğrulanmadı.
