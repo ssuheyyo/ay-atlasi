@@ -81,7 +81,7 @@ function keepTyping(fn){return async(...args)=>{
   if(held&&!a.isConnected&&(!document.activeElement||document.activeElement===document.body)){const x=document.getElementById(held[0]);
     // Yeni alan aynı değeri (ya da yazmadan önceki değeri) taşıyorsa aynı alandır: yazı, odak ve imleç geri gelir. Değer geri konduysa
     // ayrılırken kaydedilsin diye "change" bir kez gönderilir (tarayıcı kod ile konan değeri kendisi değişiklik saymaz).
-    if(x&&(x.value===held[1]||x.value===held[2]||x.id==='displayName')){/* hitap adı tek bir ayar: yazılırken eşitleme başka ad getirse de yazılan taslak kaybolmaz, ayrılınca kaydedilir (Codex b16) */if(x.value!==held[1]){x.value=held[1];let saw=false;x.addEventListener('change',()=>{saw=true},{once:true});x.addEventListener('blur',()=>{if(!saw&&x.value!==x.defaultValue)x.dispatchEvent(new Event('change',{bubbles:true}))},{once:true})}
+    if(x&&(x.value===held[1]||x.value===held[2]||(x.id==='displayName'&&held[1]!==held[2]))){/* hitap adı tek bir ayar: yazılırken eşitleme başka ad getirse de yazılan taslak kaybolmaz, ayrılınca kaydedilir (Codex b16) */if(x.value!==held[1]){x.value=held[1];let saw=false;x.addEventListener('change',()=>{saw=true},{once:true});x.addEventListener('blur',()=>{if(!saw&&x.value!==x.defaultValue)x.dispatchEvent(new Event('change',{bubbles:true}))},{once:true})}
       x.focus({preventScroll:true});try{if(held[3]!=null)x.setSelectionRange(held[3],held[4])}catch(_){}}}
   if(focus&&back.has(focus[0])){const x=[...(document.getElementById(focus[0])?.elements||[])].find(y=>fieldKey(y)===focus[1]);if(x){x.focus({preventScroll:true});try{if(focus[2]!=null)x.setSelectionRange(focus[2],focus[3])}catch(_){}}}
   return out}}

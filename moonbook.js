@@ -177,8 +177,12 @@ ${isPast || ahead || !window.Capacitor?.isNativePlatform?.() ? '' : '<label clas
     const entry = entryFor(id);
     const values = Object.fromEntries(new FormData(form));
     Object.keys(values).forEach(k => { values[k] = String(values[k]).trim(); });
-    const data = { ...(entry?.data || {}), cycle: id.slice(5), [key]: values };
-    try { await save('moon_cycle', data, id); } catch (error) { window.AyRescue?.(form, error); return; }
+    // Aynı döngünün eski kimlikli kaydı (eski sürümün yedeği) bu kayda katılır ve kaldırılır: silinen not geri gelmez, arşivde döngü ikiye bölünmez (Codex b18)
+    const twins = (typeof state !== 'undefined' ? state.items : []).filter(x => x.kind === 'moon_cycle' && !x.deleted && x.id !== id && noon(x.id) !== null && Math.abs(noon(x.id) - noon(id)) <= 1.5 * DAY);
+    const filledIn = (d, k) => Object.values(d?.[k] || {}).some(v => String(v ?? '').trim());
+    const extra = Object.fromEntries(PHASES.filter(ph => ph.key !== key && !filledIn(entry?.data, ph.key)).map(ph => [ph.key, twins.map(x => x.data).find(d => filledIn(d, ph.key))?.[ph.key]]).filter(([, v]) => v));
+    const data = { ...(entry?.data || {}), ...extra, cycle: id.slice(5), [key]: values };
+    try { await save('moon_cycle', data, id); for (const x of twins) await remove(x.id); } catch (error) { window.AyRescue?.(form, error); return; }
     toast('Ay Defteri\'ne kaydedildi ☾');
   });
 

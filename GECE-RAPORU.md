@@ -875,3 +875,8 @@ Testler: 608/608. Telefonda (özellikle iOS 15 cihazında) ve gerçek hesapla do
 - Eski sürüm Ay Defteri yedeği aynı döngüyü ikiye bölmez; evre notu bu döngüde görünür.
 - Ayarlar'da hitap adı yazılırken eşitleme başka ad getirse de yazılan kaybolmaz.
 - Testler: 625/625. Telefonda ve gerçek hesapla doğrulanmadı.
+
+## 15 Aralık 16:15 — Codex b18 bulguları
+- Hitap adı yalnız gerçekten yazıldıysa korunur; yazmadan odaktayken eşitlenen ad kalır.
+- Ay Defteri: bu döngüye kayıtta aynı döngünün eski kimlikli kaydı katılır ve kaldırılır; temizlenen not geri gelmez, arşivde döngü bölünmez.
+- Testler: 625/625. Telefonda ve gerçek hesapla doğrulanmadı.
