@@ -322,8 +322,10 @@ try { if (typeof HTMLElement !== 'undefined' && typeof document !== 'undefined' 
   })();
   /* Telefon deposu hiç yanıt vermezse açılış sonsuza dek beklemez: 8 sn sonra depo "listelenemedi" (blind) sayılır, uygulama açılır;
    * bu oturumda kayıt kutuları kalıcı depoya yazılmaz, sonraki açılışta birleşir (beta 15 Ara, Codex: ekran "yükleniyor"da kalıyordu) */
-  let restoreDone = false; restored0.finally(() => { restoreDone = true; });
-  const restored = Promise.race([restored0, new Promise(r => setTimeout(() => { if (!restoreDone) blind = true; r(); }, 8000))]);
+  let restoreDone = false, late = false;
+  // Geç biten geri yükleme ekranı da tazeler: kayıt depoya geldiği hâlde liste "henüz yok" der kalmasın (beta 15 Ara, Codex son kapı)
+  restored0.finally(() => { restoreDone = true; if (late) setTimeout(() => { try { window.refreshAyState?.(); } catch (_) {} }, 0); });
+  const restored = Promise.race([restored0, new Promise(r => setTimeout(() => { if (!restoreDone) { blind = true; late = true; } r(); }, 8000))]);
   window.ayStorageReady = restored;
   /* Telefon deposundan geri yükleme sürerken ekran "henüz kayıt yok" demesin: app.js ilk veriyi alana dek "yükleniyor" gösterir.
    * Okunamayan kutu (blind/held) varsa açılışta söylenir; kayıtlar silinmez, sonraki açılışta birleşir (beta 15 Ara, Codex) */

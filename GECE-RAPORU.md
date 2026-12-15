@@ -820,3 +820,8 @@ Testler: 608/608. Telefonda (özellikle iOS 15 cihazında) ve gerçek hesapla do
 ## 15 Aralık 04:55 — Codex doğrulama 4 düzeltmesi
 - Geç gelen telefon deposu yanıtı birleştirilirken eski ayarlar (favori, değerlendirme, tema) yeni kutunun varsayılanlarıyla ezilmez; alan alan birleşir.
 - Testler: 616/616. Telefonda ve gerçek hesapla doğrulanmadı.
+
+## 15 Aralık 05:40 — Son beta kapısı
+- Codex son kapı (temiz misafir, çift kayıt, İlişkiler, beş sekme) temiz; tek bulgu düzeltildi: telefon deposu 8 sn'den geç yanıt verirse ekran yenilemeden kayıtları gösterir.
+- Android debug derlemesi yerelde başarılı. iOS derlemesi Linux'ta yapılamadı.
+- Testler: 617/617. Telefonda ve gerçek hesapla doğrulanmadı.
