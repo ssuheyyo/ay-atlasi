@@ -834,3 +834,8 @@ Testler: 608/608. Telefonda (özellikle iOS 15 cihazında) ve gerçek hesapla do
 - Telefon deposu geç yanıt verdiğinde ekran, kişi bir yazı alanındayken beklemeli; alandan çıkınca tazelenir ve "Telefondaki kayıtların yüklendi." der. Çift doğum profili ve eski kalan Ayarlar sorunu yok.
 - Bilinen sınırlama: depo 8 sn'den geç yanıt verirken boş görünen doğum formuna yazılıp alandan çıkılırsa form telefondaki kayıtlı profille dolar (kaydedilmemiş yazı gider).
 - Testler: 617/617. Telefonda ve gerçek hesapla doğrulanmadı.
+
+## 15 Aralık 07:35 — Geç yüklemede doğum profili tek kalır
+- Telefon deposu geç yanıt verirken doldurulup gönderilen doğum formu, depodaki kayıtlı profili günceller; ikinci profil açılmaz.
+- Yıldız yoğunluğu kaydırıcısı odaktayken ekran tazelemesi beklemez.
+- Testler: 617/617. Telefonda ve gerçek hesapla doğrulanmadı.

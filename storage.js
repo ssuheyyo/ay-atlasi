@@ -326,7 +326,7 @@ try { if (typeof HTMLElement !== 'undefined' && typeof document !== 'undefined' 
   // Geç biten geri yükleme ekranı da tazeler: kayıt depoya geldiği hâlde liste "henüz yok" der kalmasın (beta 15 Ara, Codex son kapı)
   /* Kişi o anda bir yazı alanındaysa (odak alanda) tazeleme yazısını bölmesin: alandan çıkana dek beklenir; sonra ekran tazelenir ve söylenir.
    * Kaydedilmemiş form değişikliklerini beklemek yanlıştı (Codex b8: eski ekranla kaydedilen form ikinci doğum profili açıyor, Ayarlar eski kalıyordu). */
-  const editing = () => { const c = document.getElementById('content'), a = document.activeElement; return !!(c && a && c.contains(a) && a.matches?.('input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]), textarea, select')); };
+  const editing = () => { const c = document.getElementById('content'), a = document.activeElement; return !!(c && a && c.contains(a) && a.matches?.('input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=button]):not([type=submit]), textarea')); };
   const tazele = () => { try { if (editing()) { setTimeout(tazele, 1000); return; } window.refreshAyState?.(); if (typeof toast === 'function') toast('Telefondaki kayıtların yüklendi.'); } catch (_) {} };
   restored0.finally(() => { restoreDone = true; if (late) setTimeout(tazele, 0); });
   const restored = Promise.race([restored0, new Promise(r => setTimeout(() => { if (!restoreDone) { blind = true; late = true; } r(); }, 8000))]);
