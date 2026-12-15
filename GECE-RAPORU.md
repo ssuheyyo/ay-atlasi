@@ -880,3 +880,9 @@ Testler: 608/608. Telefonda (özellikle iOS 15 cihazında) ve gerçek hesapla do
 - Hitap adı yalnız gerçekten yazıldıysa korunur; yazmadan odaktayken eşitlenen ad kalır.
 - Ay Defteri: bu döngüye kayıtta aynı döngünün eski kimlikli kaydı katılır ve kaldırılır; temizlenen not geri gelmez, arşivde döngü bölünmez.
 - Testler: 625/625. Telefonda ve gerçek hesapla doğrulanmadı.
+
+## 15 Aralık 19:50 — Ay Defteri eski yedek yaması (Codex, debfe115 tabanı)
+- Eski sürüm yedeğindeki aynı yeni ayın yerel gün kimlikli kaydı geri yüklemede UTC kimliğine eşlenir; iki ayrı not birleşir, hiçbiri kaybolmaz. Yalnız storage.js ve index.html (storage.js?v=54).
+- Yama SHA-256 9696b40d…cd28; git apply --check geçti, olduğu gibi uygulandı, ek düzeltme yazılmadı.
+- Arayüz senaryosu (gerçek dosya seçici): yamasız debfe115'te not kayboluyor; yamalıda iki not görünür, değiştirmeden kaydet + yeniden açınca kalır, ikinci yükleme çoğaltmaz, bilerek silinen not dönmez.
+- Testler: 625/625. Telefonda ve gerçek hesapla doğrulanmadı.

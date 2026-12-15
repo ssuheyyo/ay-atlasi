@@ -100,6 +100,34 @@ try { if (typeof HTMLElement !== 'undefined' && typeof document !== 'undefined' 
     const seen = seenOf(old); if (seen) iz['~'] = Object.fromEntries(seen); // silme izinin üstüne açılan kayıt silmeyi görmüştür; sonraki hâller de bilir
     return Object.keys(iz).length ? { ...d, iz } : d;
   }
+  // Restore legacy local-date IDs against the same ±36h new-moon window as Ay Defteri.
+  function restoredCycle(item, ids) {
+    if (item.kind !== 'moon_cycle' || item.deleted || !item.id.startsWith('moon-')) return item;
+    const day = item.id.slice(5);
+    if (!isDay(day)) return item;
+    if (!ids.has(day)) {
+      const noon = Date.parse(day + 'T12:00:00Z');
+      let utc = day;
+      try {
+        const moon = window.Astronomy.SearchMoonPhase(0, new Date(noon - 36 * 3600000), 3);
+        if (moon) utc = moon.date.toISOString().slice(0, 10);
+      } catch (_) { /* Preserve the original record if its lunar date cannot be resolved. */ }
+      ids.set(day, utc);
+    }
+    const utc = ids.get(day);
+    if (day === utc) return item;
+    const data = { ...item.data, cycle: utc }, iz = { ...data.iz };
+    // Unversioned notes from distinct IDs are independent writers. Retain their
+    // origin when merging so an older backup cannot undo a subsequent edit.
+    for (const field of fieldsOf(item.kind, data)) {
+      const versions = izAt(item, field);
+      if (versions.some(([key]) => key === OLD)) {
+        iz[field] = { ...Object.fromEntries(versions.map(([key, n]) => [key === OLD ? OLD + ':' + day : key, n])), '#': sum(textAt(data, field)) };
+      }
+    }
+    if (Object.keys(iz).length) data.iz = iz;
+    return { ...item, id: 'moon-' + utc, data };
+  }
   // İki metin: eski yazılan önce; öbürünün yalnız burada olmayan satırları eklenir.
   function both(n, m) {
     const have = n.split('\n').reduce((c, l) => c.set(l, (c.get(l) || 0) + 1), new Map());
@@ -492,6 +520,21 @@ try { if (typeof HTMLElement !== 'undefined' && typeof document !== 'undefined' 
       // Gökyüzünün Mektubu hesaplanabilir bir kayıttır: kullanıcının yedeğinden alınmaz, Bugün ekranı cihazda yeniden hesaplar (dot).
       // Yukarıdaki denetimden sonra ayıklanır: yalnız bozuk mektup içeren dosya "hiçbiri okunamadı" der, ayarları yazmaz (GPT).
       if (strict) body = { ...body, items: body.items.filter(x => !(x && x.kind === 'sky_letter')) };
+      // Normalize existing live aliases too when restoring that cycle. Tombstones
+      // keep their original IDs: old versions also tombstoned aliases after merging.
+      const cycleIds = new Map();
+      if (strict) {
+        const incoming = new Set(body.items.filter(x => ours(x) && fine(x) && !x.deleted && x.kind === 'moon_cycle')
+          .map(x => restoredCycle(x, cycleIds).id));
+        const aliases = [];
+        if (incoming.size) db.items = db.items.filter(x => {
+          const target = restoredCycle(x, cycleIds);
+          if (target === x || !incoming.has(target.id) || db.items.some(y => y.id === target.id && y.kind !== x.kind)) return true;
+          aliases.push(x);
+          return false;
+        });
+        if (aliases.length) body = { ...body, items: [...aliases, ...body.items] };
+      }
       for (let item of body.items) {
         if (strict && item && typeof item.kind === 'string' && !ours(item)) { foreign++; continue; }
         if (!fine(item)) { skipped++; continue; }
@@ -502,6 +545,12 @@ try { if (typeof HTMLElement !== 'undefined' && typeof document !== 'undefined' 
         // silmenin yerine geçerse silmeyi görmüş sayılır; eşitlemede buluttaki aynı silme onu yeniden silmez.
         // Aynı kimlik başka türde canlı bir kayda aitse (eski biçimli iki yedek) üstüne yazılmaz, çakışma bildirilir (Codex 12 Ara tur 17)
         if (strict) { const twin = db.items.find(x => x.id === item.id); if (twin && !twin.deleted && twin.kind !== item.kind) { clash++; continue; } } // başka türün silme izi de canlı kaydı silmez (tur 18)
+        if (strict && item.kind === 'moon_cycle' && !item.deleted) {
+          const local = db.items.find(x => x.id === item.id);
+          if (local?.deleted && local.updated >= item.updated) continue;
+          const target = restoredCycle(item, cycleIds);
+          if (!db.items.some(x => x.id === target.id && x.kind !== item.kind)) item = target;
+        }
         const index = db.items.findIndex(x => x.id === item.id), prev = index >= 0 ? db.items[index] : null, mix = prev && !(strict && !!prev.deleted !== !!item.deleted) && merge(prev, item);
         const over = x => strict && prev?.deleted && !x.deleted && NOTED.includes(x.kind) && plain(x.data) && seenOf(prev) ? { ...x, data: { ...x.data, iz: { ...(plain(x.data.iz) ? x.data.iz : {}), '~': union(seenOf(x) || [], seenOf(prev)) } } } : x;
         if (mix) { db.items[index] = mix; merged++; }
