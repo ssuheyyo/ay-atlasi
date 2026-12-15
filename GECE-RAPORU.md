@@ -858,3 +858,9 @@ Testler: 608/608. Telefonda (özellikle iOS 15 cihazında) ve gerçek hesapla do
 - Doğum profili iki sekme: eski form başka sekmedeki düzeltmeyi ezmez; profil yokken iki sekmeden tek profil kalır.
 - Misafir verisini silme, telefon deposu yanıt vermezse takılmaz; uyarı çıkar.
 - Testler: 622/622. Telefonda ve gerçek hesapla doğrulanmadı.
+
+## 15 Aralık 13:08 — Codex b15 bulguları kapandı
+- Açılışta telefondaki silme yanıt vermese de öbür hesabın kutusu, ayarı ve oturumu yüklenir.
+- Eşitleme ekranı tazelerken açık formda yalnız kişinin değiştirdiği alanlar korunur; değiştirilmemiş alan yeni değeri gösterir, eski değer kaydedilip onu ezmez.
+- Ekranda profil yokken depoda kayıtlı profil bulunursa doğum formu sessizce yazmaz; ekran onu gösterir ve söyler.
+- Testler: 623/623. Telefonda ve gerçek hesapla doğrulanmadı.

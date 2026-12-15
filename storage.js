@@ -310,7 +310,7 @@ try { if (typeof HTMLElement !== 'undefined' && typeof document !== 'undefined' 
           if (old != null) localStorage.setItem(k, joinBox(old, localStorage.getItem(k))); rem.call(localStorage, TUT + k); continue;
         }
         if (!MIRROR.test(k) || dead(k) || localStorage.getItem(k) !== null) continue;
-        if (localStorage.getItem(SIL + k) !== null) { try { await Prefs.remove({ key: k }); rem.call(localStorage, SIL + k); } catch (_) {} continue; } // bu cihazda silinmişti: geri getirilmez
+        if (localStorage.getItem(SIL + k) !== null) { Prefs.remove({ key: k }).then(() => { if (localStorage.getItem(k) === null) rem.call(localStorage, SIL + k); }, () => {}); continue; } // bu cihazda silinmişti: geri getirilmez; silme beklenmez, yanıt vermezse öbür kayıtların yüklenmesi durmasın (Codex b15)
         // Bir kaydın okunamaması ötekilerin geri yüklenmesini durdurmaz; okunamayan kaydın telefondaki kopyası bu açılışta korunur
         let value; try { ({ value } = await Prefs.get({ key: k })); } catch (_) { try { ({ value } = await Prefs.get({ key: k })); } catch (_) { held.add(k); continue; } }
         // Yanıt geç geldiyse (açılış 8 sn sınırından sonra) kişi bu arada kayıt yazmış olabilir: üzerine yazılmaz, birleştirilir (beta 15 Ara, Codex)
