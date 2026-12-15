@@ -816,3 +816,7 @@ Testler: 608/608. Telefonda (özellikle iOS 15 cihazında) ve gerçek hesapla do
 - Telefon deposunun geç yanıtı (8 sn sınırından sonra) o arada yazılan kaydı ezmez, birleşir.
 - Aynı mektup iki sekmede mühürlenince taslak temizlenir; mektup silinince metni taslaktan geri gelmez.
 - Testler: 616/616. Telefonda ve gerçek hesapla doğrulanmadı.
+
+## 15 Aralık 04:55 — Codex doğrulama 4 düzeltmesi
+- Geç gelen telefon deposu yanıtı birleştirilirken eski ayarlar (favori, değerlendirme, tema) yeni kutunun varsayılanlarıyla ezilmez; alan alan birleşir.
+- Testler: 616/616. Telefonda ve gerçek hesapla doğrulanmadı.
