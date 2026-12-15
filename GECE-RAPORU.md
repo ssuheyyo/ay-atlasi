@@ -829,3 +829,8 @@ Testler: 608/608. Telefonda (özellikle iOS 15 cihazında) ve gerçek hesapla do
 ## 15 Aralık 06:20 — Geç yükleme tazelemesi açık formu korur
 - Telefon deposu geç yanıt verdiğinde ekran tazelenir, ama kişi o sırada doğum formuna ya da Ayarlar'a yazıyorsa yazı silinmez; tazeleme yazı bitince olur.
 - Testler: 617/617. Telefonda ve gerçek hesapla doğrulanmadı.
+
+## 15 Aralık 07:00 — Geç yükleme tazelemesi sadeleştirildi
+- Telefon deposu geç yanıt verdiğinde ekran, kişi bir yazı alanındayken beklemeli; alandan çıkınca tazelenir ve "Telefondaki kayıtların yüklendi." der. Çift doğum profili ve eski kalan Ayarlar sorunu yok.
+- Bilinen sınırlama: depo 8 sn'den geç yanıt verirken boş görünen doğum formuna yazılıp alandan çıkılırsa form telefondaki kayıtlı profille dolar (kaydedilmemiş yazı gider).
+- Testler: 617/617. Telefonda ve gerçek hesapla doğrulanmadı.
