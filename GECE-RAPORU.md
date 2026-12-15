@@ -848,3 +848,7 @@ Testler: 608/608. Telefonda (özellikle iOS 15 cihazında) ve gerçek hesapla do
 ## 15 Aralık 09:20 — Başka sekmede silinen doğum profili geri gelmez
 - Ekrandaki doğum profili başka sekmede silindiyse eski form onu geri getirmez, ikinci profil açmaz; ekran tazelenir ve kişiye söylenir.
 - Testler: 618/618. Telefonda ve gerçek hesapla doğrulanmadı.
+
+## 15 Aralık 10:25 — Saat seçimi açıkken silinen profil geri gelmez
+- "İkinci saat" seçimi açıkken başka sekmede silinen doğum profili seçimden sonra geri gelmez; silinme denetimi seçimden sonra yapılır.
+- Testler: 619/619. Telefonda ve gerçek hesapla doğrulanmadı.
