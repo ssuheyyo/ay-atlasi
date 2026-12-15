@@ -113,8 +113,8 @@ ${ready.length ? `<div class="card pad"><h2 class="card-title">✉ Açılmaya ha
       const v = Object.fromEntries(new FormData(ev.target));
       if (!v.body.trim() || v.openOn <= today()) { toast('Gelecekte bir tarih seç ve mektubunu yaz.'); return; }
       let stamp = ''; try { const ph = moonPhase(skyAt(new Date())); stamp = ph.name; const d = live('daily_card').find(x => x.data.date === today()); if (d) stamp += ' · ' + deck.find(c => c.id === d.data.card)?.name; } catch (_) {}
-      let id = v.draftId || undefined; if (id && (await window.ayDraftTwin(id, d => d.title === v.title.trim() && d.body === v.body.trim() && d.openOn === v.openOn)).fresh) id = undefined;
-      try { await save('future_letter', { title: v.title.trim(), body: v.body.trim(), openOn: v.openOn, written: today(), stamp }, id); } catch (error) { window.AyRescue?.(ev.target, error); return; } // draftId: iki sekmede aynı taslak tek mektup (beta 15 Ara)
+      const data = { title: v.title.trim(), body: v.body.trim(), openOn: v.openOn, written: today(), stamp }, key = d => JSON.stringify([d.title, d.body, d.openOn]);
+      try { await window.aySaveDraft('future_letter', data, v.draftId || undefined, d => key(d) === key(data)); } catch (error) { window.AyRescue?.(ev.target, error); return; } // draftId: iki sekmede aynı taslak tek mektup (beta 15 Ara)
       reconcile(true);
       writing = false; render();
       toast(`Mektubun ${nice(v.openOn)} tarihine kadar mühürlendi ✉`);

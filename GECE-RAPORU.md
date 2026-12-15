@@ -804,3 +804,10 @@ Testler: 608/608. Telefonda (özellikle iOS 15 cihazında) ve gerçek hesapla do
 - Telefon deposu yüklenirken ekran "henüz kayıt yok" demez ("Kayıtların yükleniyor…"); depo okunamazsa uyarı çıkar, kayıtlar silinmez.
 - Elle (localhost, sentetik misafir): temiz misafirde 22 ekran hatasız, örnek kayıt sızıntısı yok; Günlük/İlişkiler çift tıklama ve depolama hatası sonrası tek kayıt, yenilemede doğru.
 - Testler: 613/613. Telefonda ve gerçek hesapla doğrulanmadı.
+
+## 15 Aralık 03:40 — Codex doğrulama 2 düzeltmeleri
+- Taslak kimliği güvenli: eşzamanlı farklı kayıtlar ezilmez (koşullu yazım); yalnız etiket ya da yol adı farkı da ayrı kayıt sayılır.
+- Kısmi depo hatasında yeniden deneme çift kayıt açmaz (koruma işareti veriden önce yazılır).
+- Telefon deposu yanıt vermezse açılış 8 sn sonra sürer ("yükleniyor"da takılmaz).
+- Başka hesabın okunamayan anahtarı gereksiz uyarı çıkarmaz.
+- Testler: 614/614. Telefonda ve gerçek hesapla doğrulanmadı.

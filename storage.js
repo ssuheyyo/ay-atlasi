@@ -274,10 +274,12 @@ try { if (typeof HTMLElement !== 'undefined' && typeof document !== 'undefined' 
   const TUT = 'ay_tut\n';
   const joinBox = (old, cur) => { try { const o = JSON.parse(old), c = JSON.parse(cur); if (!o || !c || !Array.isArray(o.items) || !Array.isArray(c.items)) return cur; const m = new Map(o.items.filter(x => x && x.id).map(x => [x.id, x])); for (const x of c.items) { const p = x && m.get(x.id); if (!p || (x.updated || 0) >= (p.updated || 0)) m.set(x.id, x); } return JSON.stringify({ ...o, ...c, items: [...m.values()] }); } catch (_) { return cur; } };
   if (Prefs) {
-    Storage.prototype.setItem = function (k, v) { set.call(this, k, v); if (this !== localStorage || !MIRROR.test(k)) return; if (mirrorOk(k)) Prefs.set({ key: k, value: String(v) }).catch(() => {}); else if (/^ay-atlasi-v1/.test(k)) set.call(this, TUT + k, '1'); };
+    // Koruma işareti (TUT) veriden ÖNCE yazılır: yazılamazsa (yer dolu) kayıt da yazılmamış olur ve hata dürüsttür;
+    // eskiden kayıt yazılıp işaret hata verince "kaydedilemedi" denip yeniden denemede çift kayıt oluşuyordu (beta 15 Ara, Codex)
+    Storage.prototype.setItem = function (k, v) { const own = this === localStorage && MIRROR.test(k); if (own && !mirrorOk(k) && /^ay-atlasi-v1/.test(k)) set.call(this, TUT + k, '1'); set.call(this, k, v); if (own && mirrorOk(k)) Prefs.set({ key: k, value: String(v) }).catch(() => {}); };
     Storage.prototype.removeItem = function (k) { rem.call(this, k); if (this === localStorage && mirrorOk(k)) Prefs.remove({ key: k }).catch(() => {}); };
   }
-  const restored = (async () => {
+  const restored0 = (async () => {
     if (!Prefs) return;
     try {
       let keys; try { ({ keys } = await Prefs.keys()); } catch (_) { try { ({ keys } = await Prefs.keys()); } catch (_) { blind = true; return; } }
@@ -317,11 +319,15 @@ try { if (typeof HTMLElement !== 'undefined' && typeof document !== 'undefined' 
       }
     } catch (_) {}
   })();
+  /* Telefon deposu hiç yanıt vermezse açılış sonsuza dek beklemez: 8 sn sonra depo "listelenemedi" (blind) sayılır, uygulama açılır;
+   * bu oturumda kayıt kutuları kalıcı depoya yazılmaz, sonraki açılışta birleşir (beta 15 Ara, Codex: ekran "yükleniyor"da kalıyordu) */
+  let restoreDone = false; restored0.finally(() => { restoreDone = true; });
+  const restored = Promise.race([restored0, new Promise(r => setTimeout(() => { if (!restoreDone) blind = true; r(); }, 8000))]);
   window.ayStorageReady = restored;
   /* Telefon deposundan geri yükleme sürerken ekran "henüz kayıt yok" demesin: app.js ilk veriyi alana dek "yükleniyor" gösterir.
    * Okunamayan kutu (blind/held) varsa açılışta söylenir; kayıtlar silinmez, sonraki açılışta birleşir (beta 15 Ara, Codex) */
   window.ayStorageLoading = !!Prefs;
-  window.ayStorageDegraded = () => blind || held.size > 0;
+  window.ayStorageDegraded = () => blind || [...held].some(k => k === activeKey || k.startsWith(activeKey + '\n')); // yalnız açık kutu: başka hesabın okunamayan anahtarı için uyarılmaz
   // Bu hesapla oturum açıldıysa hesap yaşıyor: "silinecek" işareti kalkar, yeni kayıtları açılışta silinmez (Codex 11 Ara tur 6).
   const revive = uid => { try { const G = 'ay-atlasi-silinen-hesaplar', L = JSON.parse(localStorage.getItem(G) || '[]'); if (Array.isArray(L) && L.includes(uid)) { const r = L.filter(u => u !== uid); r.length ? localStorage.setItem(G, JSON.stringify(r)) : localStorage.removeItem(G); } } catch (_) {} };
   window.setAyStorageUser = uid => { if (uid) revive(uid); const next = keyOf(uid); if (next === activeKey) return; activeKey = next; window.dispatchEvent(new CustomEvent('ay-account-change')); };

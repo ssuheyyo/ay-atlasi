@@ -62,8 +62,8 @@ ${syms.length ? `<h3 class="ap-sub">Rüyandaki semboller</h3>${syms.map(k => `<p
       const tags = [...new Set((v.tags || '').split(/[\s,]+/).map(x => x.replace(/^#/, '').trim().normalize('NFC').toLocaleLowerCase('tr-TR').slice(0, 30)).filter(Boolean))].slice(0, 8); // sınırlı: kayıt yedeğin ve eşitlemenin boyut sınırını aşmasın (Codex tur 2: 60.000 harflik etiket yedekten geri yüklenemiyordu)
       const moon = moonOf(v.date), sid = !!window.AyZodiac?.sidereal?.();
       // draftId taslakla birlikte saklanır: aynı taslak iki sekmede sürdürülüp ikisinde de kaydedilirse tek kayıt olur (beta 15 Ara)
-      let id = v.draftId || undefined; if (id && (await window.ayDraftTwin(id, d => d.date === v.date && d.title === v.title.trim() && d.text === v.text.trim())).fresh) id = undefined;
-      try { await save('dream', { date: v.date, title: v.title.trim(), text: v.text.trim(), tags, moon, sid }, id); } catch (error) { window.AyRescue?.(ev.target, error); return; }
+      const data = { date: v.date, title: v.title.trim(), text: v.text.trim(), tags, moon, sid }, key = d => JSON.stringify([d.date, d.title, d.text, d.tags || []]);
+      try { await window.aySaveDraft('dream', data, v.draftId || undefined, d => key(d) === key(data)); } catch (error) { window.AyRescue?.(ev.target, error); return; }
       writing = false; render(); toast('Rüyan Düş Defteri\'ne yazıldı ☾');
     } finally { form0._busy = false; }
   });
