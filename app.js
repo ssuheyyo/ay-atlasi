@@ -60,13 +60,14 @@ const KEEP=['birthForm','compareForm','personForm'],fieldKey=x=>(x.name||x.id)+(
 // Ekranda tek olan, aynı kimliğin hep aynı alan olduğu yazı alanları: arka plan çizimi klavyeyi kapatmasın, imleç başa atlamasın, yarım
 // yazılan ad silinmesin (son kontrol: odak düşüyordu, eski sürümde imleç başa atlıyordu, görünen ad siliniyordu). Gece yarısı başka
 // kayda geçen not alanları burada değil; onları taslak.js ve ritual.js kendi tarihleriyle korur.
+const PLACE=new Set(['city','cityText','latitude','longitude','timezone','place','lat','lon','zone']); // yer alanları birlikte: biri değiştiyse hepsi geri konur, şehir ile saat dilimi kopmaz (Codex b16)
 const OWN=['tarotQuestion','tarotNote','optA','optB','atlasSearch','displayName','skyDate','numDate','taDate'];
 const dirty=x=>x.type==='checkbox'||x.type==='radio'?x.checked!==x.defaultChecked:x.tagName==='SELECT'?[...x.options].some(o=>o.selected!==o.defaultSelected):x.value!==x.defaultValue;
 function keepTyping(fn){return async(...args)=>{
   const who=window.ayStorageUser?.()||'';
   // Ekran başka kutu için çizilmişse (hesap değişti, yeni hesap henüz çizilmedi) eski ekranın yazıları yeni hesaba taşınmaz (Codex 12 Ara tur 16)
   if((document.getElementById('content')?.dataset.box??who)!==who)return fn(...args);
-  const forms=[...document.querySelectorAll('#content form[id]')].filter(f=>KEEP.includes(f.id)).map(f=>[f.id,[...f.elements].filter(x=>(x.name||x.id)&&!/^(submit|button|reset|file)$/.test(x.type))]).filter(([,els])=>els.some(dirty)).map(([id,els])=>[id,JSON.stringify(els[0]?.form?.dataset||{}),els.filter(dirty).map(x=>[fieldKey(x),x.value,x.checked])]); /* yalnız kişinin değiştirdiği alanlar geri konur: değiştirilmemiş alan eşitlemeden gelen yeni değeri gösterir, eski değer kaydedilip onu ezmez (Codex b15) */
+  const forms=[...document.querySelectorAll('#content form[id]')].filter(f=>KEEP.includes(f.id)).map(f=>[f.id,[...f.elements].filter(x=>(x.name||x.id)&&!/^(submit|button|reset|file)$/.test(x.type))]).filter(([,els])=>els.some(dirty)).map(([id,els])=>[id,JSON.stringify(els[0]?.form?.dataset||{}),els.filter(x=>dirty(x)||(PLACE.has(x.name)&&els.some(y=>PLACE.has(y.name)&&dirty(y)))).map(x=>[fieldKey(x),x.value,x.checked])]); /* yalnız kişinin değiştirdiği alanlar geri konur: değiştirilmemiş alan eşitlemeden gelen yeni değeri gösterir, eski değer kaydedilip onu ezmez (Codex b15) */
   const a=document.activeElement,focus=a?.form?.id&&forms.some(([id])=>id===a.form.id)?[a.form.id,fieldKey(a),a.selectionStart,a.selectionEnd]:null;
   // Odaktaki düğme yeniden çizimde yok olursa klavye/ekran okuyucu odağı sayfa başına düşüyordu (GPT): kimliği ya da ilk data-* özniteliğiyle yenisi bulunur.
   const typing=a?.matches?.('textarea,select,[contenteditable]:not([contenteditable="false"]),input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=reset])'); // yazı alanı: aynı kimlikli başka kaydın alanına (gece yarısı yeni günün notu) odak taşınmaz (GPT)

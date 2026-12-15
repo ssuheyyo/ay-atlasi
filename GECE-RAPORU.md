@@ -864,3 +864,7 @@ Testler: 608/608. Telefonda (özellikle iOS 15 cihazında) ve gerçek hesapla do
 - Eşitleme ekranı tazelerken açık formda yalnız kişinin değiştirdiği alanlar korunur; değiştirilmemiş alan yeni değeri gösterir, eski değer kaydedilip onu ezmez.
 - Ekranda profil yokken depoda kayıtlı profil bulunursa doğum formu sessizce yazmaz; ekran onu gösterir ve söyler.
 - Testler: 623/623. Telefonda ve gerçek hesapla doğrulanmadı.
+
+## 15 Aralık 14:32 — Yer alanları birlikte korunur
+- Eşitleme ekranı tazelerken şehir, enlem, boylam ve saat dilimi birlikte korunur; şehir ile saat dilimi kopmaz.
+- Testler: 623/623. Telefonda ve gerçek hesapla doğrulanmadı.
