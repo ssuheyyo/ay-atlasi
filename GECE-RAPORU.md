@@ -825,3 +825,7 @@ Testler: 608/608. Telefonda (özellikle iOS 15 cihazında) ve gerçek hesapla do
 - Codex son kapı (temiz misafir, çift kayıt, İlişkiler, beş sekme) temiz; tek bulgu düzeltildi: telefon deposu 8 sn'den geç yanıt verirse ekran yenilemeden kayıtları gösterir.
 - Android debug derlemesi yerelde başarılı. iOS derlemesi Linux'ta yapılamadı.
 - Testler: 617/617. Telefonda ve gerçek hesapla doğrulanmadı.
+
+## 15 Aralık 06:20 — Geç yükleme tazelemesi açık formu korur
+- Telefon deposu geç yanıt verdiğinde ekran tazelenir, ama kişi o sırada doğum formuna ya da Ayarlar'a yazıyorsa yazı silinmez; tazeleme yazı bitince olur.
+- Testler: 617/617. Telefonda ve gerçek hesapla doğrulanmadı.

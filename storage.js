@@ -324,7 +324,11 @@ try { if (typeof HTMLElement !== 'undefined' && typeof document !== 'undefined' 
    * bu oturumda kayıt kutuları kalıcı depoya yazılmaz, sonraki açılışta birleşir (beta 15 Ara, Codex: ekran "yükleniyor"da kalıyordu) */
   let restoreDone = false, late = false;
   // Geç biten geri yükleme ekranı da tazeler: kayıt depoya geldiği hâlde liste "henüz yok" der kalmasın (beta 15 Ara, Codex son kapı)
-  restored0.finally(() => { restoreDone = true; if (late) setTimeout(() => { try { window.refreshAyState?.(); } catch (_) {} }, 0); });
+  // Kişi o sırada bir alana yazıyorsa (odak alanda ya da kaydedilmemiş değişiklik var) tazeleme yazısını silmesin: yazı bitene / ekran değişene dek beklenir (Codex b7)
+  const editing = () => { const c = document.getElementById('content'), a = document.activeElement; if (!c) return false; if (a && c.contains(a) && a.matches?.('input, textarea, select')) return true;
+    return [...c.querySelectorAll('input, textarea, select')].some(x => x.type === 'hidden' ? false : x.type === 'checkbox' || x.type === 'radio' ? x.checked !== x.defaultChecked : x.tagName === 'SELECT' ? [...x.options].some(o => o.selected !== o.defaultSelected) : x.value !== x.defaultValue); };
+  const tazele = () => { try { if (editing()) { setTimeout(tazele, 1000); return; } window.refreshAyState?.(); } catch (_) {} };
+  restored0.finally(() => { restoreDone = true; if (late) setTimeout(tazele, 0); });
   const restored = Promise.race([restored0, new Promise(r => setTimeout(() => { if (!restoreDone) { blind = true; late = true; } r(); }, 8000))]);
   window.ayStorageReady = restored;
   /* Telefon deposundan geri yükleme sürerken ekran "henüz kayıt yok" demesin: app.js ilk veriyi alana dek "yükleniyor" gösterir.
