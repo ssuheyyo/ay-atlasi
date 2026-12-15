@@ -844,3 +844,7 @@ Testler: 608/608. Telefonda (özellikle iOS 15 cihazında) ve gerçek hesapla do
 - Depodan profil okuma yalnız ekranda hiç profil yokken yapılır; başka sekmede yeniden oluşturulan profilin üstüne eski form yazılmaz.
 - Bilinen sınırlama (önceki adaylarda da vardı, veri kaybı değil): telefon deposu 8 sn'den uzun hiç yanıt vermezken doğum formu kaydedilirse, depo sonra yanıt verince görünmeyen ikinci profil kalabilir; en yenisi gösterilir.
 - Testler: 618/618. Telefonda ve gerçek hesapla doğrulanmadı.
+
+## 15 Aralık 09:20 — Başka sekmede silinen doğum profili geri gelmez
+- Ekrandaki doğum profili başka sekmede silindiyse eski form onu geri getirmez, ikinci profil açmaz; ekran tazelenir ve kişiye söylenir.
+- Testler: 618/618. Telefonda ve gerçek hesapla doğrulanmadı.
