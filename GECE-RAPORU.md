@@ -852,3 +852,9 @@ Testler: 608/608. Telefonda (özellikle iOS 15 cihazında) ve gerçek hesapla do
 ## 15 Aralık 10:25 — Saat seçimi açıkken silinen profil geri gelmez
 - "İkinci saat" seçimi açıkken başka sekmede silinen doğum profili seçimden sonra geri gelmez; silinme denetimi seçimden sonra yapılır.
 - Testler: 619/619. Telefonda ve gerçek hesapla doğrulanmadı.
+
+## 15 Aralık 12:20 — Geniş beta avı: 4 eski hata kapandı
+- Gizlilik: çıkışta telefondaki hesap/oturum kopyası silinemezse önceki hesap sonraki açılışta geri açılmaz; kopya her açılışta yeniden silinir.
+- Doğum profili iki sekme: eski form başka sekmedeki düzeltmeyi ezmez; profil yokken iki sekmeden tek profil kalır.
+- Misafir verisini silme, telefon deposu yanıt vermezse takılmaz; uyarı çıkar.
+- Testler: 622/622. Telefonda ve gerçek hesapla doğrulanmadı.

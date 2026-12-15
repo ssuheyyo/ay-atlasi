@@ -156,9 +156,9 @@
     if (here) sealed = true; // bu sekme de yenilenecek: arada bekleyen hiçbir iş misafir kutusuna yazamasın
     if (cap?.isNativePlatform?.()) {
       // Silinip silinmediği yeniden okunarak denetlenir; daha önce gönderilmiş bir kopyalama silmeden sonra varmış olabilir.
-      const Prefs = cap.registerPlugin('Preferences'), left = async () => (await Prefs.keys()).keys.filter(guestKey);
+      const Prefs = cap.registerPlugin('Preferences'), t = p => Promise.race([p, new Promise((_, no) => setTimeout(() => no(Error('yanıt yok')), 4000))]), left = async () => (await t(Prefs.keys())).keys.filter(guestKey); // depo yanıt vermezse düğme takılı kalmaz, uyarı çıkar (beta 15 Ara, Codex)
       let rest = ['?'];
-      for (let i = 0; i < 3 && rest.length; i++) { try { await Promise.all((await left()).map(key => Prefs.remove({ key }))); rest = await left(); } catch (_) { rest = ['?']; } }
+      for (let i = 0; i < 3 && rest.length; i++) { try { await Promise.all((await left()).map(key => t(Prefs.remove({ key })))); rest = await left(); } catch (_) { rest = ['?']; } }
       if (rest.length) alert('Kayıtların bir kopyası telefonun deposundan silinemedi. Uygulamayı yeniden açıp yine sil.');
     }
     seen = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10); // kendi silmesini yeniden işlemez

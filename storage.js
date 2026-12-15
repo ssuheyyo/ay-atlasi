@@ -271,13 +271,15 @@ try { if (typeof HTMLElement !== 'undefined' && typeof document !== 'undefined' 
   const mirrorOk = k => MIRROR.test(k) && !(blind && /^ay-atlasi-v1/.test(k)) && !held.has(k); // blind: yalnız kayıt kutuları korunur; silme işaretleri yine yazılır
   /* Korunan kutuya bu açılışta yazıldıysa işaret (TUT, kalıcı depoya kopyalanmaz) kalır: sonraki açılışta telefondaki eski kopya
    * okunur ve WebView'daki yeni kayıtlarla birleştirilir; yoksa WebView dolu olduğu için okunmaz, ilk yazım eskileri silerdi (Codex 12 Ara tur 21) */
-  const TUT = 'ay_tut\n';
+  const TUT = 'ay_tut\n'; const SIL = 'ay_sil\n';
   const joinBox = (old, cur) => { try { const o = JSON.parse(old), c = JSON.parse(cur); if (!o || !c || !Array.isArray(o.items) || !Array.isArray(c.items)) return cur; const m = new Map(o.items.filter(x => x && x.id).map(x => [x.id, x])); for (const x of c.items) { const p = x && m.get(x.id); if (!p || (x.updated || 0) >= (p.updated || 0)) m.set(x.id, x); } const st = mergeSettings({ settings: o.settings || {}, updated: o.settingsUpdated || 0 }, { settings: c.settings || {}, updated: c.settingsUpdated || 0 }); return JSON.stringify({ ...o, ...c, items: [...m.values()], settings: st.settings, settingsUpdated: Math.max(st.updated, o.settingsUpdated || 0, c.settingsUpdated || 0) }); } catch (_) { return cur; } }; // ayarlar alan alan (damgayla) birleşir: yeni kutunun varsayılanı eski favori/değerlendirmeyi ezmez (beta 15 Ara, Codex)
   if (Prefs) {
     // Koruma işareti (TUT) veriden ÖNCE yazılır: yazılamazsa (yer dolu) kayıt da yazılmamış olur ve hata dürüsttür;
     // eskiden kayıt yazılıp işaret hata verince "kaydedilemedi" denip yeniden denemede çift kayıt oluşuyordu (beta 15 Ara, Codex)
-    Storage.prototype.setItem = function (k, v) { const own = this === localStorage && MIRROR.test(k); if (own && !mirrorOk(k) && /^ay-atlasi-v1/.test(k)) set.call(this, TUT + k, '1'); set.call(this, k, v); if (own && mirrorOk(k)) Prefs.set({ key: k, value: String(v) }).catch(() => {}); };
-    Storage.prototype.removeItem = function (k) { rem.call(this, k); if (this === localStorage && mirrorOk(k)) Prefs.remove({ key: k }).catch(() => {}); };
+    Storage.prototype.setItem = function (k, v) { const own = this === localStorage && MIRROR.test(k); if (own) rem.call(this, SIL + k); if (own && !mirrorOk(k) && /^ay-atlasi-v1/.test(k)) set.call(this, TUT + k, '1'); set.call(this, k, v); if (own && mirrorOk(k)) Prefs.set({ key: k, value: String(v) }).catch(() => {}); };
+    /* Silme işareti (SIL, kalıcı depoya kopyalanmaz) telefondaki kopya gerçekten silinene dek kalır: silme hata verirse ya da hiç yanıt
+     * gelmezse sonraki açılışta o kopya geri yüklenmez, yeniden silinir (beta 15 Ara, Codex: çıkıştan sonra önceki hesap geri açılıyordu) */
+    Storage.prototype.removeItem = function (k) { rem.call(this, k); if (this !== localStorage || !MIRROR.test(k)) return; try { set.call(this, SIL + k, '1'); } catch (_) {} if (mirrorOk(k)) Prefs.remove({ key: k }).then(() => { if (localStorage.getItem(k) === null) rem.call(localStorage, SIL + k); }, () => {}); };
   }
   const restored0 = (async () => {
     if (!Prefs) return;
@@ -308,6 +310,7 @@ try { if (typeof HTMLElement !== 'undefined' && typeof document !== 'undefined' 
           if (old != null) localStorage.setItem(k, joinBox(old, localStorage.getItem(k))); rem.call(localStorage, TUT + k); continue;
         }
         if (!MIRROR.test(k) || dead(k) || localStorage.getItem(k) !== null) continue;
+        if (localStorage.getItem(SIL + k) !== null) { try { await Prefs.remove({ key: k }); rem.call(localStorage, SIL + k); } catch (_) {} continue; } // bu cihazda silinmişti: geri getirilmez
         // Bir kaydın okunamaması ötekilerin geri yüklenmesini durdurmaz; okunamayan kaydın telefondaki kopyası bu açılışta korunur
         let value; try { ({ value } = await Prefs.get({ key: k })); } catch (_) { try { ({ value } = await Prefs.get({ key: k })); } catch (_) { held.add(k); continue; } }
         // Yanıt geç geldiyse (açılış 8 sn sınırından sonra) kişi bu arada kayıt yazmış olabilir: üzerine yazılmaz, birleştirilir (beta 15 Ara, Codex)
