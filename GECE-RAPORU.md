@@ -868,3 +868,10 @@ Testler: 608/608. Telefonda (özellikle iOS 15 cihazında) ve gerçek hesapla do
 ## 15 Aralık 14:32 — Yer alanları birlikte korunur
 - Eşitleme ekranı tazelerken şehir, enlem, boylam ve saat dilimi birlikte korunur; şehir ile saat dilimi kopmaz.
 - Testler: 623/623. Telefonda ve gerçek hesapla doğrulanmadı.
+
+## 15 Aralık 15:36 — Codex b17 bulguları ve hitap adı
+- Listeden seçilmeden yazılan şehir adı, eşitleme sonrası eski koordinatlarla kaydedilmez; konum doğrulaması durdurur.
+- Koordinatı eksik yedek satırı kayıtlı doğum yerini silmez.
+- Eski sürüm Ay Defteri yedeği aynı döngüyü ikiye bölmez; evre notu bu döngüde görünür.
+- Ayarlar'da hitap adı yazılırken eşitleme başka ad getirse de yazılan kaybolmaz.
+- Testler: 625/625. Telefonda ve gerçek hesapla doğrulanmadı.

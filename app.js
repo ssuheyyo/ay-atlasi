@@ -60,14 +60,14 @@ const KEEP=['birthForm','compareForm','personForm'],fieldKey=x=>(x.name||x.id)+(
 // Ekranda tek olan, aynı kimliğin hep aynı alan olduğu yazı alanları: arka plan çizimi klavyeyi kapatmasın, imleç başa atlamasın, yarım
 // yazılan ad silinmesin (son kontrol: odak düşüyordu, eski sürümde imleç başa atlıyordu, görünen ad siliniyordu). Gece yarısı başka
 // kayda geçen not alanları burada değil; onları taslak.js ve ritual.js kendi tarihleriyle korur.
-const PLACE=new Set(['city','cityText','latitude','longitude','timezone','place','lat','lon','zone']); // yer alanları birlikte: biri değiştiyse hepsi geri konur, şehir ile saat dilimi kopmaz (Codex b16)
+const PLACE=new Set(['city','cityText','latitude','longitude','timezone']),COORD=new Set(['latitude','longitude','timezone']); // yer seçildiyse (koordinat/saat dilimi değişti) yer alanları birlikte geri konur, şehir ile saat dilimi kopmaz (Codex b16); yalnız şehir adı yazıldıysa yalnız o geri konur, konum doğrulaması eşitlenen koordinatlarla çalışır (Codex b17)
 const OWN=['tarotQuestion','tarotNote','optA','optB','atlasSearch','displayName','skyDate','numDate','taDate'];
 const dirty=x=>x.type==='checkbox'||x.type==='radio'?x.checked!==x.defaultChecked:x.tagName==='SELECT'?[...x.options].some(o=>o.selected!==o.defaultSelected):x.value!==x.defaultValue;
 function keepTyping(fn){return async(...args)=>{
   const who=window.ayStorageUser?.()||'';
   // Ekran başka kutu için çizilmişse (hesap değişti, yeni hesap henüz çizilmedi) eski ekranın yazıları yeni hesaba taşınmaz (Codex 12 Ara tur 16)
   if((document.getElementById('content')?.dataset.box??who)!==who)return fn(...args);
-  const forms=[...document.querySelectorAll('#content form[id]')].filter(f=>KEEP.includes(f.id)).map(f=>[f.id,[...f.elements].filter(x=>(x.name||x.id)&&!/^(submit|button|reset|file)$/.test(x.type))]).filter(([,els])=>els.some(dirty)).map(([id,els])=>[id,JSON.stringify(els[0]?.form?.dataset||{}),els.filter(x=>dirty(x)||(PLACE.has(x.name)&&els.some(y=>PLACE.has(y.name)&&dirty(y)))).map(x=>[fieldKey(x),x.value,x.checked])]); /* yalnız kişinin değiştirdiği alanlar geri konur: değiştirilmemiş alan eşitlemeden gelen yeni değeri gösterir, eski değer kaydedilip onu ezmez (Codex b15) */
+  const forms=[...document.querySelectorAll('#content form[id]')].filter(f=>KEEP.includes(f.id)).map(f=>[f.id,[...f.elements].filter(x=>(x.name||x.id)&&!/^(submit|button|reset|file)$/.test(x.type))]).filter(([,els])=>els.some(dirty)).map(([id,els])=>[id,JSON.stringify(els[0]?.form?.dataset||{}),els.filter(x=>dirty(x)||(PLACE.has(x.name)&&els.some(y=>COORD.has(y.name)&&dirty(y)))).map(x=>[fieldKey(x),x.value,x.checked])]); /* yalnız kişinin değiştirdiği alanlar geri konur: değiştirilmemiş alan eşitlemeden gelen yeni değeri gösterir, eski değer kaydedilip onu ezmez (Codex b15) */
   const a=document.activeElement,focus=a?.form?.id&&forms.some(([id])=>id===a.form.id)?[a.form.id,fieldKey(a),a.selectionStart,a.selectionEnd]:null;
   // Odaktaki düğme yeniden çizimde yok olursa klavye/ekran okuyucu odağı sayfa başına düşüyordu (GPT): kimliği ya da ilk data-* özniteliğiyle yenisi bulunur.
   const typing=a?.matches?.('textarea,select,[contenteditable]:not([contenteditable="false"]),input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=reset])'); // yazı alanı: aynı kimlikli başka kaydın alanına (gece yarısı yeni günün notu) odak taşınmaz (GPT)
@@ -81,7 +81,7 @@ function keepTyping(fn){return async(...args)=>{
   if(held&&!a.isConnected&&(!document.activeElement||document.activeElement===document.body)){const x=document.getElementById(held[0]);
     // Yeni alan aynı değeri (ya da yazmadan önceki değeri) taşıyorsa aynı alandır: yazı, odak ve imleç geri gelir. Değer geri konduysa
     // ayrılırken kaydedilsin diye "change" bir kez gönderilir (tarayıcı kod ile konan değeri kendisi değişiklik saymaz).
-    if(x&&(x.value===held[1]||x.value===held[2])){if(x.value!==held[1]){x.value=held[1];let saw=false;x.addEventListener('change',()=>{saw=true},{once:true});x.addEventListener('blur',()=>{if(!saw&&x.value!==x.defaultValue)x.dispatchEvent(new Event('change',{bubbles:true}))},{once:true})}
+    if(x&&(x.value===held[1]||x.value===held[2]||x.id==='displayName')){/* hitap adı tek bir ayar: yazılırken eşitleme başka ad getirse de yazılan taslak kaybolmaz, ayrılınca kaydedilir (Codex b16) */if(x.value!==held[1]){x.value=held[1];let saw=false;x.addEventListener('change',()=>{saw=true},{once:true});x.addEventListener('blur',()=>{if(!saw&&x.value!==x.defaultValue)x.dispatchEvent(new Event('change',{bubbles:true}))},{once:true})}
       x.focus({preventScroll:true});try{if(held[3]!=null)x.setSelectionRange(held[3],held[4])}catch(_){}}}
   if(focus&&back.has(focus[0])){const x=[...(document.getElementById(focus[0])?.elements||[])].find(y=>fieldKey(y)===focus[1]);if(x){x.focus({preventScroll:true});try{if(focus[2]!=null)x.setSelectionRange(focus[2],focus[3])}catch(_){}}}
   return out}}
